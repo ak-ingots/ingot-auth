@@ -28,6 +28,7 @@ sign-in
 access
 profiles
 sessions
+step-up
 activities
 configs
 ```

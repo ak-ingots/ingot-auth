@@ -1,0 +1,116 @@
+# Step-up
+
+Some operations ask more than a session: that the one who sends the call is
+the user still, here and now, a payment, a dangerous action of an admin.
+This is the step-up of
+[RFC 9470](https://www.rfc-editor.org/rfc/rfc9470): the assurance of a
+signed-in user raised for one call by a proof given with it. Not identity
+proofing, the documents of a person, nor a proof of work against the bots.
+
+## A protected operation
+
+An operation is protected by a wrapper, a `BaseAuthProvedOperation`: an
+operation as it is stays, its body unmoved, and the wrapper takes its
+parameters extended by the field `proof`. The guard proves the call, then
+the wrapped runs, created at the place of the wrapper, so that its
+permissions and its body are those it had; the unit declares the wrapper
+alone, whatever runs it.
+
+```python
+class PayOperation(BaseOperation[PayParameters, Receipt]):  # as it was
+    ...
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class ProvedPayParameters(PayParameters):
+    proof: AuthProof | None = None
+
+
+class ProvedPayOperation(BaseAuthProvedOperation[ProvedPayParameters, Receipt]):
+    @t.override
+    def _get_wrapped_cls(self) -> type[PayOperation]:
+        return PayOperation
+
+
+class ShopUnit(Unit):
+    op_pay = Factory(ProvedPayOperation)
+```
+
+mypy checks the wrapped: of the parameters the wrapper extends, the type
+of the parameters of an operation contravariant, and of the same result.
+
+## How the project proves its calls
+
+In one place, a subclass of `AuthStepUpUnit`: the guard in its slot
+`default`, and the kinds of a proof, its slots of verifiers, in the order
+of preference, `password` by default; a kind more is a slot more, which
+the metadata tells at once.
+
+```python
+class AppStepUpUnit(AuthStepUpUnit):
+    default = Slot(AuthEveryCallGuard)
+    pin = Slot(AppPinVerifier)
+
+
+class AppAuthUnit(AuthUnit):
+    step_up = Slot(AppStepUpUnit)
+```
+
+The guards of the core:
+
+- `AuthOpenGuard`, the default: nothing asked, whatever is given;
+- `AuthEveryCallGuard`: a proof with every call.
+
+`root` and `auth.system` prove nothing: who runs as them holds the
+application already.
+
+An operation proved otherwise takes another guard of `auth.step_up` by its
+hook `_get_proof_guard()`: an exception declared in a slot of its own
+there, so that every guard of the project is in one place, and seen in the
+code of the operation.
+
+```python
+class AppPasswordGuard(AuthEveryCallGuard):
+    @t.override
+    def _get_proof_types(self) -> tuple[type[AuthProof], ...]:
+        return (AuthPasswordProof,)
+
+
+class AppStepUpUnit(AuthStepUpUnit):
+    default = Slot(AuthEveryCallGuard)
+    by_password = Slot(AppPasswordGuard)
+
+
+class AppProvedDeletePageOperation(ProvedDeletePageOperation):
+    project: "AppProject"
+
+    @t.override
+    def _get_proof_guard(self) -> BaseAuthProofGuard:
+        return self.project.auth.step_up.by_password
+```
+
+## The answers
+
+None is a failure: each tells that the operation did not run, and what it
+needs; the session stays.
+
+| Error | What it tells | The client |
+|---|---|---|
+| `AuthProofRequiredError` | no proof, or of a kind not accepted; `accepted`, the kinds of the guard of the operation | asks one of them the user has set up, sends the same call with it |
+| `AuthProofNotConfiguredError` | a proof of a kind the caller has not set up; `kind` | reads the profile again, leads the user to set one up |
+| `AuthProofRefusedError` | a wrong proof | asks again |
+
+What the caller has set up is the client's to know, by the profile, and
+what the project accepts by the metadata: the server answers a call that
+does not fit, and asks none of the other kinds.
+
+## The kinds
+
+A kind of a proof is a dataclass a client gives, a subclass of `AuthProof`,
+and its verifier, a `BaseAuthProofVerifier` in a slot of `auth.step_up`:
+an adapter of the unit where its secret lives, which knows nothing of the
+step-up. The core has the password, `AuthPasswordProof`, verified by
+`AuthPasswordVerifier` as a sign-in verifies it, by
+`auth.methods.password`. The design of
+the step-up, its kinds to come, is in
+[the meta repository](https://github.com/ak-ingots/ingots-libs/blob/main/docs/design/auth/step-up.md).
