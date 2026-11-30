@@ -52,6 +52,23 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
   `auth.activities.grp_auditors`.
 - `metadata/`: what the clients of a subdomain need to know, of the sessions
   what is the client's.
+- `step_up/`: the step-up of a protected operation, RFC 9470.
+  - `AuthStepUpUnit`, the container: the guard of the project in its slot
+    `default`, `AuthOpenGuard` by default, the exceptions in slots of
+    their own; the kinds of the project, its slots of verifiers, by the
+    types of their proofs, `get_verifiers()`, `get_verifier()`; no logic
+    of a check.
+  - `guards.py`: the strategies, `BaseAuthProofGuard` passing `root` and
+    `auth.system`; `AuthOpenGuard` checks nothing, `AuthEveryCallGuard`
+    takes the verifier of the type of the proof at once, a call that does
+    not fit refused, no other kind asked.
+  - `verifiers/`: the adapters of the units where the secrets live, a
+    module a kind, its proof beside it: `base.py`,
+    `BaseAuthProofVerifier`; `password.py`, `AuthPasswordVerifier` of
+    `auth.methods.password`.
+  - `operations.py`: `BaseAuthProvedOperation`, a wrapper of an operation
+    as it is, created at its place, proved by the guard of its hook
+    `_get_proof_guard()`.
 
 ## The methods and the flows
 

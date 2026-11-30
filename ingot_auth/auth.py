@@ -21,6 +21,7 @@ from ingot_auth.sessions import AuthSessionsUnit
 from ingot_auth.sign_in import AuthSignInUnit
 from ingot_auth.sign_out import AuthSignOutUnit
 from ingot_auth.sign_up import AuthSignUpUnit
+from ingot_auth.step_up import AuthStepUpUnit
 from ingot_auth.storages import AuthStorage
 
 
@@ -29,13 +30,13 @@ class AuthUnit(AuthGroupsOwner, Unit):
     The auth of the project: the profiles and the sessions, each with its
     registries, the access, the groups of the users and their members, the
     methods, none here, with the policies of what a user types, the sign-up,
-    the sign-in, the sign-out, the metadata, the activity log, and the
-    storage, the cache and the dispatcher of the operations run in the
-    background, abstract here: the project declares them with a backend in
-    a subclass. Its groups are of the whole auth: ``auth.grp_anonymous``, of
-    every caller that tells no one, ``auth.grp_signed_in``, of every
-    signed-in user, and ``auth.grp_system``, of the server itself, none
-    keeping members.
+    the sign-in, the sign-out, the step-up of a protected operation, the
+    metadata, the activity log, and the storage, the cache and the
+    dispatcher of the operations run in the background, abstract here: the
+    project declares them with a backend in a subclass. Its groups are of
+    the whole auth: ``auth.grp_anonymous``, of every caller that tells no
+    one, ``auth.grp_signed_in``, of every signed-in user, and
+    ``auth.grp_system``, of the server itself, none keeping members.
     """
 
     grp_anonymous = Slot(AuthAnonymousGroup)
@@ -52,5 +53,6 @@ class AuthUnit(AuthGroupsOwner, Unit):
     sign_up = Slot(AuthSignUpUnit)
     sign_in = Slot(AuthSignInUnit)
     sign_out = Slot(AuthSignOutUnit)
+    step_up = Slot(AuthStepUpUnit)
     metadata = Slot(AuthMetadataUnit)
     activities = Slot(AuthActivitiesUnit)
