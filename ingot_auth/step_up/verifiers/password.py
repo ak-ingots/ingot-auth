@@ -25,7 +25,7 @@ class AuthPasswordProof(AuthProof):
 class AuthPasswordVerifier(BaseAuthProofVerifier[AuthPasswordProof]):
     """
     The password of ``auth.methods.password``, verified as a sign-in
-    verifies it; the proof comes with the call it proves, so no binding.
+    verifies it.
     """
 
     @t.override
@@ -43,9 +43,7 @@ class AuthPasswordVerifier(BaseAuthProofVerifier[AuthPasswordProof]):
         return True
 
     @t.override
-    async def verify(
-        self, caller: Caller, proof: AuthPasswordProof, binding: str
-    ) -> None:
+    async def verify(self, caller: Caller, proof: AuthPasswordProof) -> None:
         password = self.project.auth.methods.password
         if not await password.verify(password.normalize(proof.password), caller.uid):
             raise AuthProofRefusedError.for_kind(AuthPasswordProof)

@@ -6,14 +6,10 @@ __all__ = (
 )
 
 import abc
-import dataclasses
-import hashlib
 import typing as t
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
 from ingots.puer import create_entity
-
-from ingot_auth.caches import AuthCaller
 
 from .data import AuthProof
 
@@ -25,11 +21,9 @@ if t.TYPE_CHECKING:
 
 class AuthProvedParameters(t.Protocol):
     """
-    The parameters of a protected operation: a dataclass, with its proof, if
-    any is given, in the field ``proof``; the rest bound to the proof.
+    The parameters of a protected operation: its proof, if any is given, in
+    the field ``proof``.
     """
-
-    __dataclass_fields__: t.ClassVar[dict[str, t.Any]]
 
     @property
     def proof(self) -> AuthProof | None: ...
@@ -83,8 +77,7 @@ class BaseAuthProvedOperation[ParametersType: AuthProvedParameters, ResultType](
     async def _run(
         self, parameters: ParametersType, metadata: OperationMetadata
     ) -> ResultType:
-        binding = self._get_binding(parameters, metadata)
-        await self._get_proof_guard().prove(metadata.caller, binding, parameters.proof)
+        await self._get_proof_guard().prove(metadata.caller, parameters.proof)
         return await self._get_wrapped()._run(parameters, metadata)
 
     @abc.abstractmethod
@@ -106,14 +99,3 @@ class BaseAuthProvedOperation[ParametersType: AuthProvedParameters, ResultType](
             pass
         self._wrapped = create_entity(self._get_wrapped_cls(), self.parent, self.name)
         return self._wrapped
-
-    @t.final
-    def _get_binding(
-        self, parameters: ParametersType, metadata: OperationMetadata
-    ) -> str:
-        # of the parameters, not of the request: the same over any transport
-        caller = metadata.caller
-        session = caller.session_uid if isinstance(caller, AuthCaller) else caller.uid
-        bound = dataclasses.astuple(dataclasses.replace(parameters, proof=None))
-        key = repr((session, self.full_name, bound))
-        return hashlib.sha256(key.encode()).hexdigest()

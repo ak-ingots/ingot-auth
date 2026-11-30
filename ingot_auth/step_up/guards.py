@@ -34,9 +34,7 @@ class BaseAuthProofGuard(Entity):
     project: "AuthProject"
 
     @t.final
-    async def prove(
-        self, caller: "Caller", binding: str, proof: AuthProof | None
-    ) -> None:
+    async def prove(self, caller: "Caller", proof: AuthProof | None) -> None:
         """
         Passes a call proved, or refuses it. ``root`` and ``auth.system``
         prove nothing, by name, not any caller without a session, so that a
@@ -45,12 +43,10 @@ class BaseAuthProofGuard(Entity):
         system = self.project.operations.callers.get_auth_system()
         if caller.is_root or caller.uid == system.uid:
             return
-        await self._prove(caller, binding, proof)
+        await self._prove(caller, proof)
 
     @abc.abstractmethod
-    async def _prove(
-        self, caller: "Caller", binding: str, proof: AuthProof | None
-    ) -> None:
+    async def _prove(self, caller: "Caller", proof: AuthProof | None) -> None:
         raise NotImplementedError
 
 
@@ -58,9 +54,7 @@ class AuthOpenGuard(BaseAuthProofGuard):
     """Nothing asked, whatever is given: the default of the project."""
 
     @t.override
-    async def _prove(
-        self, caller: "Caller", binding: str, proof: AuthProof | None
-    ) -> None:
+    async def _prove(self, caller: "Caller", proof: AuthProof | None) -> None:
         pass
 
 
@@ -71,9 +65,7 @@ class AuthEveryCallGuard(BaseAuthProofGuard):
     """
 
     @t.override
-    async def _prove(
-        self, caller: "Caller", binding: str, proof: AuthProof | None
-    ) -> None:
+    async def _prove(self, caller: "Caller", proof: AuthProof | None) -> None:
         """
         Takes the verifier of the type of the proof at once: what the caller
         has set up is the client's to know, by the metadata and the
@@ -98,7 +90,7 @@ class AuthEveryCallGuard(BaseAuthProofGuard):
             raise AuthProofRequiredError.for_kinds(kinds)
         if not await verifier.is_configured(caller):
             raise AuthProofNotConfiguredError.for_kind(kind)
-        await verifier.verify(caller, proof, binding)
+        await verifier.verify(caller, proof)
 
     def _get_proof_types(self) -> tuple[type[AuthProof], ...]:
         """The kinds it accepts: the project's, unless a guard narrows them."""

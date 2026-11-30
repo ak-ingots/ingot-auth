@@ -21,11 +21,9 @@ if t.TYPE_CHECKING:
 
 class BaseAuthProofVerifier[ProofType: AuthProof](Entity):
     """
-    A kind of a proof: what a client gives, :meth:`get_proof_type`, whether a
-    caller has it set up, and its check, the call bound by ``binding``, the
-    hash of the session, the operation and its parameters, for a kind that
-    needs it. ``auth.step_up`` takes its slots of verifiers for the kinds of
-    the project, in their order.
+    A kind of a proof: what a client gives, :meth:`get_proof_type`, whether
+    a caller has it set up, and its check. ``auth.step_up`` takes its slots
+    of verifiers for the kinds of the project, in their order.
     """
 
     project: "AuthProject"
@@ -41,7 +39,7 @@ class BaseAuthProofVerifier[ProofType: AuthProof](Entity):
         raise NotImplementedError
 
     @abc.abstractmethod
-    async def verify(self, caller: "Caller", proof: ProofType, binding: str) -> None:
+    async def verify(self, caller: "Caller", proof: ProofType) -> None:
         """
         Checks the proof of the caller.
 

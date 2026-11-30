@@ -36,16 +36,13 @@ WRONG: t.Final = AuthPasswordProof(password="another horse battery staple")
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class CodeProof(AuthProof):
-    """A kind of the tests, beside the password: a code, its binding seen."""
+    """A kind of the tests, beside the password: a code."""
 
     code: str = dataclasses.field(repr=False)
 
 
 class CodeVerifier(BaseAuthProofVerifier[CodeProof]):
-    """Every caller has it, the code ``42`` right; the bindings it was given."""
-
-    def __init__(self) -> None:
-        self.bindings: list[str] = []
+    """Every caller has it, the code ``42`` right."""
 
     @t.override
     def get_proof_type(self) -> type[CodeProof]:
@@ -56,8 +53,7 @@ class CodeVerifier(BaseAuthProofVerifier[CodeProof]):
         return isinstance(caller, AuthCaller)
 
     @t.override
-    async def verify(self, caller: Caller, proof: CodeProof, binding: str) -> None:
-        self.bindings.append(binding)
+    async def verify(self, caller: Caller, proof: CodeProof) -> None:
         if proof.code != "42":
             raise AuthProofRefusedError.for_kind(CodeProof)
 
@@ -290,17 +286,6 @@ class EveryCallTestCase(StepUpFixture):
         system = self.project.operations.callers.get_auth_system()
         self.assertEqual(await self.pay(ROOT), "paid o1")
         self.assertEqual(await self.pay(system), "paid o1")
-
-    async def test_the_binding_is_of_the_session_and_the_parameters(self) -> None:
-        code = CodeProof(code="42")
-        await self.pay(self.alice, code)
-        await self.pay(self.alice, code)
-        await self.pay(self.alice, code, order_uid="o2")
-        await self.pay(await self.sign_in("a1"), code)
-        await self.pay(self.alice, code, shop=self.project.strict)
-        first, again, other, session, strict = self.project.auth.step_up.code.bindings
-        self.assertEqual(first, again)
-        self.assertEqual(len({first, other, session, strict}), 4)
 
     async def test_a_guard_of_a_unit_narrows_the_kinds(self) -> None:
         shop = self.project.by_password
