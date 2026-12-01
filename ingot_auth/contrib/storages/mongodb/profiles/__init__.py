@@ -34,7 +34,10 @@ from .tags import AuthMongoDbTagsStorage
 class AuthMongoDbProfilesStorage(AuthMongoDbCollectionMixin, AuthProfilesStorage):
     """
     The storage of the profiles in MongoDB: a document a profile, its uid the
-    ``_id``, and the storages of its slots.
+    ``_id``, its values in it too, by :class:`AuthMongoDbProfileValuesStorage`,
+    so that one read gives both; and the storages of its slots. A document
+    of values set before its profile was created has no ``created_at``: no
+    profile yet, its creation sets it.
     """
 
     MONGODB_COLLECTION: t.ClassVar[str] = "auth_profiles"
@@ -50,8 +53,11 @@ class AuthMongoDbProfilesStorage(AuthMongoDbCollectionMixin, AuthProfilesStorage
     async def _create(self, profile: AuthProfile) -> None:
         collection = await self._mongodb_get_collection()
         try:
-            await collection.insert_one(
-                {"_id": profile.uid, "created_at": profile.created_at},
+            # a profile there matches not, so the upsert inserts its _id again
+            await collection.update_one(
+                {"_id": profile.uid, "created_at": {"$exists": False}},
+                {"$set": {"created_at": profile.created_at}},
+                upsert=True,
                 session=self._mongodb_get_session(),
             )
         except DuplicateKeyError as error:
@@ -61,7 +67,8 @@ class AuthMongoDbProfilesStorage(AuthMongoDbCollectionMixin, AuthProfilesStorage
     async def _get(self, uid: str) -> AuthProfile:
         collection = await self._mongodb_get_collection()
         document = await collection.find_one(
-            {"_id": uid}, session=self._mongodb_get_session()
+            {"_id": uid, "created_at": {"$exists": True}},
+            session=self._mongodb_get_session(),
         )
         if document is None:
             raise AuthProfileNotFoundError.for_uid(uid)

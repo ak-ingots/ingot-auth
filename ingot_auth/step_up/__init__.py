@@ -22,6 +22,7 @@ __all__ = (
     "AuthProofNotConfiguredError",
     "AuthProofRefusedError",
     "AuthProofRequiredError",
+    "AuthProofState",
     "AuthPasswordProof",
     "AuthPasswordVerifier",
     "AuthProvedParameters",
@@ -39,7 +40,7 @@ import typing as t
 from ingots.defaults.operations import Permissions
 from ingots.puer import Slot, Unit
 
-from .data import AuthProof
+from .data import AuthProof, AuthProofState
 from .errors import (
     AuthProofLockedError,
     AuthProofNotConfiguredError,
@@ -94,29 +95,18 @@ class AuthStepUpUnit(Unit):
         return self._verifiers
 
     @t.final
-    async def get_configured(self, profile_uid: str) -> tuple[type[AuthProof], ...]:
+    async def get_states(
+        self, profile_uid: str
+    ) -> "dict[type[AuthProof], AuthProofState]":
         """
-        The kinds a profile has set up, in their order: what its client sees
-        of its profile, to ask a proof of one of them.
+        The kinds a profile has set up, in their order, each with its state:
+        what its client sees of its profile, a read of each kind.
         """
-        return tuple(
-            [
-                kind
-                for kind, verifier in self.get_verifiers().items()
-                if await verifier.is_configured(profile_uid)
-            ]
-        )
-
-    @t.final
-    async def get_locked(self, profile_uid: str) -> tuple[type[AuthProof], ...]:
-        """The kinds of a profile locked after their failures, in their order."""
-        return tuple(
-            [
-                kind
-                for kind, verifier in self.get_verifiers().items()
-                if await verifier.is_locked(profile_uid)
-            ]
-        )
+        states: dict[type[AuthProof], AuthProofState] = {}
+        for kind, verifier in self.get_verifiers().items():
+            if (state := await verifier.get_state(profile_uid)) is not None:
+                states[kind] = state
+        return states
 
     @t.final
     def get_signed_in_permissions(self) -> Permissions:

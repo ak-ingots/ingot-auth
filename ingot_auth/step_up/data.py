@@ -1,7 +1,8 @@
 """What a client gives with a call to prove it."""
 
-__all__ = ("AuthProof",)
+__all__ = ("AuthProof", "AuthProofState")
 
+import enum
 from dataclasses import dataclass
 
 
@@ -13,3 +14,13 @@ class AuthProof:
     to. A base, not a union, so that a kind of a contrib is one subclass
     more; a secret of a kind takes ``repr=False``.
     """
+
+
+class AuthProofState(enum.StrEnum):
+    """
+    A kind of a proof of a profile, set up: ready, or locked after its
+    failures; a kind not set up has none.
+    """
+
+    SET = "set"
+    LOCKED = "locked"
