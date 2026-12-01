@@ -1,7 +1,7 @@
 """The metadata as messages: the RPC of its service, of no transport."""
 
 __all__ = (
-    "AuthMetadataRpcMixin",
+    "AuthMetadataRpc",
     "build_method_message",
     "build_profile_message",
     "build_session_message",
@@ -18,7 +18,7 @@ from ingot_auth.metadata import (
 )
 from ingot_auth.storages import AuthAttrType
 
-from ..base import AuthRpcMixin
+from ..base import AuthRpc
 from ..step_up import get_proof_names
 from .v1 import metadata_pb2
 
@@ -34,7 +34,7 @@ ATTR_TYPES: t.Final = {
 }
 
 
-class AuthMetadataRpcMixin(AuthRpcMixin):
+class AuthMetadataRpc(AuthRpc):
     """
     The metadata, public unless told otherwise: a client asks for it before
     signing in, so it runs for the anonymous caller of the project, whatever

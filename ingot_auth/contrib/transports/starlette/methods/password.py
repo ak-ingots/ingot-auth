@@ -7,7 +7,7 @@ import typing as t
 from ingot_starlette.contrib.protobuf import StarletteProtobufRpc
 from starlette.requests import Request
 
-from ingot_auth.api import AuthPasswordRpcMixin
+from ingot_auth.api import AuthPasswordRpc
 from ..base import BaseAuthStarletteEndpoint
 from ingot_auth.api.methods.password.v1 import password_pb2
 
@@ -19,10 +19,10 @@ if t.TYPE_CHECKING:
 SERVICE: t.Final = password_pb2.DESCRIPTOR.services_by_name["Password"]
 
 
-class AuthStarlettePasswordEndpoint(AuthPasswordRpcMixin, BaseAuthStarletteEndpoint):
+class AuthStarlettePasswordEndpoint(AuthPasswordRpc, BaseAuthStarletteEndpoint):
     """
     The change of the password of the caller of the token, of
-    :class:`~ingot_auth.api.AuthPasswordRpcMixin`, ``Authorization: Bearer
+    :class:`~ingot_auth.api.AuthPasswordRpc`, ``Authorization: Bearer
     <token>``: ``POST /v1/methods/password:change``.
     """
 

@@ -1,6 +1,6 @@
 """The RPCs of the method of a nickname and a password."""
 
-__all__ = ("AuthNicknameRpcMixin",)
+__all__ = ("AuthNicknameRpc",)
 
 import typing as t
 
@@ -10,14 +10,14 @@ from ingot_auth.sign_up import AuthStartSignUpParameters
 
 from ingot_auth.api.attrs.values import SESSION_ATTRS, build_attr_values
 from ingot_auth.api.results import build_sign_in_result, build_sign_up_result
-from ..base import BaseAuthMethodRpcMixin
+from ..base import BaseAuthMethodRpc
 from .v1 import nickname_pb2
 
 if t.TYPE_CHECKING:
     from ingot_auth.api.context import BaseAuthRpcContext
 
 
-class AuthNicknameRpcMixin(BaseAuthMethodRpcMixin):
+class AuthNicknameRpc(BaseAuthMethodRpc):
     """
     The flows of the method of a nickname, each of one step, of the method
     in the slot ``nickname``.

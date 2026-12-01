@@ -7,7 +7,7 @@ import typing as t
 from ingot_starlette.contrib.protobuf import StarletteProtobufRpc
 from starlette.requests import Request
 
-from ingot_auth.api import AuthSignInRpcMixin
+from ingot_auth.api import AuthSignInRpc
 from .base import BaseAuthStarletteEndpoint
 from ingot_auth.api.sign_in.v1 import sign_in_pb2
 
@@ -19,10 +19,10 @@ if t.TYPE_CHECKING:
 SERVICE: t.Final = sign_in_pb2.DESCRIPTOR.services_by_name["SignIn"]
 
 
-class AuthStarletteSignInEndpoint(AuthSignInRpcMixin, BaseAuthStarletteEndpoint):
+class AuthStarletteSignInEndpoint(AuthSignInRpc, BaseAuthStarletteEndpoint):
     """
     The answers of a sign-in, of
-    :class:`~ingot_auth.api.AuthSignInRpcMixin`, by any
+    :class:`~ingot_auth.api.AuthSignInRpc`, by any
     method or factor of more steps: ``POST /v1/signIn:answer``.
     """
 

@@ -4,18 +4,18 @@ __all__ = ("CLOSE_REASONS", "AuthGrpcSessionsServicer")
 
 import typing as t
 
-from ingot_auth.api import AuthSessionsRpcMixin
+from ingot_auth.api import AuthSessionsRpc
 from ingot_auth.api.sessions.rpcs import CLOSE_REASONS
 from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 from ingot_auth.api.sessions.v1 import sessions_pb2, sessions_pb2_grpc
 
 
 class AuthGrpcSessionsServicer(
-    AuthSessionsRpcMixin, BaseAuthGrpcServicer, sessions_pb2_grpc.SessionsServicer
+    AuthSessionsRpc, BaseAuthGrpcServicer, sessions_pb2_grpc.SessionsServicer
 ):
     """
     The sessions, of
-    :class:`~ingot_auth.api.AuthSessionsRpcMixin`, over gRPC.
+    :class:`~ingot_auth.api.AuthSessionsRpc`, over gRPC.
     """
 
     @t.override

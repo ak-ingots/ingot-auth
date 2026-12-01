@@ -1,6 +1,6 @@
 """The RPCs of the method of an email and a code sent to it."""
 
-__all__ = ("AuthEmailCodeRpcMixin",)
+__all__ = ("AuthEmailCodeRpc",)
 
 import typing as t
 
@@ -10,14 +10,14 @@ from ingot_auth.sign_up import AuthStartSignUpParameters
 
 from ingot_auth.api.attrs.values import SESSION_ATTRS, build_attr_values
 from ingot_auth.api.results import build_sign_in_result, build_sign_up_result
-from ..base import BaseAuthMethodRpcMixin
+from ..base import BaseAuthMethodRpc
 from .v1 import email_code_pb2
 
 if t.TYPE_CHECKING:
     from ingot_auth.api.context import BaseAuthRpcContext
 
 
-class AuthEmailCodeRpcMixin(BaseAuthMethodRpcMixin):
+class AuthEmailCodeRpc(BaseAuthMethodRpc):
     """
     The starts of the method of an email and a code, of the method in the
     slot ``email_code``: each asks for the code, which the client gives by

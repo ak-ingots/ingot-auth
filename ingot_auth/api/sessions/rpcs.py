@@ -2,7 +2,7 @@
 
 __all__ = (
     "CLOSE_REASONS",
-    "AuthSessionsRpcMixin",
+    "AuthSessionsRpc",
     "build_session_message",
     "build_session_record_message",
 )
@@ -20,7 +20,7 @@ from ingot_auth.sessions import (
 from ingot_auth.storages import AuthSessionCloseReason
 
 from ..attrs.values import build_attr_value_message
-from ..base import AuthSessionRpcMixin
+from ..base import AuthSessionRpc
 from .v1 import sessions_pb2
 
 if t.TYPE_CHECKING:
@@ -38,7 +38,7 @@ CLOSE_REASONS: t.Final[
 }
 
 
-class AuthSessionsRpcMixin(AuthSessionRpcMixin):
+class AuthSessionsRpc(AuthSessionRpc):
     """
     The sessions of the caller of the token: its own, listed and revoked; those
     of a profile, the record of its sign-ins, revoked all, for an operator.

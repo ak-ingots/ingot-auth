@@ -1,13 +1,13 @@
 """The sign-out as messages: the RPC of its service, of no transport."""
 
-__all__ = ("AuthSignOutRpcMixin",)
+__all__ = ("AuthSignOutRpc",)
 
 import typing as t
 
 from ingot_auth.sessions import AuthSessionExpiredError
 from ingot_auth.storages import AuthSessionNotFoundError
 
-from ..base import AuthSessionRpcMixin
+from ..base import AuthSessionRpc
 from .v1 import sign_out_pb2
 
 if t.TYPE_CHECKING:
@@ -16,7 +16,7 @@ if t.TYPE_CHECKING:
     from ..context import BaseAuthRpcContext
 
 
-class AuthSignOutRpcMixin(AuthSessionRpcMixin):
+class AuthSignOutRpc(AuthSessionRpc):
     """
     The sign-out of the caller of the token of a call, open to any caller: a
     token closed, expired or unknown gives the anonymous one, which signs out

@@ -19,7 +19,7 @@ from ingots.defaults.operations import Caller
 
 from ingot_auth.api import (
     PROFILE_HASH_KEY,
-    AuthSessionRpcMixin,
+    AuthSessionRpc,
     BaseAuthRpcContext,
     parse_bearer_token,
 )
@@ -64,7 +64,7 @@ class GrpcAuthRpcContext(BaseAuthRpcContext):
         self._context.set_trailing_metadata(((PROFILE_HASH_KEY, profile_hash),))
 
 
-class BaseAuthGrpcServicer(AuthSessionRpcMixin, GrpcServicer):
+class BaseAuthGrpcServicer(AuthSessionRpc, GrpcServicer):
     """
     A servicer of the auth: an RPC turns its request into the parameters of an
     operation and the result into its reply, nothing else, the RPCs of

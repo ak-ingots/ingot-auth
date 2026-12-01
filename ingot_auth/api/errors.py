@@ -6,32 +6,32 @@ HTTP mix them in, each its own form, so that both transports tell alike.
 """
 
 __all__ = (
-    "BaseAuthErrorMixin",
-    "BaseAuthItemErrorMixin",
-    "AuthAttemptNotFoundErrorMixin",
-    "AuthGroupNotFoundErrorMixin",
-    "AuthIdentityConflictErrorMixin",
-    "AuthItemConflictErrorMixin",
-    "AuthItemInvalidErrorMixin",
-    "AuthItemNotFoundErrorMixin",
-    "AuthMethodDeniedErrorMixin",
-    "AuthMethodInvalidErrorMixin",
-    "AuthMethodNotFoundErrorMixin",
-    "AuthMethodRefusedErrorMixin",
-    "AuthMethodUnsupportedErrorMixin",
-    "AuthOwnSessionNotFoundErrorMixin",
-    "AuthPasswordRefusedErrorMixin",
-    "AuthPermissionsErrorMixin",
-    "AuthPinInvalidErrorMixin",
-    "AuthProfileNotFoundErrorMixin",
-    "AuthProofLockedErrorMixin",
-    "AuthProofNotConfiguredErrorMixin",
-    "AuthProofRefusedErrorMixin",
-    "AuthProofRequiredErrorMixin",
-    "AuthSessionExpiredErrorMixin",
-    "AuthSessionNotFoundErrorMixin",
-    "AuthSessionsLimitErrorMixin",
-    "AuthSignInRequiredErrorMixin",
+    "BaseAuthStatus",
+    "BaseAuthItemStatus",
+    "AuthAttemptNotFoundStatus",
+    "AuthGroupNotFoundStatus",
+    "AuthIdentityConflictStatus",
+    "AuthItemConflictStatus",
+    "AuthItemInvalidStatus",
+    "AuthItemNotFoundStatus",
+    "AuthMethodDeniedStatus",
+    "AuthMethodInvalidStatus",
+    "AuthMethodNotFoundStatus",
+    "AuthMethodRefusedStatus",
+    "AuthMethodUnsupportedStatus",
+    "AuthOwnSessionNotFoundStatus",
+    "AuthPasswordRefusedStatus",
+    "AuthPermissionsStatus",
+    "AuthPinInvalidStatus",
+    "AuthProfileNotFoundStatus",
+    "AuthProofLockedStatus",
+    "AuthProofNotConfiguredStatus",
+    "AuthProofRefusedStatus",
+    "AuthProofRequiredStatus",
+    "AuthSessionExpiredStatus",
+    "AuthSessionNotFoundStatus",
+    "AuthSessionsLimitStatus",
+    "AuthSignInRequiredStatus",
 )
 
 import typing as t
@@ -77,7 +77,7 @@ from ingot_auth.storages import (
 from .step_up import get_proof_names
 
 
-class BaseAuthErrorMixin:
+class BaseAuthStatus:
     """
     The status of an exception of the auth, of :attr:`EXCEPTION` and its
     subclasses: :attr:`RPC_CODE` of ``google.rpc.Code``, :attr:`REASON`, in
@@ -94,7 +94,7 @@ class BaseAuthErrorMixin:
         return {}
 
 
-class BaseAuthItemErrorMixin(BaseAuthErrorMixin):
+class BaseAuthItemStatus(BaseAuthStatus):
     """A status of a registry: tells the registry and the key in question."""
 
     @t.override
@@ -103,25 +103,25 @@ class BaseAuthItemErrorMixin(BaseAuthErrorMixin):
         return {"registry": registry_error.registry, "key": str(registry_error.key)}
 
 
-class AuthItemConflictErrorMixin(BaseAuthItemErrorMixin):
+class AuthItemConflictStatus(BaseAuthItemStatus):
     EXCEPTION: t.ClassVar[type[Exception]] = AuthItemConflictError
     RPC_CODE = code_pb2.ALREADY_EXISTS
     REASON = "ITEM_CONFLICT"
 
 
-class AuthItemInvalidErrorMixin(BaseAuthItemErrorMixin):
+class AuthItemInvalidStatus(BaseAuthItemStatus):
     EXCEPTION: t.ClassVar[type[Exception]] = AuthItemInvalidError
     RPC_CODE = code_pb2.INVALID_ARGUMENT
     REASON = "ITEM_INVALID"
 
 
-class AuthItemNotFoundErrorMixin(BaseAuthItemErrorMixin):
+class AuthItemNotFoundStatus(BaseAuthItemStatus):
     EXCEPTION: t.ClassVar[type[Exception]] = AuthItemNotFoundError
     RPC_CODE = code_pb2.NOT_FOUND
     REASON = "ITEM_NOT_FOUND"
 
 
-class AuthGroupNotFoundErrorMixin(BaseAuthErrorMixin):
+class AuthGroupNotFoundStatus(BaseAuthStatus):
     """No group has the name: tells it."""
 
     EXCEPTION: t.ClassVar[type[Exception]] = AuthGroupNotFoundError
@@ -133,7 +133,7 @@ class AuthGroupNotFoundErrorMixin(BaseAuthErrorMixin):
         return {"group": t.cast(AuthGroupError, error).name}
 
 
-class AuthProfileNotFoundErrorMixin(BaseAuthErrorMixin):
+class AuthProfileNotFoundStatus(BaseAuthStatus):
     """No profile has the uid: tells it, to the administration it is for."""
 
     EXCEPTION: t.ClassVar[type[Exception]] = AuthProfileNotFoundError
@@ -145,13 +145,13 @@ class AuthProfileNotFoundErrorMixin(BaseAuthErrorMixin):
         return {"uid": t.cast(AuthProfileError, error).uid}
 
 
-class AuthPermissionsErrorMixin(BaseAuthErrorMixin):
+class AuthPermissionsStatus(BaseAuthStatus):
     EXCEPTION: t.ClassVar[type[Exception]] = OperationPermissionsError
     RPC_CODE = code_pb2.PERMISSION_DENIED
     REASON = "PERMISSION_DENIED"
 
 
-class AuthMethodNotFoundErrorMixin(BaseAuthErrorMixin):
+class AuthMethodNotFoundStatus(BaseAuthStatus):
     """No method has the name: tells it."""
 
     EXCEPTION: t.ClassVar[type[Exception]] = AuthMethodNotFoundError
@@ -163,7 +163,7 @@ class AuthMethodNotFoundErrorMixin(BaseAuthErrorMixin):
         return {"method": t.cast(AuthMethodNotFoundError, error).name}
 
 
-class AuthMethodRefusedErrorMixin(BaseAuthErrorMixin):
+class AuthMethodRefusedStatus(BaseAuthStatus):
     """
     The method refuses what it is given, a wrong secret or no such user
     alike: tells nothing more.
@@ -174,7 +174,7 @@ class AuthMethodRefusedErrorMixin(BaseAuthErrorMixin):
     REASON = "METHOD_REFUSED"
 
 
-class AuthMethodDeniedErrorMixin(BaseAuthErrorMixin):
+class AuthMethodDeniedStatus(BaseAuthStatus):
     """The profile may not sign in by the method: tells the method."""
 
     EXCEPTION: t.ClassVar[type[Exception]] = AuthMethodDeniedError
@@ -186,7 +186,7 @@ class AuthMethodDeniedErrorMixin(BaseAuthErrorMixin):
         return {"method": t.cast(AuthMethodDeniedError, error).name}
 
 
-class AuthMethodInvalidErrorMixin(BaseAuthErrorMixin):
+class AuthMethodInvalidStatus(BaseAuthStatus):
     """
     A field breaks policies of the method: tells the field and the policies,
     separated by commas, in the order of their group.
@@ -202,7 +202,7 @@ class AuthMethodInvalidErrorMixin(BaseAuthErrorMixin):
         return {"field": invalid.field, "policies": ",".join(invalid.policies)}
 
 
-class AuthMethodUnsupportedErrorMixin(BaseAuthErrorMixin):
+class AuthMethodUnsupportedStatus(BaseAuthStatus):
     """The method takes no part in the flow: tells the flow."""
 
     EXCEPTION: t.ClassVar[type[Exception]] = AuthMethodUnsupportedError
@@ -214,7 +214,7 @@ class AuthMethodUnsupportedErrorMixin(BaseAuthErrorMixin):
         return {"flow": t.cast(AuthMethodUnsupportedError, error).flow}
 
 
-class AuthAttemptNotFoundErrorMixin(BaseAuthErrorMixin):
+class AuthAttemptNotFoundStatus(BaseAuthStatus):
     """
     No attempt waits under the id of an answer: none was, it expired, it is
     over, or it is of another flow. The client starts again.
@@ -225,7 +225,7 @@ class AuthAttemptNotFoundErrorMixin(BaseAuthErrorMixin):
     REASON = "ATTEMPT_NOT_FOUND"
 
 
-class AuthIdentityConflictErrorMixin(BaseAuthErrorMixin):
+class AuthIdentityConflictStatus(BaseAuthStatus):
     """
     The identifier is bound already, told on a sign-up as the user picks
     another: tells its kind, never the identifier.
@@ -240,7 +240,7 @@ class AuthIdentityConflictErrorMixin(BaseAuthErrorMixin):
         return {"kind": t.cast(AuthIdentityError, error).kind}
 
 
-class AuthSessionNotFoundErrorMixin(BaseAuthErrorMixin):
+class AuthSessionNotFoundStatus(BaseAuthStatus):
     """
     No open session has the token of a call: the client signs in again. Tells
     nothing of the token.
@@ -251,7 +251,7 @@ class AuthSessionNotFoundErrorMixin(BaseAuthErrorMixin):
     REASON = "SESSION_NOT_FOUND"
 
 
-class AuthSessionExpiredErrorMixin(BaseAuthErrorMixin):
+class AuthSessionExpiredStatus(BaseAuthStatus):
     """The session of the token of a call expired: tells the reason it closed."""
 
     EXCEPTION: t.ClassVar[type[Exception]] = AuthSessionExpiredError
@@ -263,7 +263,7 @@ class AuthSessionExpiredErrorMixin(BaseAuthErrorMixin):
         return {"reason": t.cast(AuthSessionExpiredError, error).reason.value}
 
 
-class AuthOwnSessionNotFoundErrorMixin(BaseAuthErrorMixin):
+class AuthOwnSessionNotFoundStatus(BaseAuthStatus):
     """
     No open session of the caller has the id: its own, closed or never one,
     or of another. The caller stays signed in, the session is not found.
@@ -278,7 +278,7 @@ class AuthOwnSessionNotFoundErrorMixin(BaseAuthErrorMixin):
         return {"session_uid": t.cast(AuthOwnSessionNotFoundError, error).session_uid}
 
 
-class AuthPasswordRefusedErrorMixin(BaseAuthErrorMixin):
+class AuthPasswordRefusedStatus(BaseAuthStatus):
     """
     A change of the password refused, the old one wrong: not a session gone,
     so that a client does not sign its user out. Tells nothing more.
@@ -289,7 +289,7 @@ class AuthPasswordRefusedErrorMixin(BaseAuthErrorMixin):
     REASON = "PASSWORD_REFUSED"
 
 
-class AuthSessionsLimitErrorMixin(BaseAuthErrorMixin):
+class AuthSessionsLimitStatus(BaseAuthStatus):
     """
     A sign-in refused over the limit of the sessions of the profile: the user
     signs out of another first. Tells how many are open.
@@ -304,7 +304,7 @@ class AuthSessionsLimitErrorMixin(BaseAuthErrorMixin):
         return {"count": str(t.cast(AuthSessionsLimitError, error).count)}
 
 
-class AuthProofRequiredErrorMixin(BaseAuthErrorMixin):
+class AuthProofRequiredStatus(BaseAuthStatus):
     """
     A protected operation called with no proof, or of a kind not accepted:
     not a session gone. Tells ``accepted``, the fields of the kinds its
@@ -322,7 +322,7 @@ class AuthProofRequiredErrorMixin(BaseAuthErrorMixin):
         return {"accepted": ",".join(get_proof_names(kinds))}
 
 
-class AuthProofNotConfiguredErrorMixin(BaseAuthErrorMixin):
+class AuthProofNotConfiguredStatus(BaseAuthStatus):
     """
     A proof of a kind the caller has not set up: the client reads the
     profile again. Tells ``kind``, its field.
@@ -338,7 +338,7 @@ class AuthProofNotConfiguredErrorMixin(BaseAuthErrorMixin):
         return {"kind": ",".join(get_proof_names((kind,)))}
 
 
-class AuthProofRefusedErrorMixin(BaseAuthErrorMixin):
+class AuthProofRefusedStatus(BaseAuthStatus):
     """A wrong proof: the client asks again. Tells nothing more."""
 
     EXCEPTION: t.ClassVar[type[Exception]] = AuthProofRefusedError
@@ -346,7 +346,7 @@ class AuthProofRefusedErrorMixin(BaseAuthErrorMixin):
     REASON = "PROOF_REFUSED"
 
 
-class AuthProofLockedErrorMixin(BaseAuthErrorMixin):
+class AuthProofLockedStatus(BaseAuthStatus):
     """
     A proof of a kind locked after its failures, a PIN: the client leads to
     set it again, or to another kind. Tells ``kind``, its field.
@@ -362,7 +362,7 @@ class AuthProofLockedErrorMixin(BaseAuthErrorMixin):
         return {"kind": ",".join(get_proof_names((kind,)))}
 
 
-class AuthSignInRequiredErrorMixin(BaseAuthErrorMixin):
+class AuthSignInRequiredStatus(BaseAuthStatus):
     """
     The setup of a kind past the minutes after the sign-in, no proof given:
     the user signs in again; not a session gone, so not 401.
@@ -373,7 +373,7 @@ class AuthSignInRequiredErrorMixin(BaseAuthErrorMixin):
     REASON = "SIGN_IN_REQUIRED"
 
 
-class AuthPinInvalidErrorMixin(BaseAuthErrorMixin):
+class AuthPinInvalidStatus(BaseAuthStatus):
     """A new PIN breaks policies: tells them, by commas, never the PIN."""
 
     EXCEPTION: t.ClassVar[type[Exception]] = AuthPinInvalidError

@@ -1,19 +1,19 @@
 """The RPCs of the password of the profile of the caller."""
 
-__all__ = ("AuthPasswordRpcMixin",)
+__all__ = ("AuthPasswordRpc",)
 
 import typing as t
 
 from ingot_auth.methods.password import AuthChangePasswordParameters
 
-from ...base import AuthSessionRpcMixin
+from ...base import AuthSessionRpc
 from .v1 import password_pb2
 
 if t.TYPE_CHECKING:
     from ingot_auth.api.context import BaseAuthRpcContext
 
 
-class AuthPasswordRpcMixin(AuthSessionRpcMixin):
+class AuthPasswordRpc(AuthSessionRpc):
     """The change of the password of the caller, in the session of its token."""
 
     @t.final

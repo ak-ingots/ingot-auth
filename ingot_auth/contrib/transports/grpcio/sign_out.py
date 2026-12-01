@@ -6,17 +6,17 @@ import typing as t
 
 from ingot_grpcio.grpc.services import GrpcService
 
-from ingot_auth.api import AuthSignOutRpcMixin
+from ingot_auth.api import AuthSignOutRpc
 from .base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 from ingot_auth.api.sign_out.v1 import sign_out_pb2, sign_out_pb2_grpc
 
 
 class AuthGrpcSignOutServicer(
-    AuthSignOutRpcMixin, BaseAuthGrpcServicer, sign_out_pb2_grpc.SignOutServicer
+    AuthSignOutRpc, BaseAuthGrpcServicer, sign_out_pb2_grpc.SignOutServicer
 ):
     """
     The sign-out, of
-    :class:`~ingot_auth.api.AuthSignOutRpcMixin`, over gRPC.
+    :class:`~ingot_auth.api.AuthSignOutRpc`, over gRPC.
     """
 
     @t.override

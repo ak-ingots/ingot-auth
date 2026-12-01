@@ -4,7 +4,7 @@ __all__ = ("AuthGrpcNicknameServicer",)
 
 import typing as t
 
-from ingot_auth.api import AuthNicknameRpcMixin
+from ingot_auth.api import AuthNicknameRpc
 from ..base import Context
 from .base import BaseAuthGrpcMethodServicer
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2, nickname_pb2_grpc
@@ -14,11 +14,11 @@ if t.TYPE_CHECKING:
 
 
 class AuthGrpcNicknameServicer(
-    AuthNicknameRpcMixin, BaseAuthGrpcMethodServicer, nickname_pb2_grpc.NicknameServicer
+    AuthNicknameRpc, BaseAuthGrpcMethodServicer, nickname_pb2_grpc.NicknameServicer
 ):
     """
     The flows of the method of a nickname, of
-    :class:`~ingot_auth.api.AuthNicknameRpcMixin`, over gRPC.
+    :class:`~ingot_auth.api.AuthNicknameRpc`, over gRPC.
     """
 
     METHOD: t.ClassVar[str] = "nickname"

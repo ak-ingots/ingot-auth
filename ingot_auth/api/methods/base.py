@@ -1,13 +1,13 @@
 """The base of the RPCs of the methods."""
 
-__all__ = ("BaseAuthMethodRpcMixin",)
+__all__ = ("BaseAuthMethodRpc",)
 
 import typing as t
 
-from ..base import AuthRpcMixin
+from ..base import AuthRpc
 
 
-class BaseAuthMethodRpcMixin(AuthRpcMixin):
+class BaseAuthMethodRpc(AuthRpc):
     """
     The RPCs of a method, its starts open to anyone, as every flow is: they
     run for the anonymous caller of the project, whatever a call bears,

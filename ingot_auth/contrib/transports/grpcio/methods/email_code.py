@@ -4,7 +4,7 @@ __all__ = ("AuthGrpcEmailCodeServicer",)
 
 import typing as t
 
-from ingot_auth.api import AuthEmailCodeRpcMixin
+from ingot_auth.api import AuthEmailCodeRpc
 from ..base import Context
 from .base import BaseAuthGrpcMethodServicer
 from ingot_auth.api.methods.email_code.v1 import email_code_pb2, email_code_pb2_grpc
@@ -14,13 +14,13 @@ if t.TYPE_CHECKING:
 
 
 class AuthGrpcEmailCodeServicer(
-    AuthEmailCodeRpcMixin,
+    AuthEmailCodeRpc,
     BaseAuthGrpcMethodServicer,
     email_code_pb2_grpc.EmailCodeServicer,
 ):
     """
     The starts of the method of an email and a code, of
-    :class:`~ingot_auth.api.AuthEmailCodeRpcMixin`, over gRPC.
+    :class:`~ingot_auth.api.AuthEmailCodeRpc`, over gRPC.
     """
 
     METHOD: t.ClassVar[str] = "email_code"
