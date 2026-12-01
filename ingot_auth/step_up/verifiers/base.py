@@ -9,6 +9,7 @@ __all__ = ("BaseAuthProofVerifier",)
 import abc
 import typing as t
 
+from ingots.defaults.operations import Permissions
 from ingots.puer import Entity
 
 from ..data import AuthProof
@@ -27,6 +28,14 @@ class BaseAuthProofVerifier[ProofType: AuthProof](Entity):
     """
 
     project: "AuthProject"
+
+    def get_signed_in_permissions(self) -> Permissions:
+        """
+        What the kind gives a signed-in user, as ``auth.grp_signed_in``
+        grants it: the management of its own secret, for a kind of its own;
+        none here, an adapter of a unit that grants its own.
+        """
+        return Permissions()
 
     @abc.abstractmethod
     def get_proof_type(self) -> type[ProofType]:

@@ -13,6 +13,7 @@ __all__ = (
     "AuthMemoryProfilesStorage",
     "AuthMemoryRegistryStorage",
     "AuthMemoryProfileValuesStorage",
+    "AuthMemoryPinsStorage",
     "AuthMemorySecretsStorage",
     "AuthMemorySessionAttrsStorage",
     "AuthMemorySessionPresetsStorage",
@@ -37,6 +38,7 @@ from .profiles import (
     AuthMemoryIdentitiesStorage,
     AuthMemoryProfilesStorage,
     AuthMemoryProfileValuesStorage,
+    AuthMemoryPinsStorage,
     AuthMemorySecretsStorage,
     AuthMemoryTagsStorage,
 )

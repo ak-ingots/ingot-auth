@@ -1,0 +1,192 @@
+"""
+The PIN, a kind of a proof born of the step-up, with no other owner: its
+unit is its verifier too, no adapter. A project takes it in a slot of its
+step-up, the core declaring none::
+
+    class AppStepUpUnit(AuthStepUpUnit):
+        default = Slot(AuthEveryCallGuard)
+        pin = Slot(AuthPinUnit)
+
+Not a factor of a sign-in: of the same category as the password,
+knowledge, it signs no one in and counts for no MFA.
+"""
+
+__all__ = (
+    "AuthChangeOwnPinOperation",
+    "AuthChangeOwnPinParameters",
+    "AuthDeleteOwnPinOperation",
+    "AuthDeleteOwnPinParameters",
+    "AuthPinDigitsPolicy",
+    "AuthPinInvalidError",
+    "AuthPinLengthPolicy",
+    "AuthPinProof",
+    "AuthPinSetParameters",
+    "AuthPinSetPolicies",
+    "AuthPinUnit",
+    "AuthProvedSetOwnPinOperation",
+    "AuthProvedSetOwnPinParameters",
+    "AuthResetPinOperation",
+    "AuthResetPinParameters",
+    "AuthSetOwnPinOperation",
+    "AuthSetOwnPinParameters",
+)
+
+import asyncio
+import typing as t
+
+from ingots.defaults.operations import (
+    OperationMetadata,
+    OperationsOwner,
+    PermissionFlags,
+    Permissions,
+    PermissionsSlot,
+)
+from ingots.puer import Factory, Slot, Unit
+
+from ingot_auth.methods.password import AuthScryptPasswordHasher
+from ingot_auth.policies import AuthPolicyViolationError, get_violated_policies
+from ingot_auth.storages import AuthActivityAction, AuthPinNotFoundError
+
+from ..errors import (
+    AuthProofLockedError,
+    AuthProofNotConfiguredError,
+    AuthProofRefusedError,
+)
+from ..verifiers import BaseAuthProofVerifier
+from .data import AuthPinProof
+from .errors import AuthPinInvalidError
+from .operations import (
+    AuthChangeOwnPinOperation,
+    AuthChangeOwnPinParameters,
+    AuthDeleteOwnPinOperation,
+    AuthDeleteOwnPinParameters,
+    AuthProvedSetOwnPinOperation,
+    AuthProvedSetOwnPinParameters,
+    AuthResetPinOperation,
+    AuthResetPinParameters,
+    AuthSetOwnPinOperation,
+    AuthSetOwnPinParameters,
+)
+from .policies import (
+    AuthPinDigitsPolicy,
+    AuthPinLengthPolicy,
+    AuthPinSetParameters,
+    AuthPinSetPolicies,
+)
+
+if t.TYPE_CHECKING:
+    from ingots.defaults.operations import Caller
+
+    from ingot_auth.project import AuthProject
+
+
+class AuthPinUnit(BaseAuthProofVerifier[AuthPinProof], OperationsOwner, Unit):
+    """
+    ``auth.step_up.pin``: the PIN of a profile, digits alone, checked by
+    :attr:`policies_set`, hashed by the hasher of its slot ``hasher``, one of
+    the password, salted and costly, as ten thousand PINs of four digits are
+    tried in no time once a hash leaks; kept by the storage of the profiles,
+    ``pins``, with the count of its failures, which locks it over
+    ``AUTH_STEP_UP_PIN_MAX_FAILURES``, whatever the session or the process.
+    A hasher replaced in the slot verifies the hashes of the old no more:
+    their users set their PINs again.
+    """
+
+    class Flags(PermissionFlags):
+        """
+        The flags of the domain of the PIN, ``auth.step_up.pin``: each kept for
+        good. ``auth.grp_signed_in`` grants the management of the own PIN.
+        """
+
+        CAN_MANAGE_OWN = 1 << 0
+        CAN_RESET = 1 << 1
+
+    project: "AuthProject"
+    permissions = PermissionsSlot(Flags)
+    hasher = Slot(AuthScryptPasswordHasher)
+    policies_set = AuthPinSetPolicies(AuthPinDigitsPolicy, AuthPinLengthPolicy)
+
+    op_set_own = Factory(AuthProvedSetOwnPinOperation)
+    op_change_own = Factory(AuthChangeOwnPinOperation)
+    op_delete_own = Factory(AuthDeleteOwnPinOperation)
+    op_reset = Factory(AuthResetPinOperation)
+
+    @t.override
+    def get_signed_in_permissions(self) -> Permissions:
+        return self.permissions(self.Flags.CAN_MANAGE_OWN)
+
+    @t.final
+    @t.override
+    def get_proof_type(self) -> type[AuthPinProof]:
+        return AuthPinProof
+
+    @t.final
+    @t.override
+    async def is_configured(self, profile_uid: str) -> bool:
+        try:
+            await self.project.auth.storage.profiles.pins.get(profile_uid)
+        except AuthPinNotFoundError:
+            return False
+        return True
+
+    @t.final
+    @t.override
+    async def verify(self, caller: "Caller", proof: AuthPinProof) -> None:
+        await self._check(caller.uid, proof.pin)
+
+    @t.final
+    async def _check(self, uid: str, pin: str) -> None:
+        """
+        Checks the PIN of a profile: a wrong one counted, a right one
+        resetting the count.
+
+        :raises AuthProofNotConfiguredError: it has none.
+        :raises AuthProofLockedError: locked, right or not.
+        :raises AuthProofRefusedError: wrong.
+        """
+        pins = self.project.auth.storage.profiles.pins
+        try:
+            kept = await pins.get(uid)
+        except AuthPinNotFoundError:
+            raise AuthProofNotConfiguredError.for_kind(AuthPinProof) from None
+        configs = self.project.settings.configs
+        if kept.failures >= configs.AUTH_STEP_UP_PIN_MAX_FAILURES:
+            raise AuthProofLockedError.for_kind(AuthPinProof)
+        if not await asyncio.to_thread(self.hasher.verify, pin, kept.secret):
+            await pins.add_failure(uid)
+            raise AuthProofRefusedError.for_kind(AuthPinProof)
+        if kept.failures:
+            await pins.reset_failures(uid)
+
+    @t.final
+    async def _set(self, uid: str, pin: str, metadata: OperationMetadata) -> None:
+        """
+        Sets the PIN of a profile, checked by :attr:`policies_set`, in place
+        of one, its failures none.
+
+        :raises AuthPinInvalidError: it breaks policies.
+        """
+        try:
+            await self.project.operations.run_all_in_group(
+                self.policies_set, AuthPinSetParameters(value=pin), metadata
+            )
+        except* AuthPolicyViolationError as violations:
+            names = get_violated_policies(violations)
+            raise AuthPinInvalidError.for_policies(names) from violations
+        secret = await asyncio.to_thread(self.hasher.hash, pin)
+        is_new = not await self.is_configured(uid)
+        auth = self.project.auth
+        action = AuthActivityAction.CREATE if is_new else AuthActivityAction.UPDATE
+        async with auth.storage.transaction():
+            await auth.storage.profiles.pins.put(uid, secret)
+            await auth.activities.record(self, uid, action, metadata)
+        await auth.sessions.forget_callers(uid)
+
+    @t.final
+    async def _drop(self, uid: str, metadata: OperationMetadata) -> None:
+        """Drops the PIN of a profile, recorded, its callers forgotten."""
+        auth = self.project.auth
+        async with auth.storage.transaction():
+            await auth.storage.profiles.pins.delete(uid)
+            await auth.activities.record(self, uid, AuthActivityAction.DELETE, metadata)
+        await auth.sessions.forget_callers(uid)

@@ -18,12 +18,15 @@ __all__ = (
     "AuthEveryCallGuard",
     "AuthOpenGuard",
     "AuthProof",
+    "AuthProofLockedError",
     "AuthProofNotConfiguredError",
     "AuthProofRefusedError",
     "AuthProofRequiredError",
     "AuthPasswordProof",
     "AuthPasswordVerifier",
     "AuthProvedParameters",
+    "AuthSignInGuard",
+    "AuthSignInRequiredError",
     "AuthStepUpUnit",
     "BaseAuthProofGuard",
     "BaseAuthProofVerifier",
@@ -33,15 +36,23 @@ __all__ = (
 import types
 import typing as t
 
+from ingots.defaults.operations import Permissions
 from ingots.puer import Slot, Unit
 
 from .data import AuthProof
 from .errors import (
+    AuthProofLockedError,
     AuthProofNotConfiguredError,
     AuthProofRefusedError,
     AuthProofRequiredError,
+    AuthSignInRequiredError,
 )
-from .guards import AuthEveryCallGuard, AuthOpenGuard, BaseAuthProofGuard
+from .guards import (
+    AuthEveryCallGuard,
+    AuthOpenGuard,
+    AuthSignInGuard,
+    BaseAuthProofGuard,
+)
 from .operations import AuthProvedParameters, BaseAuthProvedOperation
 from .verifiers import AuthPasswordProof, AuthPasswordVerifier, BaseAuthProofVerifier
 
@@ -55,13 +66,15 @@ class AuthStepUpUnit(Unit):
     """
     ``auth.step_up``, the container of the feature: the guard of the
     project, :attr:`default`, nothing asked by default, its exceptions
-    beside it in slots of their own; and the kinds of the project, its slots
+    beside it in slots of their own, :attr:`setup` that of the setup of a
+    kind; and the kinds of the project, its slots
     of verifiers, the password by default, by the types of their proofs,
     :meth:`get_verifiers`, which the metadata tells a client.
     """
 
     project: "AuthProject"
     default: Slot[BaseAuthProofGuard] = Slot(AuthOpenGuard)
+    setup: Slot[BaseAuthProofGuard] = Slot(AuthSignInGuard)
     password = Slot(AuthPasswordVerifier)
 
     _verifiers: "Mapping[type[AuthProof], BaseAuthProofVerifier[t.Any]]"
@@ -93,6 +106,14 @@ class AuthStepUpUnit(Unit):
                 if await verifier.is_configured(profile_uid)
             ]
         )
+
+    @t.final
+    def get_signed_in_permissions(self) -> Permissions:
+        """What the kinds of the project give a signed-in user."""
+        permissions = Permissions()
+        for verifier in self.get_verifiers().values():
+            permissions |= verifier.get_signed_in_permissions()
+        return permissions
 
     @t.final
     def get_verifier[ProofType: AuthProof](

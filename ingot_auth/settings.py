@@ -29,6 +29,8 @@ class AuthConfigs(MailConfigs):
     AUTH_SESSION_TOUCH_INTERVAL = IntConfig(300)  # seconds between its writes
     AUTH_SESSION_CACHE_TTL = IntConfig(300)  # seconds a session, a caller is cached
     AUTH_SESSIONS_MAX = IntConfig(10)  # open sessions of a profile, at least 1
+    AUTH_STEP_UP_SIGN_IN_SECONDS = IntConfig(300)  # a sign-in fresh for a setup
+    AUTH_STEP_UP_PIN_MAX_FAILURES = IntConfig(5)  # wrong PINs before it locks
     AUTH_SIGN_UP_ENABLED = BoolConfig(True)  # the sign-up by every method open
     AUTH_SIGN_IN_MIN_DURATION = FloatConfig(0.3)  # seconds of the floor timing
 

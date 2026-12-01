@@ -24,9 +24,10 @@ __all__ = (
     "AuthLengthConfig",
     "AuthLengthPolicy",
     "AuthPolicyViolationError",
+    "get_violated_policies",
 )
 
 from .chars import AuthChars, AuthCharsConfig, AuthCharsPolicy
-from .errors import AuthPolicyViolationError
+from .errors import AuthPolicyViolationError, get_violated_policies
 from .length import AuthLengthConfig, AuthLengthPolicy
 from .parameters import AuthHasValue

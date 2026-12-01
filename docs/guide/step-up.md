@@ -137,3 +137,38 @@ step-up. The core has the password, `AuthPasswordProof`, verified by
 `auth.methods.password`. The design of
 the step-up, its kinds to come, is in
 [the meta repository](https://github.com/ak-ingots/ingots-libs/blob/main/docs/design/auth/step-up.md).
+
+## The PIN
+
+A second secret of the profile, short, digits, a kind born of the step-up:
+its unit is its verifier too, `AuthPinUnit`. A project takes it in a slot
+of its step-up, the core declaring none, and its commands with it:
+
+```python
+class AppStepUpUnit(AuthStepUpUnit):
+    default = Slot(AuthEveryCallGuard)
+    pin = Slot(AuthPinUnit)
+
+
+class AppAuthCommandsUnit(AuthCommandsUnit):
+    step_up = Slot(AuthStepUpCommandsUnit)  # auth step-up pin reset <uid>
+```
+
+- Digits alone, 4 to 8, its group `policies_set`; a PIN out of it refused
+  by `AuthPinInvalidError`, the policies named.
+- Hashed by the hasher of its slot `hasher`, scrypt of the password by
+  default, salted and costly: four digits are tried in no time once a hash
+  leaks. A hasher replaced verifies the old hashes no more: their users set
+  their PINs again.
+- Its setup, `op_set_own`, proved by `auth.step_up.setup`,
+  `AuthSignInGuard`: within `AUTH_STEP_UP_SIGN_IN_SECONDS` of the sign-in,
+  else a proof the profile has; with none given, `AuthSignInRequiredError`,
+  the user signs in again. So a stolen token sets up no PIN of its own.
+- Changed by the old one, `op_change_own`, deleted by itself,
+  `op_delete_own`; reset by an operator, `op_reset`, the flag `CAN_RESET`.
+- Locked after `AUTH_STEP_UP_PIN_MAX_FAILURES` wrong in a row, 5, counted by
+  the profile in the storage, `pins` of the profiles: a proof by it refused
+  by `AuthProofLockedError`, right or not, till the user sets it again.
+- `auth.grp_signed_in` grants the management of the own PIN, as the kinds
+  of the project tell it, `get_signed_in_permissions()`.
+- Its changes are recorded in the activity log, under `auth.step_up.pin`.

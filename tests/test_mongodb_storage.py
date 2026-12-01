@@ -45,6 +45,7 @@ from ingot_auth.testing.contracts import (
     AuthProfilesStorageContract,
     AuthActivitiesStorageContract,
     AuthProfileValuesStorageContract,
+    AuthPinsStorageContract,
     AuthSecretsStorageContract,
     AuthSessionAttrsStorageContract,
     AuthSessionPresetsStorageContract,
@@ -180,6 +181,11 @@ class MongoDbProfileValuesStorageTestCase(
 class MongoDbActivitiesStorageTestCase(
     ServerMixin, AuthActivitiesStorageContract, ProjectTestCase
 ):
+    pass
+
+
+@unittest.skipUnless(PORT, "no MongoDB: run make integration")
+class MongoDbPinsStorageTestCase(ServerMixin, AuthPinsStorageContract, ProjectTestCase):
     pass
 
 

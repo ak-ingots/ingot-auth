@@ -19,6 +19,7 @@ __all__ = (
     "AuthMembersStorageContract",
     "AuthProfileValuesStorageContract",
     "AuthProfilesStorageContract",
+    "AuthPinsStorageContract",
     "AuthSecretsStorageContract",
     "AuthSessionAttrsStorageContract",
     "AuthSessionPresetsStorageContract",
@@ -42,6 +43,7 @@ from .profiles import (
     AuthIdentitiesStorageContract,
     AuthProfileValuesStorageContract,
     AuthProfilesStorageContract,
+    AuthPinsStorageContract,
     AuthSecretsStorageContract,
 )
 from .sessions import AuthSessionsStorageContract, create_session

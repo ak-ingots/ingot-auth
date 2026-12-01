@@ -39,9 +39,8 @@ from ingots.defaults.operations import (
 )
 from ingots.puer import Factories, Factory, Slot, Unit
 
-from ingot_auth.methods.base import _iter_policies
 from ingot_auth.methods.errors import AuthMethodInvalidError
-from ingot_auth.policies import AuthPolicyViolationError
+from ingot_auth.policies import AuthPolicyViolationError, get_violated_policies
 from ingot_auth.storages import AuthSecretNotFoundError
 
 from .errors import AuthPasswordRefusedError
@@ -187,7 +186,7 @@ class AuthPassword(OperationsOwner, Unit):
                 policies, parameters, metadata
             )
         except* AuthPolicyViolationError as violations:
-            names = tuple(_iter_policies(violations))
+            names = get_violated_policies(violations)
             raise AuthMethodInvalidError.for_field("password", names) from violations
 
     def _build_changed_mail(self, event: AuthPasswordChanged, to: str) -> Mail:

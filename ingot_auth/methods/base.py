@@ -7,7 +7,7 @@ import typing as t
 from ingots.defaults.operations import OperationMetadata, OperationsOwner, Permissions
 from ingots.puer import Unit
 
-from ingot_auth.policies import AuthPolicyViolationError
+from ingot_auth.policies import AuthPolicyViolationError, get_violated_policies
 
 from .errors import (
     AuthMethodInvalidError,
@@ -17,7 +17,7 @@ from .errors import (
 from .steps import AuthStep
 
 if t.TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Mapping
 
     from ingots.defaults.operations import BaseOperation
     from ingots.puer import BoundFactories
@@ -212,16 +212,5 @@ class BaseAuthMethod[StartType, AnswerType, StateType](OperationsOwner, Unit):
                 policies, parameters, metadata
             )
         except* AuthPolicyViolationError as violations:
-            names = tuple(_iter_policies(violations))
+            names = get_violated_policies(violations)
             raise AuthMethodInvalidError.for_field(field, names) from violations
-
-
-def _iter_policies(
-    violations: BaseExceptionGroup[AuthPolicyViolationError],
-) -> "Iterator[str]":
-    # a policy running a group of its own nests the violations of the group
-    for violation in violations.exceptions:
-        if isinstance(violation, BaseExceptionGroup):
-            yield from _iter_policies(violation)
-        else:
-            yield violation.policy

@@ -1,0 +1,68 @@
+"""The PINs in MongoDB."""
+
+__all__ = ("AuthMongoDbPinsStorage",)
+
+import typing as t
+
+from pymongo import ReturnDocument
+
+from ingot_auth.storages import AuthPin, AuthPinNotFoundError, BaseAuthPinsStorage
+
+from ..collection import AuthMongoDbCollectionMixin
+
+
+class AuthMongoDbPinsStorage(AuthMongoDbCollectionMixin, BaseAuthPinsStorage):
+    """
+    The PINs in MongoDB: a document a PIN, the uid of its profile the
+    ``_id``, its failures counted in it by ``$inc``, so that two processes
+    count both.
+    """
+
+    MONGODB_COLLECTION: t.ClassVar[str] = "auth_profiles_pins"
+
+    @t.override
+    async def _put(self, uid: str, secret: str) -> None:
+        collection = await self._mongodb_get_collection()
+        await collection.replace_one(
+            {"_id": uid},
+            {"_id": uid, "secret": secret, "failures": 0},
+            upsert=True,
+            session=self._mongodb_get_session(),
+        )
+
+    @t.override
+    async def _get(self, uid: str) -> AuthPin:
+        collection = await self._mongodb_get_collection()
+        document = await collection.find_one(
+            {"_id": uid}, session=self._mongodb_get_session()
+        )
+        if document is None:
+            raise AuthPinNotFoundError.for_uid(uid)
+        return AuthPin(secret=document["secret"], failures=document["failures"])
+
+    @t.override
+    async def _delete(self, uid: str) -> None:
+        collection = await self._mongodb_get_collection()
+        await collection.delete_one({"_id": uid}, session=self._mongodb_get_session())
+
+    @t.override
+    async def _add_failure(self, uid: str) -> int:
+        collection = await self._mongodb_get_collection()
+        document = await collection.find_one_and_update(
+            {"_id": uid},
+            {"$inc": {"failures": 1}},
+            return_document=ReturnDocument.AFTER,
+            session=self._mongodb_get_session(),
+        )
+        if document is None:
+            raise AuthPinNotFoundError.for_uid(uid)
+        return t.cast(int, document["failures"])
+
+    @t.override
+    async def _reset_failures(self, uid: str) -> None:
+        collection = await self._mongodb_get_collection()
+        await collection.update_one(
+            {"_id": uid},
+            {"$set": {"failures": 0}},
+            session=self._mongodb_get_session(),
+        )

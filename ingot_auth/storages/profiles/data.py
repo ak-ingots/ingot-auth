@@ -3,7 +3,14 @@ What the storage of the profiles keeps: the profiles, their identities, and
 the items of the registries of their tags and attributes.
 """
 
-__all__ = ("AuthAttr", "AuthIdentity", "AuthProfile", "AuthProfileValues", "AuthTag")
+__all__ = (
+    "AuthAttr",
+    "AuthIdentity",
+    "AuthProfile",
+    "AuthProfileValues",
+    "AuthTag",
+    "AuthPin",
+)
 
 import datetime
 import typing as t
@@ -38,6 +45,17 @@ class AuthProfileValues:
 
     tag_uids: frozenset[int] = frozenset()
     attr_values: "Mapping[int, AuthAttrValue]" = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AuthPin:
+    """
+    The PIN of a profile: its hash, as its hasher makes it, never the PIN,
+    and how many proofs by it failed in a row.
+    """
+
+    secret: str = field(repr=False)
+    failures: int = 0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

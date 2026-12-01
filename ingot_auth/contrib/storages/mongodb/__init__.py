@@ -15,6 +15,7 @@ __all__ = (
     "AuthMongoDbProfilesStorage",
     "AuthMongoDbRegistryStorage",
     "AuthMongoDbProfileValuesStorage",
+    "AuthMongoDbPinsStorage",
     "AuthMongoDbSecretsStorage",
     "AuthMongoDbSessionAttrsStorage",
     "AuthMongoDbSessionPresetsStorage",
@@ -39,6 +40,7 @@ from .profiles import (
     AuthMongoDbIdentitiesStorage,
     AuthMongoDbProfilesStorage,
     AuthMongoDbProfileValuesStorage,
+    AuthMongoDbPinsStorage,
     AuthMongoDbSecretsStorage,
     AuthMongoDbTagsStorage,
 )
