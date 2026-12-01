@@ -1,5 +1,3 @@
-import secrets
-
 import grpc
 from ingots.testing import ProjectTestCase
 
@@ -7,12 +5,7 @@ from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.api.metadata.v1 import metadata_pb2
 from ingot_auth.api.sessions.v1 import sessions_pb2
 
-from .steps import GameMixin, bear, read_lines
-
-
-def new_registry_uid() -> int:
-    """An id of a tag or an attribute no scenario took, the game kept running."""
-    return 1 + secrets.randbelow(2**31 - 1)
+from .steps import GameMixin, bear, new_registry_uid, read_lines
 
 
 class OperatorScenario(GameMixin, ProjectTestCase):

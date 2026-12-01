@@ -16,6 +16,7 @@ from ingot_auth.sessions import (
     AuthSlidingFixedLifetime,
 )
 from ingot_auth.sign_in import AuthFloorTiming, AuthSignInUnit
+from ingot_auth.step_up import AuthEveryCallGuard, AuthStepUpUnit
 
 
 class AppPasswordHasher(AuthScryptPasswordHasher):
@@ -49,6 +50,12 @@ class AppActivitiesUnit(AuthActivitiesUnit):
     failure = Slot(AuthStrictActivityFailure)
 
 
+class AppStepUpUnit(AuthStepUpUnit):
+    # its protected operations, the deletions of the registries, proved by
+    # the password every call: what a manager deletes it confirms
+    default = Slot(AuthEveryCallGuard)
+
+
 class AppAuthUnit(AuthUnit):
     storage = Slot(AuthMongoDbStorage)
     cache = Slot(AuthRedisCache)
@@ -57,3 +64,4 @@ class AppAuthUnit(AuthUnit):
     sessions = Slot(AppSessionsUnit)
     sign_in = Slot(AppSignInUnit)
     activities = Slot(AppActivitiesUnit)
+    step_up = Slot(AppStepUpUnit)

@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+import secrets
 import time
 import typing as t
 import urllib.parse
@@ -38,6 +39,11 @@ if t.TYPE_CHECKING:
     TestCase: t.TypeAlias = ProjectTestCase
 else:
     TestCase = object
+
+
+def new_registry_uid() -> int:
+    """An id of a tag or an attribute no scenario took, the game kept running."""
+    return 1 + secrets.randbelow(2**31 - 1)
 
 
 def new_nickname() -> str:
@@ -166,6 +172,7 @@ class GameMixin(TestCase):
         self.sign_in = game.auth_sign_in
         self.sign_out = game.auth_sign_out
         self.profiles = game.auth_profiles
+        self.tags = game.auth_profiles_tags
         self.sessions = game.auth_sessions
         self.metadata = game.auth_metadata
         configs = self.project.settings.configs
