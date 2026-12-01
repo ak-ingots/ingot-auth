@@ -188,12 +188,14 @@ class AuthGetOwnProfileOperation(BaseOperation[None, AuthOwnProfile]):
         if not isinstance(caller, AuthCaller):
             raise AuthProfileNotFoundError.for_uid(caller.uid)
         values = await self.project.auth.storage.profiles.values.get(caller.uid)
+        step_up = self.project.auth.step_up
         return AuthOwnProfile(
             tag_uids=values.tag_uids,
             attr_values=values.attr_values,
             permissions=dict(caller.permissions),
             step_up=AuthOwnStepUp(
-                kinds=await self.project.auth.step_up.get_configured(caller.uid)
+                kinds=await step_up.get_configured(caller.uid),
+                locked=await step_up.get_locked(caller.uid),
             ),
             hash=caller.profile_hash,
         )

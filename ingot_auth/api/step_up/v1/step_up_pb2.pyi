@@ -23,24 +23,29 @@ class Proof(_message.Message):
     kinds, `password`. A call without a proof, or of a kind not accepted, is
     refused by PERMISSION_DENIED, the reason PROOF_REQUIRED, its metadata
     telling the kinds accepted; a kind the caller has not set up by
-    PROOF_NOT_CONFIGURED; a wrong proof by PROOF_REFUSED: none a session gone.
+    PROOF_NOT_CONFIGURED; a wrong proof by PROOF_REFUSED; a kind locked after
+    its failures, a PIN, by PROOF_LOCKED: none a session gone.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
 
     PASSWORD_FIELD_NUMBER: _builtins.int
+    PIN_FIELD_NUMBER: _builtins.int
     @_builtins.property
     def password(self) -> Global___PasswordProof: ...
+    @_builtins.property
+    def pin(self) -> Global___PinProof: ...
     def __init__(
         self,
         *,
         password: Global___PasswordProof | None = ...,
+        pin: Global___PinProof | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["kind", b"kind", "password", b"password"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["kind", b"kind", "password", b"password", "pin", b"pin"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["kind", b"kind", "password", b"password"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["kind", b"kind", "password", b"password", "pin", b"pin"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_kind: _TypeAlias = _typing.Literal["password"]  # noqa: Y015
+    _WhichOneofReturnType_kind: _TypeAlias = _typing.Literal["password", "pin"]  # noqa: Y015
     _WhichOneofArgType_kind: _TypeAlias = _typing.Literal["kind", b"kind"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_kind) -> _WhichOneofReturnType_kind | None: ...
 
@@ -66,3 +71,24 @@ class PasswordProof(_message.Message):
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___PasswordProof: _TypeAlias = PasswordProof  # noqa: Y015
+
+@_typing.final
+class PinProof(_message.Message):
+    """The PIN of the caller, of a project that takes it."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    PIN_FIELD_NUMBER: _builtins.int
+    pin: _builtins.str
+    def __init__(
+        self,
+        *,
+        pin: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["pin", b"pin"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___PinProof: _TypeAlias = PinProof  # noqa: Y015

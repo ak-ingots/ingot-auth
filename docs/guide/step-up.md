@@ -172,3 +172,14 @@ class AppAuthCommandsUnit(AuthCommandsUnit):
 - `auth.grp_signed_in` grants the management of the own PIN, as the kinds
   of the project tell it, `get_signed_in_permissions()`.
 - Its changes are recorded in the activity log, under `auth.step_up.pin`.
+
+Over the transports, the service `Pin` of `ingot_auth.api.step_up.pin.v1`,
+bound by `AuthGrpcPinBinding`, served over HTTP by
+`AuthStarletteOwnPinEndpoint` but its reset: `SetOwnPin`, its `proof` past
+the minutes after the sign-in, `ChangeOwnPin`, `DeleteOwnPin`, `ResetPin`.
+The metadata tells the kind `pin` with its lengths, `pin.min_length` and
+`pin.max_length`, so that a form checks before the call; the own profile
+tells it set up, and `locked`, so that the client leads to set it again.
+The statuses: `PROOF_LOCKED` with `kind`, `SIGN_IN_REQUIRED`, both
+`PERMISSION_DENIED`, the session kept; `PIN_INVALID`, `INVALID_ARGUMENT`,
+with `policies`.

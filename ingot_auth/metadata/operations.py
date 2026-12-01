@@ -6,6 +6,7 @@ import typing as t
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
 
+from ingot_auth.step_up.pin import AuthPinProof, AuthPinUnit
 from ingot_auth.storages import AuthSessionAttrSource
 
 from .data import (
@@ -44,9 +45,7 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
             profile=await self._get_profile(),
             session=await self._get_session(),
             methods=self._get_methods(),
-            step_up=AuthStepUpMetadata(
-                kinds=tuple(self.project.auth.step_up.get_verifiers())
-            ),
+            step_up=self._get_step_up(),
         )
 
     async def _get_profile(self) -> AuthProfileMetadata:
@@ -68,6 +67,14 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
             attrs=attrs,
             presets=await storage.presets.get_all(),
             bindings=tuple(b for b in bindings if b.attr_uid in attr_uids),
+        )
+
+    def _get_step_up(self) -> AuthStepUpMetadata:
+        step_up = self.project.auth.step_up
+        pin = step_up.get_verifier(AuthPinProof)
+        return AuthStepUpMetadata(
+            kinds=tuple(step_up.get_verifiers()),
+            pin_lengths=pin.get_lengths() if isinstance(pin, AuthPinUnit) else None,
         )
 
     def _get_methods(self) -> tuple[AuthMethodMetadata, ...]:

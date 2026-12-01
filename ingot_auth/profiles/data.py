@@ -16,11 +16,12 @@ if t.TYPE_CHECKING:
 class AuthOwnStepUp:
     """
     The step-up of a profile: the kinds of a proof it has set up, of those of
-    the metadata; what a kind tells of the profile, a PIN locked, goes
-    beside it later.
+    the metadata, and of them those locked after their failures, a PIN, so
+    that the client leads to set it again.
     """
 
     kinds: "tuple[type[AuthProof], ...]"
+    locked: "tuple[type[AuthProof], ...]" = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

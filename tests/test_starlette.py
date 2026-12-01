@@ -39,6 +39,7 @@ from ingot_auth.contrib.transports.starlette import (
     AuthStarletteMetadataEndpoint,
     AuthStarletteNicknameEndpoint,
     AuthStarlettePasswordEndpoint,
+    AuthStarletteOwnPinEndpoint,
     AuthStarletteOwnProfileEndpoint,
     AuthStarletteOwnSessionsEndpoint,
     AuthStarletteProfileHashMiddleware,
@@ -53,6 +54,8 @@ from ingot_auth.methods.email_code import AuthEmailCodeConfigs, AuthEmailCodeMet
 from ingot_auth.methods.nickname import AuthNicknameConfigs, AuthNicknameMethod
 from ingot_auth.methods.password import AuthPassword, AuthScryptPasswordHasher
 from ingot_auth.settings import AuthSettingsUnit
+from ingot_auth.step_up import AuthEveryCallGuard, AuthStepUpUnit
+from ingot_auth.step_up.pin import AuthPinUnit
 from ingot_auth.settings import AuthConfigs
 
 if t.TYPE_CHECKING:
@@ -153,10 +156,14 @@ class TstProject(AuthProject, StarletteProject):
     starlette = Slot(TstStarletteUnit)
 
 
-class StarletteTestCase(unittest.TestCase):
+class StarletteFixture(unittest.TestCase):
+    """A client of a project over HTTP, and the steps of its users."""
+
+    PROJECT: t.ClassVar[type[TstProject]] = TstProject
+
     @t.override
     def setUp(self) -> None:
-        self.runner = StarletteRunner(TstProject)
+        self.runner = StarletteRunner(self.PROJECT)
         self.client = self.enterContext(TestClient(self.runner))
 
     def post(self, path: str, body: object, token: str | None = None) -> t.Any:
@@ -188,6 +195,8 @@ class StarletteTestCase(unittest.TestCase):
         assert match is not None
         return match[1]
 
+
+class StarletteTestCase(StarletteFixture):
     def test_an_email_signs_up_and_in_by_its_code(self) -> None:
         for flow, start in (("signUp", "startSignUp"), ("signIn", "startSignIn")):
             with self.subTest(flow=flow):
@@ -242,7 +251,9 @@ class StarletteTestCase(unittest.TestCase):
         self.assertEqual(profile["hash"], response.headers[PROFILE_HASH_KEY])
         self.assertIn("auth.sessions", profile["permissions"])
         # signed up by its password: the kind it has set up
-        self.assertEqual(profile["step_up"], {"kinds": [{"name": "password"}]})
+        self.assertEqual(
+            profile["step_up"], {"kinds": [{"name": "password", "locked": False}]}
+        )
         anonymous = self.client.get("/api/auth/v1/ownProfile")
         self.assertEqual(anonymous.status_code, 403)
 
@@ -334,6 +345,75 @@ class StarletteTestCase(unittest.TestCase):
         )
         no_client: dict[str, t.Any] = {"type": "http", "headers": [], "client": None}
         self.assertEqual(endpoint.get_transport_attr_values(Request(no_client)), {})
+
+
+class TstPinUnit(AuthPinUnit):
+    hasher = Slot(CheapHasher)
+
+
+class PinStepUpUnit(AuthStepUpUnit):
+    default = Slot(AuthEveryCallGuard)
+    pin = Slot(TstPinUnit)
+
+
+class PinAuthUnit(TstAuthUnit):
+    step_up = Slot(PinStepUpUnit)
+
+
+class PinAuthEndpoint(TstAuthEndpoint):
+    own_pin = Slot(AuthStarletteOwnPinEndpoint)
+
+    @t.override
+    def _iter_routes(self) -> "Iterator[BaseRoute]":
+        yield from super()._iter_routes()
+        yield from self.own_pin.get_routes()
+
+
+class PinApiUnit(TstApiUnit):
+    auth = Slot(PinAuthEndpoint)
+
+
+class PinStarletteUnit(TstStarletteUnit):
+    api = Slot(PinApiUnit)
+
+
+class PinProject(TstProject):
+    auth = Slot(PinAuthUnit)
+    starlette = Slot(PinStarletteUnit)
+
+
+class PinTestCase(StarletteFixture):
+    PROJECT = PinProject
+
+    def test_a_user_sets_changes_and_deletes_its_pin(self) -> None:
+        token = self.sign_up_and_in()
+        metadata = self.client.get("/api/auth/v1/metadata").json()
+        self.assertIn(
+            {"name": "pin", "pin": {"min_length": 4, "max_length": 8}},
+            metadata["step_up"]["kinds"],
+        )
+        invalid = self.post("ownPin:set", {"pin": "12a4"}, token)
+        self.assertEqual(
+            (invalid.status_code, invalid.json()["reason"]), (400, "PIN_INVALID")
+        )
+        self.assertEqual(
+            self.post("ownPin:set", {"pin": "2468"}, token).status_code, 200
+        )
+        kinds = self.get("ownProfile", token).json()["step_up"]["kinds"]
+        self.assertIn({"name": "pin", "locked": False}, kinds)
+        refused = self.post("ownPin:delete", {"pin": "0000"}, token)
+        self.assertEqual(
+            (refused.status_code, refused.json()["reason"]), (403, "PROOF_REFUSED")
+        )
+        changed = self.post(
+            "ownPin:change", {"old_pin": "2468", "new_pin": "1357"}, token
+        )
+        self.assertEqual(changed.status_code, 200, changed.text)
+        self.assertEqual(
+            self.post("ownPin:delete", {"pin": "1357"}, token).status_code, 200
+        )
+        kinds = self.get("ownProfile", token).json()["step_up"]["kinds"]
+        self.assertEqual([kind["name"] for kind in kinds], ["password"])
 
 
 class ErrorsTestCase(unittest.TestCase):

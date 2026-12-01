@@ -79,7 +79,9 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
   - Its contract, `api/step_up/`: `Proof`, a field of the request of a
     protected operation, mapped to the dataclasses of the kinds there, the
     one place that knows their names; the part `step_up` of the metadata
-    and of the own profile, its kinds; the statuses `PROOF_*` in `api/errors.py`.
+    and of the own profile, its kinds, the lengths of the PIN and the kinds
+    locked; `api/step_up/pin/`, the service of the PIN, bound by the
+    transports in their `step_up`; the statuses `PROOF_*` in `api/errors.py`.
 
 ## The methods and the flows
 

@@ -50,6 +50,14 @@ class BaseAuthProofVerifier[ProofType: AuthProof](Entity):
         """
         raise NotImplementedError
 
+    async def is_locked(self, profile_uid: str) -> bool:
+        """
+        Whether the kind of a profile is locked after its failures: what its
+        client sees of it, so that a lock forgets the callers of the profile;
+        never here, a kind of no lock.
+        """
+        return False
+
     @abc.abstractmethod
     async def verify(self, caller: "Caller", proof: ProofType) -> None:
         """

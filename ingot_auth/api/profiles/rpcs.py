@@ -28,6 +28,7 @@ class AuthProfilesRpcMixin(AuthSessionRpcMixin):
     ) -> profiles_pb2.GetOwnProfileResponse:
         factory = self.project.auth.profiles.op_get_own
         profile = await self.rpc_run_operation(factory, None, context)
+        locked = set(get_proof_names(profile.step_up.locked))
         return profiles_pb2.GetOwnProfileResponse(
             values=build_values_message(
                 AuthProfileValues(
@@ -37,7 +38,7 @@ class AuthProfilesRpcMixin(AuthSessionRpcMixin):
             permissions=profile.permissions,
             step_up=profiles_pb2.StepUp(
                 kinds=(
-                    profiles_pb2.StepUp.Kind(name=name)
+                    profiles_pb2.StepUp.Kind(name=name, locked=name in locked)
                     for name in get_proof_names(profile.step_up.kinds)
                 )
             ),

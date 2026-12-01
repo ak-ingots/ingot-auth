@@ -7,14 +7,21 @@ package ingot_auth.api.step_up.v1;
 // kinds, `password`. A call without a proof, or of a kind not accepted, is
 // refused by PERMISSION_DENIED, the reason PROOF_REQUIRED, its metadata
 // telling the kinds accepted; a kind the caller has not set up by
-// PROOF_NOT_CONFIGURED; a wrong proof by PROOF_REFUSED: none a session gone.
+// PROOF_NOT_CONFIGURED; a wrong proof by PROOF_REFUSED; a kind locked after
+// its failures, a PIN, by PROOF_LOCKED: none a session gone.
 message Proof {
   oneof kind {
     PasswordProof password = 1;
+    PinProof pin = 2;
   }
 }
 
 // The password of the caller.
 message PasswordProof {
   string password = 1;
+}
+
+// The PIN of the caller, of a project that takes it.
+message PinProof {
+  string pin = 1;
 }

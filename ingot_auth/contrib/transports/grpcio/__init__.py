@@ -49,6 +49,8 @@ __all__ = (
     "AuthGrpcPasswordBinding",
     "AuthGrpcNicknameServicer",
     "AuthGrpcPasswordServicer",
+    "AuthGrpcPinBinding",
+    "AuthGrpcPinServicer",
     "AuthGrpcProfileRegistriesBinding",
     "AuthGrpcProfilesBinding",
     "AuthGrpcProfilesServicer",
@@ -112,6 +114,7 @@ from .sessions import (
 from .sign_in import AuthGrpcSignInBinding, AuthGrpcSignInServicer
 from .sign_out import AuthGrpcSignOutBinding, AuthGrpcSignOutServicer
 from .sign_up import AuthGrpcSignUpBinding, AuthGrpcSignUpServicer
+from .step_up import AuthGrpcPinBinding, AuthGrpcPinServicer
 
 
 class AuthGrpcFlowsBinding(

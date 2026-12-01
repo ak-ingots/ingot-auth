@@ -276,15 +276,45 @@ class StepUp(_message.Message):
         DESCRIPTOR: _descriptor.Descriptor
 
         NAME_FIELD_NUMBER: _builtins.int
+        PIN_FIELD_NUMBER: _builtins.int
         name: _builtins.str
+        @_builtins.property
+        def pin(self) -> Global___StepUp.PinPolicy:
+            """of the kind `pin`, the lengths of a PIN its policies take"""
+
         def __init__(
             self,
             *,
             name: _builtins.str = ...,
+            pin: Global___StepUp.PinPolicy | None = ...,
+        ) -> None: ...
+        _HasFieldArgType: _TypeAlias = _typing.Literal["pin", b"pin"]  # noqa: Y015
+        def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+        _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name", "pin", b"pin"]  # noqa: Y015
+        def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+        def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+    @_typing.final
+    class PinPolicy(_message.Message):
+        """The lengths of a PIN, both included, so that a form checks it before
+        the call; the server checks it anyway.
+        """
+
+        DESCRIPTOR: _descriptor.Descriptor
+
+        MIN_LENGTH_FIELD_NUMBER: _builtins.int
+        MAX_LENGTH_FIELD_NUMBER: _builtins.int
+        min_length: _builtins.int
+        max_length: _builtins.int
+        def __init__(
+            self,
+            *,
+            min_length: _builtins.int = ...,
+            max_length: _builtins.int = ...,
         ) -> None: ...
         _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
         def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-        _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name"]  # noqa: Y015
+        _ClearFieldArgType: _TypeAlias = _typing.Literal["max_length", b"max_length", "min_length", b"min_length"]  # noqa: Y015
         def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
         def WhichOneof(self, oneof_group: _Never) -> None: ...
 

@@ -14,6 +14,7 @@ __all__ = (
 import typing as t
 
 from ingot_auth.step_up import AuthPasswordProof, AuthProof
+from ingot_auth.step_up.pin import AuthPinProof
 
 from .v1 import step_up_pb2
 
@@ -22,6 +23,7 @@ if t.TYPE_CHECKING:
 
 PROOF_FIELDS: t.Final[dict[type[AuthProof], str]] = {
     AuthPasswordProof: "password",
+    AuthPinProof: "pin",
 }
 
 
@@ -30,6 +32,8 @@ def parse_proof(message: step_up_pb2.Proof) -> AuthProof | None:
     match message.WhichOneof("kind"):
         case "password":
             return AuthPasswordProof(password=message.password.password)
+        case "pin":
+            return AuthPinProof(pin=message.pin.pin)
         case _:
             return None
 

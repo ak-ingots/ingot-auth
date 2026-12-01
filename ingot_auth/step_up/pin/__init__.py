@@ -44,7 +44,12 @@ from ingots.defaults.operations import (
 from ingots.puer import Factory, Slot, Unit
 
 from ingot_auth.methods.password import AuthScryptPasswordHasher
-from ingot_auth.policies import AuthPolicyViolationError, get_violated_policies
+from ingot_auth.policies import (
+    AuthLengthConfig,
+    AuthLengthPolicy,
+    AuthPolicyViolationError,
+    get_violated_policies,
+)
 from ingot_auth.storages import AuthActivityAction, AuthPinNotFoundError
 
 from ..errors import (
@@ -131,6 +136,28 @@ class AuthPinUnit(BaseAuthProofVerifier[AuthPinProof], OperationsOwner, Unit):
 
     @t.final
     @t.override
+    async def is_locked(self, profile_uid: str) -> bool:
+        try:
+            kept = await self.project.auth.storage.profiles.pins.get(profile_uid)
+        except AuthPinNotFoundError:
+            return False
+        return (
+            kept.failures >= self.project.settings.configs.AUTH_STEP_UP_PIN_MAX_FAILURES
+        )
+
+    @t.final
+    def get_lengths(self) -> AuthLengthConfig | None:
+        """
+        The lengths of a PIN its group of policies takes, of its first policy
+        of a length, which the metadata tells; none, a group of none.
+        """
+        for cls in self.policies_set.classes:
+            if issubclass(cls, AuthLengthPolicy):
+                return cls.CONFIG
+        return None
+
+    @t.final
+    @t.override
     async def verify(self, caller: "Caller", proof: AuthPinProof) -> None:
         await self._check(caller.uid, proof.pin)
 
@@ -153,7 +180,10 @@ class AuthPinUnit(BaseAuthProofVerifier[AuthPinProof], OperationsOwner, Unit):
         if kept.failures >= configs.AUTH_STEP_UP_PIN_MAX_FAILURES:
             raise AuthProofLockedError.for_kind(AuthPinProof)
         if not await asyncio.to_thread(self.hasher.verify, pin, kept.secret):
-            await pins.add_failure(uid)
+            failures = await pins.add_failure(uid)
+            if failures >= configs.AUTH_STEP_UP_PIN_MAX_FAILURES:
+                # locked now: the profile tells it, its hash changes
+                await self.project.auth.sessions.forget_callers(uid)
             raise AuthProofRefusedError.for_kind(AuthPinProof)
         if kept.failures:
             await pins.reset_failures(uid)

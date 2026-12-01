@@ -108,6 +108,17 @@ class AuthStepUpUnit(Unit):
         )
 
     @t.final
+    async def get_locked(self, profile_uid: str) -> tuple[type[AuthProof], ...]:
+        """The kinds of a profile locked after their failures, in their order."""
+        return tuple(
+            [
+                kind
+                for kind, verifier in self.get_verifiers().items()
+                if await verifier.is_locked(profile_uid)
+            ]
+        )
+
+    @t.final
     def get_signed_in_permissions(self) -> Permissions:
         """What the kinds of the project give a signed-in user."""
         permissions = Permissions()

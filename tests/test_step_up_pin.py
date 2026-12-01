@@ -27,7 +27,10 @@ from ingot_auth.step_up import (
     AuthProofRefusedError,
     AuthSignInRequiredError,
 )
+from ingot_auth.policies import AuthLengthConfig
 from ingot_auth.step_up.pin import (
+    AuthPinDigitsPolicy,
+    AuthPinSetPolicies,
     AuthChangeOwnPinParameters,
     AuthDeleteOwnPinParameters,
     AuthPinInvalidError,
@@ -74,6 +77,24 @@ class PinProject(EveryCallProject):
     """Proved every call, by the password, a code or a PIN."""
 
     auth = Slot(PinAuthUnit)
+
+
+class DigitsPinUnit(TstPinUnit):
+    policies_set = AuthPinSetPolicies(AuthPinDigitsPolicy)
+
+
+class DigitsStepUpUnit(EveryCallStepUpUnit):
+    pin = Slot(DigitsPinUnit)
+
+
+class DigitsAuthUnit(EveryCallAuthUnit):
+    step_up = Slot(DigitsStepUpUnit)
+
+
+class DigitsProject(EveryCallProject):
+    """A PIN of any length: no policy of a length in its group."""
+
+    auth = Slot(DigitsAuthUnit)
 
 
 class PinTestCase(StepUpFixture):
@@ -202,6 +223,15 @@ class PinTestCase(StepUpFixture):
         self.assertEqual(self.bob.permissions[domain], AuthPinUnit.Flags.CAN_MANAGE_OWN)
         with self.assertRaises(OperationPermissionsError):
             await self.set_pin(ANONYMOUS)
+
+    async def test_the_metadata_tells_the_lengths_of_a_pin(self) -> None:
+        operations = self.project.operations
+        metadata = await operations.run(
+            self.project.auth.metadata.op_get, None, operations.create_metadata(ROOT)
+        )
+        self.assertEqual(metadata.step_up.pin_lengths, AuthLengthConfig(min=4, max=8))
+        digits = DigitsProject()  # kept: an entity holds its project weakly
+        self.assertIsNone(digits.auth.step_up.pin.get_lengths())
 
     async def test_the_changes_of_a_pin_are_recorded(self) -> None:
         await self.set_pin(self.bob)
