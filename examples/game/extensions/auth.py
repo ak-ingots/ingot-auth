@@ -17,6 +17,7 @@ from ingot_auth.sessions import (
 )
 from ingot_auth.sign_in import AuthFloorTiming, AuthSignInUnit
 from ingot_auth.step_up import AuthEveryCallGuard, AuthStepUpUnit
+from ingot_auth.step_up.pin import AuthPinUnit
 
 
 class AppPasswordHasher(AuthScryptPasswordHasher):
@@ -50,10 +51,15 @@ class AppActivitiesUnit(AuthActivitiesUnit):
     failure = Slot(AuthStrictActivityFailure)
 
 
+class AppPin(AuthPinUnit):
+    hasher = Slot(AppPasswordHasher)
+
+
 class AppStepUpUnit(AuthStepUpUnit):
     # its protected operations, the deletions of the registries, proved by
-    # the password every call: what a manager deletes it confirms
+    # the password or a PIN every call: what a manager deletes it confirms
     default = Slot(AuthEveryCallGuard)
+    pin = Slot(AppPin)
 
 
 class AppAuthUnit(AuthUnit):

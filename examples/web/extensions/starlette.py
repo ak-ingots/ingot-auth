@@ -19,6 +19,7 @@ from ingot_auth.contrib.transports.starlette import (
     AuthStarletteEmailCodeEndpoint,
     AuthStarletteErrorsUnit,
     AuthStarletteMetadataEndpoint,
+    AuthStarletteOwnPinEndpoint,
     AuthStarletteOwnProfileEndpoint,
     AuthStarletteOwnSessionsEndpoint,
     AuthStarletteProfileHashMiddleware,
@@ -43,6 +44,7 @@ class AppAuthEndpoint(StarletteEndpoint, Unit):
     sign_out = Slot(AuthStarletteSignOutEndpoint)
     own_sessions = Slot(AuthStarletteOwnSessionsEndpoint)
     own_profile = Slot(AuthStarletteOwnProfileEndpoint)
+    own_pin = Slot(AuthStarletteOwnPinEndpoint)
 
     @t.override
     def _iter_routes(self) -> "Iterator[BaseRoute]":
@@ -54,6 +56,7 @@ class AppAuthEndpoint(StarletteEndpoint, Unit):
             self.sign_out,
             self.own_sessions,
             self.own_profile,
+            self.own_pin,
         ):
             yield from endpoint.get_routes()
 
