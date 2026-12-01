@@ -17,7 +17,8 @@ class OperatorScenario(GameMixin, ProjectTestCase):
             )
         }
         self.assertEqual(
-            groups["auth.grp_signed_in"][-2:], ["auth.profiles=2", "auth.sessions=3"]
+            groups["auth.grp_signed_in"][-3:],
+            ["auth.profiles=2", "auth.sessions=3", "auth.step_up.pin=1"],
         )
         self.assertIn("auth.activities.grp_auditors", groups)
 

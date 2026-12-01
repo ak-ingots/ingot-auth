@@ -20,7 +20,10 @@ from ingot_auth.sessions import (
     AuthSessionsUnit,
     AuthSlidingFixedLifetime,
 )
+from ingot_auth.methods.password import AuthScryptPasswordHasher
 from ingot_auth.sign_in import AuthFloorTiming, AuthSignInUnit
+from ingot_auth.step_up import AuthStepUpUnit
+from ingot_auth.step_up.pin import AuthPinUnit
 
 
 class AppMethodsUnit(AuthMethodsUnit):
@@ -41,6 +44,22 @@ class AppActivitiesUnit(AuthActivitiesUnit):
     failure = Slot(AuthStrictActivityFailure)
 
 
+class AppPinHasher(AuthScryptPasswordHasher):
+    # 16 MiB a hash, as the game measured it for its servers
+    SCRYPT_LOG_N = 14
+    SCRYPT_P = 5
+
+
+class AppPin(AuthPinUnit):
+    hasher = Slot(AppPinHasher)
+
+
+class AppStepUpUnit(AuthStepUpUnit):
+    # its users sign up by a code, with no password: a PIN they set up
+    # right after a sign-in, the kind of the site
+    pin = Slot(AppPin)
+
+
 class AppAuthUnit(AuthUnit):
     storage = Slot(AuthMongoDbStorage)
     cache = Slot(AuthRedisCache)
@@ -49,3 +68,4 @@ class AppAuthUnit(AuthUnit):
     sessions = Slot(AppSessionsUnit)
     sign_in = Slot(AppSignInUnit)
     activities = Slot(AppActivitiesUnit)
+    step_up = Slot(AppStepUpUnit)
