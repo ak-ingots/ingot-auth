@@ -18,6 +18,7 @@ from ingot_auth.contrib.transports.grpcio import (
     AuthGrpcMetadataBinding,
     AuthGrpcNicknameBinding,
     AuthGrpcPasswordBinding,
+    AuthGrpcProfileRegistriesBinding,
     AuthGrpcProfilesBinding,
     AuthGrpcSessionsBinding,
 )
@@ -42,6 +43,7 @@ class GameClient(
     AuthGrpcPasswordBinding,
     AuthGrpcEmailCodeBinding,
     AuthGrpcFlowsBinding,
+    AuthGrpcProfileRegistriesBinding,
     AuthGrpcProfilesBinding,
     AuthGrpcSessionsBinding,
     DefaultGrpcClient,
