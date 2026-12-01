@@ -7,6 +7,7 @@ __all__ = (
     "AuthProfileConflictError",
     "AuthProfileError",
     "AuthProfileNotFoundError",
+    "AuthPinNotFoundError",
     "AuthSecretChangedError",
     "AuthSecretNotFoundError",
 )
@@ -87,6 +88,24 @@ class AuthSecretNotFoundError(Exception):
     @classmethod
     def for_uid(cls, uid: str) -> t.Self:
         return cls(f"the profile {uid!r} has no secret", uid)
+
+    @property
+    def uid(self) -> str:
+        return self.args[1]
+
+    @t.override
+    def __str__(self) -> str:
+        return str(self.args[0])
+
+
+class AuthPinNotFoundError(Exception):
+    """The profile has no PIN. ``args`` are the message and the uid."""
+
+    args: tuple[str, str]
+
+    @classmethod
+    def for_uid(cls, uid: str) -> t.Self:
+        return cls(f"the profile {uid!r} has no PIN", uid)
 
     @property
     def uid(self) -> str:

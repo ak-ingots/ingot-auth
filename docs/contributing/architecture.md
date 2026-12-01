@@ -66,6 +66,12 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
     module a kind, its proof beside it: `base.py`,
     `BaseAuthProofVerifier`; `password.py`, `AuthPasswordVerifier` of
     `auth.methods.password`.
+  - `pin/`: the PIN, a kind born of the step-up, its unit its verifier,
+    `AuthPinUnit`, taken by a project in a slot; its policies, its
+    operations, its lock, its secret in the storage `pins` of the
+    profiles; its commands in `cli/step_up/`, joined by the project.
+  - `guards.py` also has `AuthSignInGuard`, `auth.step_up.setup`, the
+    setup of a kind by a fresh sign-in, the opening of the session.
   - `operations.py`: `BaseAuthProvedOperation`, a wrapper of an operation
     as it is, created at its place, proved by the guard of its hook
     `_get_proof_guard()`; the deletions of the registries are such

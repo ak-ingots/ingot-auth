@@ -47,7 +47,8 @@ class AuthSignedInGroup(AuthGroup):
     in the slot ``grp_signed_in`` of the auth. It grants what the methods
     give a signed-in user by their toggles, the ``CAN_SIGN_IN`` of each
     method open, the listing and the revoking of its own sessions, the
-    reading of its own profile and the change of its own password; what
+    reading of its own profile, the change of its own password and the
+    management of the secrets of its kinds of the step-up; what
     an application and its addons grant every signed-in
     user, they add by the hook, the application declaring the class that
     joins them in the slot.
@@ -65,6 +66,7 @@ class AuthSignedInGroup(AuthGroup):
             | sessions(sessions.flags.CAN_LIST_OWN, sessions.flags.CAN_REVOKE_OWN)
             | profiles(profiles.flags.CAN_READ_OWN)
             | password(password.flags.CAN_CHANGE)
+            | auth.step_up.get_signed_in_permissions()
         )
 
 

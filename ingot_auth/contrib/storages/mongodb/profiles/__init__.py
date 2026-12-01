@@ -5,6 +5,7 @@ __all__ = (
     "AuthMongoDbIdentitiesStorage",
     "AuthMongoDbProfilesStorage",
     "AuthMongoDbProfileValuesStorage",
+    "AuthMongoDbPinsStorage",
     "AuthMongoDbSecretsStorage",
     "AuthMongoDbTagsStorage",
 )
@@ -24,6 +25,7 @@ from ingot_auth.storages import (
 from ..collection import AuthMongoDbCollectionMixin
 from .attrs import AuthMongoDbAttrsStorage
 from .identities import AuthMongoDbIdentitiesStorage
+from .pins import AuthMongoDbPinsStorage
 from .secrets import AuthMongoDbSecretsStorage
 from .values import AuthMongoDbProfileValuesStorage
 from .tags import AuthMongoDbTagsStorage
@@ -41,6 +43,7 @@ class AuthMongoDbProfilesStorage(AuthMongoDbCollectionMixin, AuthProfilesStorage
     attrs = Slot(AuthMongoDbAttrsStorage)
     identities = Slot(AuthMongoDbIdentitiesStorage)
     secrets = Slot(AuthMongoDbSecretsStorage)
+    pins = Slot(AuthMongoDbPinsStorage)
     values = Slot(AuthMongoDbProfileValuesStorage)
 
     @t.override

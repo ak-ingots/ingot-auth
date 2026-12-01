@@ -6,6 +6,8 @@ __all__ = (
     "AuthIdentityConflictError",
     "AuthIdentityError",
     "AuthIdentityNotFoundError",
+    "AuthPin",
+    "AuthPinNotFoundError",
     "AuthProfile",
     "AuthProfileConflictError",
     "AuthProfileError",
@@ -17,6 +19,7 @@ __all__ = (
     "AuthTag",
     "BaseAuthAttrsStorage",
     "BaseAuthIdentitiesStorage",
+    "BaseAuthPinsStorage",
     "BaseAuthProfileValuesStorage",
     "BaseAuthSecretsStorage",
     "BaseAuthTagsStorage",
@@ -32,6 +35,7 @@ from .errors import (
     AuthIdentityConflictError,
     AuthIdentityError,
     AuthIdentityNotFoundError,
+    AuthPinNotFoundError,
     AuthProfileConflictError,
     AuthProfileError,
     AuthProfileNotFoundError,
@@ -39,7 +43,15 @@ from .errors import (
     AuthSecretNotFoundError,
 )
 from .identities import BaseAuthIdentitiesStorage
-from .data import AuthAttr, AuthIdentity, AuthProfile, AuthProfileValues, AuthTag
+from .data import (
+    AuthAttr,
+    AuthIdentity,
+    AuthPin,
+    AuthProfile,
+    AuthProfileValues,
+    AuthTag,
+)
+from .pins import BaseAuthPinsStorage
 from .secrets import BaseAuthSecretsStorage
 from .tags import BaseAuthTagsStorage
 from .values import BaseAuthProfileValuesStorage
@@ -49,13 +61,14 @@ class AuthProfilesStorage(Unit):
     """
     The storage of the profiles: the profiles themselves, what a backend
     implements, and as slots the registries, the identities of the profiles,
-    the secrets of these and their values, each abstract.
+    the secrets of these, their PINs and their values, each abstract.
     """
 
     tags = Slot(BaseAuthTagsStorage)  # type: ignore[type-abstract]
     attrs = Slot(BaseAuthAttrsStorage)  # type: ignore[type-abstract]
     identities = Slot(BaseAuthIdentitiesStorage)  # type: ignore[type-abstract]
     secrets = Slot(BaseAuthSecretsStorage)  # type: ignore[type-abstract]
+    pins = Slot(BaseAuthPinsStorage)  # type: ignore[type-abstract]
     values = Slot(BaseAuthProfileValuesStorage)  # type: ignore[type-abstract]
 
     @t.final

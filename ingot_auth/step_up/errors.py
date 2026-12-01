@@ -4,9 +4,11 @@ the operation did not run and what it needs; the session stays.
 """
 
 __all__ = (
+    "AuthProofLockedError",
     "AuthProofNotConfiguredError",
     "AuthProofRefusedError",
     "AuthProofRequiredError",
+    "AuthSignInRequiredError",
 )
 
 import typing as t
@@ -71,3 +73,36 @@ class AuthProofRefusedError(UserError):
     @classmethod
     def for_kind(cls, kind: type[AuthProof]) -> t.Self:
         return cls(f"the proof is refused: {kind.__name__}")
+
+
+class AuthProofLockedError(UserError):
+    """
+    A proof of a kind locked after its failures, a PIN: refused, right or
+    not, till the user sets it again or proves by another kind. ``args``
+    are the message, then the kind.
+    """
+
+    args: tuple[str, type[AuthProof]]
+
+    @classmethod
+    def for_kind(cls, kind: type[AuthProof]) -> t.Self:
+        return cls(f"the proof is locked: {kind.__name__}", kind)
+
+    @property
+    def kind(self) -> type[AuthProof]:
+        return self.args[1]
+
+    @t.override
+    def __str__(self) -> str:
+        return str(self.args[0])
+
+
+class AuthSignInRequiredError(UserError):
+    """
+    The setup of a kind past the minutes after the sign-in, no proof given:
+    the user signs in again, the session kept. ``args`` are the message.
+    """
+
+    @classmethod
+    def create(cls) -> t.Self:
+        return cls("a fresh sign-in is required")

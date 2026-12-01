@@ -6,10 +6,12 @@ operation is proved, and by what.
 __all__ = (
     "AuthEveryCallGuard",
     "AuthOpenGuard",
+    "AuthSignInGuard",
     "BaseAuthProofGuard",
 )
 
 import abc
+import datetime
 import typing as t
 
 from ingots.puer import Entity
@@ -17,7 +19,11 @@ from ingots.puer import Entity
 from ingot_auth.caches import AuthCaller
 
 from .data import AuthProof
-from .errors import AuthProofNotConfiguredError, AuthProofRequiredError
+from .errors import (
+    AuthProofNotConfiguredError,
+    AuthProofRequiredError,
+    AuthSignInRequiredError,
+)
 
 if t.TYPE_CHECKING:
     from ingots.defaults.operations import Caller
@@ -100,3 +106,37 @@ class AuthEveryCallGuard(BaseAuthProofGuard):
     def _get_proof_types(self) -> tuple[type[AuthProof], ...]:
         """The kinds it accepts: the project's, unless a guard narrows them."""
         return tuple(self.project.auth.step_up.get_verifiers())
+
+
+class AuthSignInGuard(AuthEveryCallGuard):
+    """
+    The setup of a kind, ``auth.step_up.setup``: passed within
+    ``AUTH_STEP_UP_SIGN_IN_SECONDS`` of the sign-in, the opening of the
+    session; past it, a proof the profile has, as every call; with none
+    given, a sign-in again, the client knowing by the profile that it has
+    none to give. So a stolen token sets up no proof of its own.
+    """
+
+    @t.override
+    async def _prove(self, caller: "Caller", proof: AuthProof | None) -> None:
+        """
+        :raises AuthSignInRequiredError: past the minutes, no proof given.
+        """
+        if isinstance(caller, AuthCaller) and await self._is_fresh(caller):
+            return
+        if proof is None:
+            raise AuthSignInRequiredError.create()
+        await super()._prove(caller, proof)
+
+    @t.final
+    async def _is_fresh(self, caller: AuthCaller) -> bool:
+        auth = self.project.auth
+        sessions = await auth.storage.sessions.get_open(caller.uid)
+        opened_at = next(
+            (s.opened_at for s in sessions if s.uid == caller.session_uid), None
+        )
+        if opened_at is None:
+            return False
+        seconds = self.project.settings.configs.AUTH_STEP_UP_SIGN_IN_SECONDS
+        fresh = datetime.timedelta(seconds=seconds)
+        return auth.sessions._get_now() - opened_at < fresh

@@ -1,10 +1,11 @@
 """
 The contracts of the storage of the profiles themselves, their identities and
-the secrets of these.
+the secrets of these and their PINs.
 """
 
 __all__ = (
     "AuthIdentitiesStorageContract",
+    "AuthPinsStorageContract",
     "AuthProfileValuesStorageContract",
     "AuthProfilesStorageContract",
     "AuthSecretsStorageContract",
@@ -16,6 +17,8 @@ import decimal
 import typing as t
 
 from ingot_auth.storages import (
+    AuthPin,
+    AuthPinNotFoundError,
     AuthAttrValue,
     AuthIdentity,
     AuthIdentityConflictError,
@@ -116,6 +119,55 @@ class AuthIdentitiesStorageContract(BaseAuthContract):
         )
         conflicts = [r for r in results if isinstance(r, AuthIdentityConflictError)]
         self.assertEqual(len(conflicts), 1, results)
+
+
+class AuthPinsStorageContract(BaseAuthContract):
+    """The PINs of a storage, one a profile, with the count of their failures."""
+
+    async def test_a_pin_is_given_as_put_with_no_failure(self) -> None:
+        pins = self.project.auth.storage.profiles.pins
+        await pins.put("a1", "hash-1")
+        self.assertEqual(await pins.get("a1"), AuthPin(secret="hash-1"))
+
+    async def test_a_profile_with_no_pin_is_not_found(self) -> None:
+        pins = self.project.auth.storage.profiles.pins
+        with self.assertRaises(AuthPinNotFoundError) as error:
+            await pins.get("b2")
+        self.assertEqual(error.exception.uid, "b2")
+        self.assertEqual(str(error.exception), "the profile 'b2' has no PIN")
+        with self.assertRaises(AuthPinNotFoundError):
+            await pins.add_failure("b2")
+
+    async def test_the_failures_are_counted_and_reset(self) -> None:
+        pins = self.project.auth.storage.profiles.pins
+        await pins.put("a1", "hash-1")
+        self.assertEqual(await pins.add_failure("a1"), 1)
+        self.assertEqual(await pins.add_failure("a1"), 2)
+        self.assertEqual((await pins.get("a1")).failures, 2)
+        await pins.reset_failures("a1")
+        await pins.reset_failures("b2")  # none, nothing
+        self.assertEqual(await pins.get("a1"), AuthPin(secret="hash-1"))
+
+    async def test_failures_counted_at_once_are_all_counted(self) -> None:
+        pins = self.project.auth.storage.profiles.pins
+        await pins.put("a1", "hash-1")
+        counts = await asyncio.gather(*(pins.add_failure("a1") for _ in range(5)))
+        self.assertEqual(sorted(counts), [1, 2, 3, 4, 5])
+
+    async def test_a_pin_put_again_replaces_the_old_and_its_failures(self) -> None:
+        pins = self.project.auth.storage.profiles.pins
+        await pins.put("a1", "hash-1")
+        await pins.add_failure("a1")
+        await pins.put("a1", "hash-2")
+        self.assertEqual(await pins.get("a1"), AuthPin(secret="hash-2"))
+
+    async def test_a_pin_deleted_is_gone_twice_alike(self) -> None:
+        pins = self.project.auth.storage.profiles.pins
+        await pins.put("a1", "hash-1")
+        await pins.delete("a1")
+        await pins.delete("a1")
+        with self.assertRaises(AuthPinNotFoundError):
+            await pins.get("a1")
 
 
 class AuthSecretsStorageContract(BaseAuthContract):

@@ -5,6 +5,7 @@ __all__ = (
     "AuthMemoryIdentitiesStorage",
     "AuthMemoryProfilesStorage",
     "AuthMemoryProfileValuesStorage",
+    "AuthMemoryPinsStorage",
     "AuthMemorySecretsStorage",
     "AuthMemoryTagsStorage",
 )
@@ -23,6 +24,7 @@ from ingot_auth.storages import (
 from ..state import AuthMemoryStateMixin
 from .attrs import AuthMemoryAttrsStorage
 from .identities import AuthMemoryIdentitiesStorage
+from .pins import AuthMemoryPinsStorage
 from .secrets import AuthMemorySecretsStorage
 from .values import AuthMemoryProfileValuesStorage
 from .tags import AuthMemoryTagsStorage
@@ -35,6 +37,7 @@ class AuthMemoryProfilesStorage(AuthMemoryStateMixin, AuthProfilesStorage):
     attrs = Slot(AuthMemoryAttrsStorage)
     identities = Slot(AuthMemoryIdentitiesStorage)
     secrets = Slot(AuthMemorySecretsStorage)
+    pins = Slot(AuthMemoryPinsStorage)
     values = Slot(AuthMemoryProfileValuesStorage)
 
     def __init__(self) -> None:
