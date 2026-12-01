@@ -6,7 +6,7 @@ import typing as t
 
 from ingot_grpcio.grpc.services import GrpcService, GrpcServicer
 
-from ingot_auth.api import AuthSignInRpcMixin
+from ingot_auth.api import AuthSignInRpc
 from ingot_auth.api.results import build_sign_in_result
 from .base import Context, GrpcAuthRpcContext
 from ingot_auth.api.sign_in.v1 import sign_in_pb2, sign_in_pb2_grpc
@@ -16,10 +16,10 @@ if t.TYPE_CHECKING:
 
 
 class AuthGrpcSignInServicer(
-    AuthSignInRpcMixin, GrpcServicer, sign_in_pb2_grpc.SignInServicer
+    AuthSignInRpc, GrpcServicer, sign_in_pb2_grpc.SignInServicer
 ):
     """
-    The answers, of :class:`~ingot_auth.api.AuthSignInRpcMixin`,
+    The answers, of :class:`~ingot_auth.api.AuthSignInRpc`,
     over gRPC.
     """
 

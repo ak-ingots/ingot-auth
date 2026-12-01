@@ -1,6 +1,6 @@
 """The RPCs of the PIN of the profile of the caller, and of its reset."""
 
-__all__ = ("AuthPinRpcMixin",)
+__all__ = ("AuthPinRpc",)
 
 import typing as t
 
@@ -12,7 +12,7 @@ from ingot_auth.step_up.pin import (
     AuthResetPinParameters,
 )
 
-from ...base import AuthSessionRpcMixin
+from ...base import AuthSessionRpc
 from .. import parse_proof
 from .v1 import pin_pb2
 
@@ -20,7 +20,7 @@ if t.TYPE_CHECKING:
     from ingot_auth.api.context import BaseAuthRpcContext
 
 
-class AuthPinRpcMixin(AuthSessionRpcMixin):
+class AuthPinRpc(AuthSessionRpc):
     """
     The PIN of the caller, in the session of its token, and its reset by an
     operator: of a project that takes the PIN in its step-up.

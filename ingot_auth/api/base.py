@@ -2,8 +2,8 @@
 
 __all__ = (
     "PROFILE_HASH_KEY",
-    "AuthRpcMixin",
-    "AuthSessionRpcMixin",
+    "AuthRpc",
+    "AuthSessionRpc",
     "parse_bearer_token",
 )
 
@@ -23,7 +23,7 @@ if t.TYPE_CHECKING:
 PROFILE_HASH_KEY: t.Final = "ingot-auth-user-profile-hash"
 
 
-class AuthRpcMixin:
+class AuthRpc:
     """
     The RPCs of a service of the auth, of no transport, mixed into the
     servicer of gRPC and the endpoint of HTTP alike: an RPC turns its
@@ -53,7 +53,7 @@ class AuthRpcMixin:
         return self.project.operations.callers.get_anonymous()
 
 
-class AuthSessionRpcMixin(AuthRpcMixin):
+class AuthSessionRpc(AuthRpc):
     """
     The RPCs of a service of the signed-in callers: the caller of a call is
     that of the session of its token, ``Bearer <token>`` in the key

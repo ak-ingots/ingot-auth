@@ -4,17 +4,17 @@ __all__ = ("AuthGrpcPasswordServicer",)
 
 import typing as t
 
-from ingot_auth.api import AuthPasswordRpcMixin
+from ingot_auth.api import AuthPasswordRpc
 from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 from ingot_auth.api.methods.password.v1 import password_pb2, password_pb2_grpc
 
 
 class AuthGrpcPasswordServicer(
-    AuthPasswordRpcMixin, BaseAuthGrpcServicer, password_pb2_grpc.PasswordServicer
+    AuthPasswordRpc, BaseAuthGrpcServicer, password_pb2_grpc.PasswordServicer
 ):
     """
     The change of the password of the caller, of
-    :class:`~ingot_auth.api.AuthPasswordRpcMixin`, over gRPC.
+    :class:`~ingot_auth.api.AuthPasswordRpc`, over gRPC.
     """
 
     @t.override

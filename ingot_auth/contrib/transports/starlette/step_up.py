@@ -7,7 +7,7 @@ import typing as t
 from ingot_starlette.contrib.protobuf import StarletteProtobufRpc
 from starlette.requests import Request
 
-from ingot_auth.api import AuthPinRpcMixin
+from ingot_auth.api import AuthPinRpc
 from ingot_auth.api.step_up.pin.v1 import pin_pb2
 
 from .base import BaseAuthStarletteEndpoint
@@ -20,10 +20,10 @@ if t.TYPE_CHECKING:
 SERVICE: t.Final = pin_pb2.DESCRIPTOR.services_by_name["Pin"]
 
 
-class AuthStarletteOwnPinEndpoint(AuthPinRpcMixin, BaseAuthStarletteEndpoint):
+class AuthStarletteOwnPinEndpoint(AuthPinRpc, BaseAuthStarletteEndpoint):
     """
     The PIN of the caller of the token, of
-    :class:`~ingot_auth.api.AuthPinRpcMixin`, of a project that takes it:
+    :class:`~ingot_auth.api.AuthPinRpc`, of a project that takes it:
     ``POST /v1/ownPin:set``, ``POST /v1/ownPin:change``, ``POST
     /v1/ownPin:delete``. Its reset, for an operator, is served over gRPC
     alone.

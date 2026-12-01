@@ -1,12 +1,12 @@
 """The answers of the sign-up as messages, of no transport."""
 
-__all__ = ("AuthSignUpRpcMixin",)
+__all__ = ("AuthSignUpRpc",)
 
 import typing as t
 
 from ingot_auth.sign_up import AuthAnswerSignUpParameters
 
-from ..base import AuthRpcMixin
+from ..base import AuthRpc
 from ..results import build_sign_up_result
 from .v1 import sign_up_pb2
 
@@ -14,7 +14,7 @@ if t.TYPE_CHECKING:
     from ..context import BaseAuthRpcContext
 
 
-class AuthSignUpRpcMixin(AuthRpcMixin):
+class AuthSignUpRpc(AuthRpc):
     """
     The answers of a sign-up, by any method or factor, open to anyone, as
     every flow is, run for the anonymous caller of the project: whose

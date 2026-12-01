@@ -36,38 +36,38 @@ from ingot_grpcio.grpc.errors import BaseStaticGrpcErrorPolicy, GrpcErrorsUnit
 from ingots.puer import Slot
 
 from ingot_auth.api.errors import (
-    AuthAttemptNotFoundErrorMixin,
-    AuthGroupNotFoundErrorMixin,
-    AuthIdentityConflictErrorMixin,
-    AuthItemConflictErrorMixin,
-    AuthItemInvalidErrorMixin,
-    AuthItemNotFoundErrorMixin,
-    AuthMethodDeniedErrorMixin,
-    AuthMethodInvalidErrorMixin,
-    AuthMethodNotFoundErrorMixin,
-    AuthMethodRefusedErrorMixin,
-    AuthMethodUnsupportedErrorMixin,
-    AuthOwnSessionNotFoundErrorMixin,
-    AuthPasswordRefusedErrorMixin,
-    AuthPinInvalidErrorMixin,
-    AuthProofLockedErrorMixin,
-    AuthProofNotConfiguredErrorMixin,
-    AuthProofRefusedErrorMixin,
-    AuthProofRequiredErrorMixin,
-    AuthPermissionsErrorMixin,
-    AuthProfileNotFoundErrorMixin,
-    AuthSessionExpiredErrorMixin,
-    AuthSessionNotFoundErrorMixin,
-    AuthSessionsLimitErrorMixin,
-    AuthSignInRequiredErrorMixin,
-    BaseAuthErrorMixin,
+    AuthAttemptNotFoundStatus,
+    AuthGroupNotFoundStatus,
+    AuthIdentityConflictStatus,
+    AuthItemConflictStatus,
+    AuthItemInvalidStatus,
+    AuthItemNotFoundStatus,
+    AuthMethodDeniedStatus,
+    AuthMethodInvalidStatus,
+    AuthMethodNotFoundStatus,
+    AuthMethodRefusedStatus,
+    AuthMethodUnsupportedStatus,
+    AuthOwnSessionNotFoundStatus,
+    AuthPasswordRefusedStatus,
+    AuthPinInvalidStatus,
+    AuthProofLockedStatus,
+    AuthProofNotConfiguredStatus,
+    AuthProofRefusedStatus,
+    AuthProofRequiredStatus,
+    AuthPermissionsStatus,
+    AuthProfileNotFoundStatus,
+    AuthSessionExpiredStatus,
+    AuthSessionNotFoundStatus,
+    AuthSessionsLimitStatus,
+    AuthSignInRequiredStatus,
+    BaseAuthStatus,
 )
 
 # the codes of gRPC by their numbers, those of google.rpc.Code
 _GRPC_CODES: t.Final = {code.value[0]: code for code in grpc.StatusCode}
 
 
-class BaseAuthGrpcErrorPolicy(BaseAuthErrorMixin, BaseStaticGrpcErrorPolicy):
+class BaseAuthGrpcErrorPolicy(BaseAuthStatus, BaseStaticGrpcErrorPolicy):
     """
     A policy of an exception of the auth over gRPC: the status of its
     mixin of the contract, its code that of gRPC of the same number.
@@ -86,121 +86,107 @@ class BaseAuthGrpcErrorPolicy(BaseAuthErrorMixin, BaseStaticGrpcErrorPolicy):
         return self._get_error_metadata(error)
 
 
-class AuthGrpcItemConflictPolicy(AuthItemConflictErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcItemConflictPolicy(AuthItemConflictStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcItemInvalidPolicy(AuthItemInvalidErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcItemInvalidPolicy(AuthItemInvalidStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcItemNotFoundPolicy(AuthItemNotFoundErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcItemNotFoundPolicy(AuthItemNotFoundStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcGroupNotFoundPolicy(AuthGroupNotFoundErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcGroupNotFoundPolicy(AuthGroupNotFoundStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcProfileNotFoundPolicy(
-    AuthProfileNotFoundErrorMixin, BaseAuthGrpcErrorPolicy
-):
+class AuthGrpcProfileNotFoundPolicy(AuthProfileNotFoundStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcPermissionsPolicy(AuthPermissionsErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcPermissionsPolicy(AuthPermissionsStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcMethodNotFoundPolicy(
-    AuthMethodNotFoundErrorMixin, BaseAuthGrpcErrorPolicy
-):
+class AuthGrpcMethodNotFoundPolicy(AuthMethodNotFoundStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcMethodRefusedPolicy(AuthMethodRefusedErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcMethodRefusedPolicy(AuthMethodRefusedStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcMethodDeniedPolicy(AuthMethodDeniedErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcMethodDeniedPolicy(AuthMethodDeniedStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcMethodInvalidPolicy(AuthMethodInvalidErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcMethodInvalidPolicy(AuthMethodInvalidStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
 class AuthGrpcMethodUnsupportedPolicy(
-    AuthMethodUnsupportedErrorMixin, BaseAuthGrpcErrorPolicy
+    AuthMethodUnsupportedStatus, BaseAuthGrpcErrorPolicy
 ):
     pass
 
 
-class AuthGrpcAttemptNotFoundPolicy(
-    AuthAttemptNotFoundErrorMixin, BaseAuthGrpcErrorPolicy
-):
+class AuthGrpcAttemptNotFoundPolicy(AuthAttemptNotFoundStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
 class AuthGrpcIdentityConflictPolicy(
-    AuthIdentityConflictErrorMixin, BaseAuthGrpcErrorPolicy
+    AuthIdentityConflictStatus, BaseAuthGrpcErrorPolicy
 ):
     pass
 
 
-class AuthGrpcSessionNotFoundPolicy(
-    AuthSessionNotFoundErrorMixin, BaseAuthGrpcErrorPolicy
-):
+class AuthGrpcSessionNotFoundPolicy(AuthSessionNotFoundStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcSessionExpiredPolicy(
-    AuthSessionExpiredErrorMixin, BaseAuthGrpcErrorPolicy
-):
+class AuthGrpcSessionExpiredPolicy(AuthSessionExpiredStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
 class AuthGrpcOwnSessionNotFoundPolicy(
-    AuthOwnSessionNotFoundErrorMixin, BaseAuthGrpcErrorPolicy
+    AuthOwnSessionNotFoundStatus, BaseAuthGrpcErrorPolicy
 ):
     pass
 
 
-class AuthGrpcPasswordRefusedPolicy(
-    AuthPasswordRefusedErrorMixin, BaseAuthGrpcErrorPolicy
-):
+class AuthGrpcPasswordRefusedPolicy(AuthPasswordRefusedStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcSessionsLimitPolicy(AuthSessionsLimitErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcSessionsLimitPolicy(AuthSessionsLimitStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcProofRequiredPolicy(AuthProofRequiredErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcProofRequiredPolicy(AuthProofRequiredStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
 class AuthGrpcProofNotConfiguredPolicy(
-    AuthProofNotConfiguredErrorMixin, BaseAuthGrpcErrorPolicy
+    AuthProofNotConfiguredStatus, BaseAuthGrpcErrorPolicy
 ):
     pass
 
 
-class AuthGrpcProofRefusedPolicy(AuthProofRefusedErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcProofRefusedPolicy(AuthProofRefusedStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcProofLockedPolicy(AuthProofLockedErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcProofLockedPolicy(AuthProofLockedStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcSignInRequiredPolicy(
-    AuthSignInRequiredErrorMixin, BaseAuthGrpcErrorPolicy
-):
+class AuthGrpcSignInRequiredPolicy(AuthSignInRequiredStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
-class AuthGrpcPinInvalidPolicy(AuthPinInvalidErrorMixin, BaseAuthGrpcErrorPolicy):
+class AuthGrpcPinInvalidPolicy(AuthPinInvalidStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 

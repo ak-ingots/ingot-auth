@@ -1,0 +1,1 @@
+The classes of `ingot_auth.api` lost their suffix `Mixin`: the RPCs of a service are `Auth*Rpc`, `AuthSessionsRpc` of `AuthSessionsRpcMixin`, and their base `AuthRpc`; the statuses of the errors are `Auth*Status`, `AuthPasswordRefusedStatus` of `AuthPasswordRefusedErrorMixin`, their base `BaseAuthStatus`.

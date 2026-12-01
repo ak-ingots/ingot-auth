@@ -7,7 +7,7 @@ import typing as t
 from ingot_starlette.contrib.protobuf import StarletteProtobufRpc
 from starlette.requests import Request
 
-from ingot_auth.api import AuthMetadataRpcMixin
+from ingot_auth.api import AuthMetadataRpc
 from .base import BaseAuthStarletteEndpoint
 from ingot_auth.api.metadata.v1 import metadata_pb2
 
@@ -19,10 +19,10 @@ if t.TYPE_CHECKING:
 SERVICE: t.Final = metadata_pb2.DESCRIPTOR.services_by_name["Metadata"]
 
 
-class AuthStarletteMetadataEndpoint(AuthMetadataRpcMixin, BaseAuthStarletteEndpoint):
+class AuthStarletteMetadataEndpoint(AuthMetadataRpc, BaseAuthStarletteEndpoint):
     """
     The metadata, of
-    :class:`~ingot_auth.api.AuthMetadataRpcMixin`, open
+    :class:`~ingot_auth.api.AuthMetadataRpc`, open
     to anyone: ``GET /v1/metadata``.
     """
 

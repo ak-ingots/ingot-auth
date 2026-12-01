@@ -1,6 +1,6 @@
 """The profiles as messages: the RPCs of their service, of no transport."""
 
-__all__ = ("AuthProfilesRpcMixin", "build_values_message")
+__all__ = ("AuthProfilesRpc", "build_values_message")
 
 import typing as t
 
@@ -11,7 +11,7 @@ from ingot_auth.profiles import (
 from ingot_auth.storages import AuthProfileValues
 
 from ..attrs.values import build_attr_value_message, build_attr_values
-from ..base import AuthSessionRpcMixin
+from ..base import AuthSessionRpc
 from ..step_up import get_proof_names
 from .v1 import profiles_pb2
 
@@ -19,7 +19,7 @@ if t.TYPE_CHECKING:
     from ..context import BaseAuthRpcContext
 
 
-class AuthProfilesRpcMixin(AuthSessionRpcMixin):
+class AuthProfilesRpc(AuthSessionRpc):
     """The profile of the caller; the values of the profiles an operator sets."""
 
     @t.final

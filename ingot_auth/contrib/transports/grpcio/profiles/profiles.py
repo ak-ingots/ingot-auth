@@ -4,17 +4,17 @@ __all__ = ("AuthGrpcProfilesServicer",)
 
 import typing as t
 
-from ingot_auth.api import AuthProfilesRpcMixin
+from ingot_auth.api import AuthProfilesRpc
 from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 from ingot_auth.api.profiles.v1 import profiles_pb2, profiles_pb2_grpc
 
 
 class AuthGrpcProfilesServicer(
-    AuthProfilesRpcMixin, BaseAuthGrpcServicer, profiles_pb2_grpc.ProfilesServicer
+    AuthProfilesRpc, BaseAuthGrpcServicer, profiles_pb2_grpc.ProfilesServicer
 ):
     """
     The profiles, of
-    :class:`~ingot_auth.api.AuthProfilesRpcMixin`, over gRPC.
+    :class:`~ingot_auth.api.AuthProfilesRpc`, over gRPC.
     """
 
     @t.override

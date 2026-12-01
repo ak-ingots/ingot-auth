@@ -9,38 +9,38 @@ needs protobuf alone, no grpcio.
 
 __all__ = (
     "PROFILE_HASH_KEY",
-    "AuthEmailCodeRpcMixin",
-    "AuthMetadataRpcMixin",
-    "AuthNicknameRpcMixin",
-    "AuthPasswordRpcMixin",
-    "AuthPinRpcMixin",
-    "AuthProfilesRpcMixin",
-    "AuthRpcMixin",
-    "AuthSessionRpcMixin",
-    "AuthSessionsRpcMixin",
-    "AuthSignInRpcMixin",
-    "AuthSignOutRpcMixin",
-    "AuthSignUpRpcMixin",
-    "BaseAuthMethodRpcMixin",
+    "AuthEmailCodeRpc",
+    "AuthMetadataRpc",
+    "AuthNicknameRpc",
+    "AuthPasswordRpc",
+    "AuthPinRpc",
+    "AuthProfilesRpc",
+    "AuthRpc",
+    "AuthSessionRpc",
+    "AuthSessionsRpc",
+    "AuthSignInRpc",
+    "AuthSignOutRpc",
+    "AuthSignUpRpc",
+    "BaseAuthMethodRpc",
     "BaseAuthRpcContext",
     "parse_bearer_token",
 )
 
 from .base import (
     PROFILE_HASH_KEY,
-    AuthRpcMixin,
-    AuthSessionRpcMixin,
+    AuthRpc,
+    AuthSessionRpc,
     parse_bearer_token,
 )
 from .context import BaseAuthRpcContext
-from .metadata.rpcs import AuthMetadataRpcMixin
-from .methods.base import BaseAuthMethodRpcMixin
-from .methods.email_code.rpcs import AuthEmailCodeRpcMixin
-from .methods.nickname.rpcs import AuthNicknameRpcMixin
-from .methods.password.rpcs import AuthPasswordRpcMixin
-from .step_up.pin.rpcs import AuthPinRpcMixin
-from .profiles.rpcs import AuthProfilesRpcMixin
-from .sessions.rpcs import AuthSessionsRpcMixin
-from .sign_in.rpcs import AuthSignInRpcMixin
-from .sign_out.rpcs import AuthSignOutRpcMixin
-from .sign_up.rpcs import AuthSignUpRpcMixin
+from .metadata.rpcs import AuthMetadataRpc
+from .methods.base import BaseAuthMethodRpc
+from .methods.email_code.rpcs import AuthEmailCodeRpc
+from .methods.nickname.rpcs import AuthNicknameRpc
+from .methods.password.rpcs import AuthPasswordRpc
+from .step_up.pin.rpcs import AuthPinRpc
+from .profiles.rpcs import AuthProfilesRpc
+from .sessions.rpcs import AuthSessionsRpc
+from .sign_in.rpcs import AuthSignInRpc
+from .sign_out.rpcs import AuthSignOutRpc
+from .sign_up.rpcs import AuthSignUpRpc

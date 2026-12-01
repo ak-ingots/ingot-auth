@@ -42,35 +42,35 @@ from ingot_starlette.starlette.errors import (
 from ingots.puer import Slot
 
 from ingot_auth.api.errors import (
-    AuthAttemptNotFoundErrorMixin,
-    AuthGroupNotFoundErrorMixin,
-    AuthIdentityConflictErrorMixin,
-    AuthItemConflictErrorMixin,
-    AuthItemInvalidErrorMixin,
-    AuthItemNotFoundErrorMixin,
-    AuthMethodDeniedErrorMixin,
-    AuthMethodInvalidErrorMixin,
-    AuthMethodNotFoundErrorMixin,
-    AuthMethodRefusedErrorMixin,
-    AuthMethodUnsupportedErrorMixin,
-    AuthOwnSessionNotFoundErrorMixin,
-    AuthPasswordRefusedErrorMixin,
-    AuthPinInvalidErrorMixin,
-    AuthProofLockedErrorMixin,
-    AuthProofNotConfiguredErrorMixin,
-    AuthProofRefusedErrorMixin,
-    AuthProofRequiredErrorMixin,
-    AuthPermissionsErrorMixin,
-    AuthProfileNotFoundErrorMixin,
-    AuthSessionExpiredErrorMixin,
-    AuthSessionNotFoundErrorMixin,
-    AuthSessionsLimitErrorMixin,
-    AuthSignInRequiredErrorMixin,
-    BaseAuthErrorMixin,
+    AuthAttemptNotFoundStatus,
+    AuthGroupNotFoundStatus,
+    AuthIdentityConflictStatus,
+    AuthItemConflictStatus,
+    AuthItemInvalidStatus,
+    AuthItemNotFoundStatus,
+    AuthMethodDeniedStatus,
+    AuthMethodInvalidStatus,
+    AuthMethodNotFoundStatus,
+    AuthMethodRefusedStatus,
+    AuthMethodUnsupportedStatus,
+    AuthOwnSessionNotFoundStatus,
+    AuthPasswordRefusedStatus,
+    AuthPinInvalidStatus,
+    AuthProofLockedStatus,
+    AuthProofNotConfiguredStatus,
+    AuthProofRefusedStatus,
+    AuthProofRequiredStatus,
+    AuthPermissionsStatus,
+    AuthProfileNotFoundStatus,
+    AuthSessionExpiredStatus,
+    AuthSessionNotFoundStatus,
+    AuthSessionsLimitStatus,
+    AuthSignInRequiredStatus,
+    BaseAuthStatus,
 )
 
 
-class BaseAuthStarletteErrorPolicy(BaseAuthErrorMixin, BaseStaticStarletteErrorPolicy):
+class BaseAuthStarletteErrorPolicy(BaseAuthStatus, BaseStaticStarletteErrorPolicy):
     """
     A policy of an exception of the auth over HTTP: the status of its mixin
     of the contract, of the status of HTTP of its code (AIP-193), its
@@ -97,146 +97,144 @@ class BaseAuthStarletteErrorPolicy(BaseAuthErrorMixin, BaseStaticStarletteErrorP
 
 
 class AuthStarletteItemConflictPolicy(
-    AuthItemConflictErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthItemConflictStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteItemInvalidPolicy(
-    AuthItemInvalidErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthItemInvalidStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteItemNotFoundPolicy(
-    AuthItemNotFoundErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthItemNotFoundStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteGroupNotFoundPolicy(
-    AuthGroupNotFoundErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthGroupNotFoundStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteProfileNotFoundPolicy(
-    AuthProfileNotFoundErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthProfileNotFoundStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarlettePermissionsPolicy(
-    AuthPermissionsErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthPermissionsStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteMethodNotFoundPolicy(
-    AuthMethodNotFoundErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthMethodNotFoundStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteMethodRefusedPolicy(
-    AuthMethodRefusedErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthMethodRefusedStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteMethodDeniedPolicy(
-    AuthMethodDeniedErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthMethodDeniedStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteMethodInvalidPolicy(
-    AuthMethodInvalidErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthMethodInvalidStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteMethodUnsupportedPolicy(
-    AuthMethodUnsupportedErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthMethodUnsupportedStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteAttemptNotFoundPolicy(
-    AuthAttemptNotFoundErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthAttemptNotFoundStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteIdentityConflictPolicy(
-    AuthIdentityConflictErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthIdentityConflictStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteSessionNotFoundPolicy(
-    AuthSessionNotFoundErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthSessionNotFoundStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteSessionExpiredPolicy(
-    AuthSessionExpiredErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthSessionExpiredStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteOwnSessionNotFoundPolicy(
-    AuthOwnSessionNotFoundErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthOwnSessionNotFoundStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarlettePasswordRefusedPolicy(
-    AuthPasswordRefusedErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthPasswordRefusedStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteSessionsLimitPolicy(
-    AuthSessionsLimitErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthSessionsLimitStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteProofRequiredPolicy(
-    AuthProofRequiredErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthProofRequiredStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteProofNotConfiguredPolicy(
-    AuthProofNotConfiguredErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthProofNotConfiguredStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteProofRefusedPolicy(
-    AuthProofRefusedErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthProofRefusedStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteProofLockedPolicy(
-    AuthProofLockedErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthProofLockedStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
 class AuthStarletteSignInRequiredPolicy(
-    AuthSignInRequiredErrorMixin, BaseAuthStarletteErrorPolicy
+    AuthSignInRequiredStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
 
-class AuthStarlettePinInvalidPolicy(
-    AuthPinInvalidErrorMixin, BaseAuthStarletteErrorPolicy
-):
+class AuthStarlettePinInvalidPolicy(AuthPinInvalidStatus, BaseAuthStarletteErrorPolicy):
     pass
 
 

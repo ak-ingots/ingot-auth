@@ -7,7 +7,7 @@ import typing as t
 from ingot_starlette.contrib.protobuf import StarletteProtobufRpc
 from starlette.requests import Request
 
-from ingot_auth.api import AuthSignOutRpcMixin
+from ingot_auth.api import AuthSignOutRpc
 from .base import BaseAuthStarletteEndpoint
 from ingot_auth.api.sign_out.v1 import sign_out_pb2
 
@@ -19,10 +19,10 @@ if t.TYPE_CHECKING:
 SERVICE: t.Final = sign_out_pb2.DESCRIPTOR.services_by_name["SignOut"]
 
 
-class AuthStarletteSignOutEndpoint(AuthSignOutRpcMixin, BaseAuthStarletteEndpoint):
+class AuthStarletteSignOutEndpoint(AuthSignOutRpc, BaseAuthStarletteEndpoint):
     """
     The sign-out, of
-    :class:`~ingot_auth.api.AuthSignOutRpcMixin`, of the
+    :class:`~ingot_auth.api.AuthSignOutRpc`, of the
     caller of the token, ``Authorization: Bearer <token>``: ``POST
     /v1/session:signOut``.
     """

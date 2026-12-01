@@ -4,16 +4,14 @@ __all__ = ("AuthGrpcPinServicer",)
 
 import typing as t
 
-from ingot_auth.api import AuthPinRpcMixin
+from ingot_auth.api import AuthPinRpc
 from ingot_auth.api.step_up.pin.v1 import pin_pb2, pin_pb2_grpc
 
 from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 
 
-class AuthGrpcPinServicer(
-    AuthPinRpcMixin, BaseAuthGrpcServicer, pin_pb2_grpc.PinServicer
-):
-    """The PIN, of :class:`~ingot_auth.api.AuthPinRpcMixin`, over gRPC."""
+class AuthGrpcPinServicer(AuthPinRpc, BaseAuthGrpcServicer, pin_pb2_grpc.PinServicer):
+    """The PIN, of :class:`~ingot_auth.api.AuthPinRpc`, over gRPC."""
 
     @t.override
     async def SetOwnPin(
