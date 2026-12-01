@@ -255,12 +255,14 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             values = await self.project.auth.storage.profiles.values.get(
                 session.profile_uid
             )
-            proofs = await self.project.auth.step_up.get_configured(session.profile_uid)
+            step_up = self.project.auth.step_up
+            proofs = await step_up.get_configured(session.profile_uid)
+            locked = await step_up.get_locked(session.profile_uid)
             caller = AuthCaller(
                 uid=session.profile_uid,
                 session_uid=session.uid,
                 permissions=permissions,
-                profile_hash=build_profile_hash(values, permissions, proofs),
+                profile_hash=build_profile_hash(values, permissions, proofs, locked),
             )
             expires_at = now + self._get_cache_ttl()
             await cache.callers.put(token_hash, groups_digest, caller, expires_at)

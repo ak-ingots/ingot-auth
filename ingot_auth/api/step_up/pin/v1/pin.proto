@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package ingot_auth.api.step_up.pin.v1;
+
+import "google/api/annotations.proto";
+import "ingot_auth/api/step_up/v1/step_up.proto";
+
+// The PIN of the profile of the caller, a kind of a proof of the step-up, of
+// a project that takes it: its setup, its change and its deletion by its
+// user, its reset by an operator.
+service Pin {
+  // Requires PERMISSION_CAN_MANAGE_OWN. Its setup proved by a fresh sign-in,
+  // else by a proof the profile has: none given past the minutes after the
+  // sign-in is PERMISSION_DENIED of the reason SIGN_IN_REQUIRED. A PIN out
+  // of its policies is INVALID_ARGUMENT of the reason PIN_INVALID.
+  rpc SetOwnPin(SetOwnPinRequest) returns (SetOwnPinResponse) {
+    option (google.api.http) = {post: "/v1/ownPin:set" body: "*"};
+  }
+  // Requires PERMISSION_CAN_MANAGE_OWN. Proved by the old PIN itself.
+  rpc ChangeOwnPin(ChangeOwnPinRequest) returns (ChangeOwnPinResponse) {
+    option (google.api.http) = {post: "/v1/ownPin:change" body: "*"};
+  }
+  // Requires PERMISSION_CAN_MANAGE_OWN. Proved by the PIN itself.
+  rpc DeleteOwnPin(DeleteOwnPinRequest) returns (DeleteOwnPinResponse) {
+    option (google.api.http) = {post: "/v1/ownPin:delete" body: "*"};
+  }
+  // Requires PERMISSION_CAN_RESET. The PIN of a profile dropped, never set.
+  rpc ResetPin(ResetPinRequest) returns (ResetPinResponse);
+}
+
+// The bits of the domain `auth.step_up.pin` the RPCs require,
+// `auth.grp_signed_in` granting the management of the own PIN: an aid for a
+// client building its interface, the server checks them anyway.
+enum Permission {
+  PERMISSION_UNSPECIFIED = 0;
+  PERMISSION_CAN_MANAGE_OWN = 1;
+  PERMISSION_CAN_RESET = 2;
+}
+
+message SetOwnPinRequest {
+  string pin = 1;
+  // the setup of a kind: its proof, past the minutes after the sign-in
+  ingot_auth.api.step_up.v1.Proof proof = 2;
+}
+
+message SetOwnPinResponse {}
+
+message ChangeOwnPinRequest {
+  string old_pin = 1;
+  string new_pin = 2;
+}
+
+message ChangeOwnPinResponse {}
+
+message DeleteOwnPinRequest {
+  string pin = 1;
+}
+
+message DeleteOwnPinResponse {}
+
+message ResetPinRequest {
+  string profile_uid = 1;
+}
+
+message ResetPinResponse {}

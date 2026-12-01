@@ -13,6 +13,7 @@ __all__ = (
     "AuthMetadataRpcMixin",
     "AuthNicknameRpcMixin",
     "AuthPasswordRpcMixin",
+    "AuthPinRpcMixin",
     "AuthProfilesRpcMixin",
     "AuthRpcMixin",
     "AuthSessionRpcMixin",
@@ -37,6 +38,7 @@ from .methods.base import BaseAuthMethodRpcMixin
 from .methods.email_code.rpcs import AuthEmailCodeRpcMixin
 from .methods.nickname.rpcs import AuthNicknameRpcMixin
 from .methods.password.rpcs import AuthPasswordRpcMixin
+from .step_up.pin.rpcs import AuthPinRpcMixin
 from .profiles.rpcs import AuthProfilesRpcMixin
 from .sessions.rpcs import AuthSessionsRpcMixin
 from .sign_in.rpcs import AuthSignInRpcMixin

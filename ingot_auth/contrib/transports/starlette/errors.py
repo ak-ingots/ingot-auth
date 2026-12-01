@@ -4,6 +4,9 @@ contract, as problems of RFC 9457.
 """
 
 __all__ = (
+    "AuthStarlettePinInvalidPolicy",
+    "AuthStarletteProofLockedPolicy",
+    "AuthStarletteSignInRequiredPolicy",
     "AuthStarletteProofNotConfiguredPolicy",
     "AuthStarletteProofRefusedPolicy",
     "AuthStarletteProofRequiredPolicy",
@@ -52,6 +55,8 @@ from ingot_auth.api.errors import (
     AuthMethodUnsupportedErrorMixin,
     AuthOwnSessionNotFoundErrorMixin,
     AuthPasswordRefusedErrorMixin,
+    AuthPinInvalidErrorMixin,
+    AuthProofLockedErrorMixin,
     AuthProofNotConfiguredErrorMixin,
     AuthProofRefusedErrorMixin,
     AuthProofRequiredErrorMixin,
@@ -60,6 +65,7 @@ from ingot_auth.api.errors import (
     AuthSessionExpiredErrorMixin,
     AuthSessionNotFoundErrorMixin,
     AuthSessionsLimitErrorMixin,
+    AuthSignInRequiredErrorMixin,
     BaseAuthErrorMixin,
 )
 
@@ -216,6 +222,24 @@ class AuthStarletteProofRefusedPolicy(
     pass
 
 
+class AuthStarletteProofLockedPolicy(
+    AuthProofLockedErrorMixin, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
+class AuthStarletteSignInRequiredPolicy(
+    AuthSignInRequiredErrorMixin, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
+class AuthStarlettePinInvalidPolicy(
+    AuthPinInvalidErrorMixin, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
 class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     """
     The policies of the auth: the errors unit of Starlette takes it as a
@@ -243,3 +267,6 @@ class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     auth_proof_required = Slot(AuthStarletteProofRequiredPolicy)
     auth_proof_not_configured = Slot(AuthStarletteProofNotConfiguredPolicy)
     auth_proof_refused = Slot(AuthStarletteProofRefusedPolicy)
+    auth_proof_locked = Slot(AuthStarletteProofLockedPolicy)
+    auth_sign_in_required = Slot(AuthStarletteSignInRequiredPolicy)
+    auth_pin_invalid = Slot(AuthStarlettePinInvalidPolicy)

@@ -48,6 +48,7 @@ __all__ = (
     "AuthStarletteMetadataEndpoint",
     "AuthStarletteNicknameEndpoint",
     "AuthStarlettePasswordEndpoint",
+    "AuthStarletteOwnPinEndpoint",
     "AuthStarletteOwnProfileEndpoint",
     "AuthStarletteOwnSessionsEndpoint",
     "AuthStarletteProfileHashMiddleware",
@@ -73,3 +74,4 @@ from .sessions import AuthStarletteOwnSessionsEndpoint
 from .sign_in import AuthStarletteSignInEndpoint
 from .sign_out import AuthStarletteSignOutEndpoint
 from .sign_up import AuthStarletteSignUpEndpoint
+from .step_up import AuthStarletteOwnPinEndpoint

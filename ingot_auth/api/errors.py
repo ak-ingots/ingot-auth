@@ -22,13 +22,16 @@ __all__ = (
     "AuthOwnSessionNotFoundErrorMixin",
     "AuthPasswordRefusedErrorMixin",
     "AuthPermissionsErrorMixin",
+    "AuthPinInvalidErrorMixin",
     "AuthProfileNotFoundErrorMixin",
+    "AuthProofLockedErrorMixin",
     "AuthProofNotConfiguredErrorMixin",
     "AuthProofRefusedErrorMixin",
     "AuthProofRequiredErrorMixin",
     "AuthSessionExpiredErrorMixin",
     "AuthSessionNotFoundErrorMixin",
     "AuthSessionsLimitErrorMixin",
+    "AuthSignInRequiredErrorMixin",
 )
 
 import typing as t
@@ -53,10 +56,13 @@ from ingot_auth.sessions import (
     AuthSessionsLimitError,
 )
 from ingot_auth.step_up import (
+    AuthProofLockedError,
     AuthProofNotConfiguredError,
     AuthProofRefusedError,
     AuthProofRequiredError,
+    AuthSignInRequiredError,
 )
+from ingot_auth.step_up.pin import AuthPinInvalidError
 from ingot_auth.storages import (
     AuthIdentityConflictError,
     AuthIdentityError,
@@ -338,3 +344,42 @@ class AuthProofRefusedErrorMixin(BaseAuthErrorMixin):
     EXCEPTION: t.ClassVar[type[Exception]] = AuthProofRefusedError
     RPC_CODE = code_pb2.PERMISSION_DENIED
     REASON = "PROOF_REFUSED"
+
+
+class AuthProofLockedErrorMixin(BaseAuthErrorMixin):
+    """
+    A proof of a kind locked after its failures, a PIN: the client leads to
+    set it again, or to another kind. Tells ``kind``, its field.
+    """
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthProofLockedError
+    RPC_CODE = code_pb2.PERMISSION_DENIED
+    REASON = "PROOF_LOCKED"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        kind = t.cast(AuthProofLockedError, error).kind
+        return {"kind": ",".join(get_proof_names((kind,)))}
+
+
+class AuthSignInRequiredErrorMixin(BaseAuthErrorMixin):
+    """
+    The setup of a kind past the minutes after the sign-in, no proof given:
+    the user signs in again; not a session gone, so not 401.
+    """
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthSignInRequiredError
+    RPC_CODE = code_pb2.PERMISSION_DENIED
+    REASON = "SIGN_IN_REQUIRED"
+
+
+class AuthPinInvalidErrorMixin(BaseAuthErrorMixin):
+    """A new PIN breaks policies: tells them, by commas, never the PIN."""
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthPinInvalidError
+    RPC_CODE = code_pb2.INVALID_ARGUMENT
+    REASON = "PIN_INVALID"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        return {"policies": ",".join(t.cast(AuthPinInvalidError, error).policies)}

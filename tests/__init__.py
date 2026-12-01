@@ -27,6 +27,7 @@ from ingot_auth.methods.email_code import (
     AuthEmailCodeMethod,
 )
 from ingot_auth.methods.password import AuthPassword
+from ingot_auth.step_up.pin import AuthPinUnit
 from ingot_auth.methods.nickname import (
     AuthNicknameMethod,
 )
@@ -76,6 +77,7 @@ DOMAINS: t.Final[dict[type[PermissionFlags], str]] = {
     AuthMetadataUnit.Flags: "auth.metadata",
     AuthNicknameMethod.Flags: "auth.methods.nickname",
     AuthPassword.Flags: "auth.methods.password",
+    AuthPinUnit.Flags: "auth.step_up.pin",
     AuthProfilesUnit.Flags: "auth.profiles",
     AuthSessionAttrsUnit.Flags: "auth.sessions.attrs",
     AuthSessionPresetsUnit.Flags: "auth.sessions.presets",

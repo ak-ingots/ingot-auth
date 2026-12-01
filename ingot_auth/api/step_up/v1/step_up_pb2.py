@@ -24,15 +24,17 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\'ingot_auth/api/step_up/v1/step_up.proto\x12\x19ingot_auth.api.step_up.v1\"M\n\x05Proof\x12<\n\x08password\x18\x01 \x01(\x0b\x32(.ingot_auth.api.step_up.v1.PasswordProofH\x00\x42\x06\n\x04kind\"!\n\rPasswordProof\x12\x10\n\x08password\x18\x01 \x01(\tb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\'ingot_auth/api/step_up/v1/step_up.proto\x12\x19ingot_auth.api.step_up.v1\"\x81\x01\n\x05Proof\x12<\n\x08password\x18\x01 \x01(\x0b\x32(.ingot_auth.api.step_up.v1.PasswordProofH\x00\x12\x32\n\x03pin\x18\x02 \x01(\x0b\x32#.ingot_auth.api.step_up.v1.PinProofH\x00\x42\x06\n\x04kind\"!\n\rPasswordProof\x12\x10\n\x08password\x18\x01 \x01(\t\"\x17\n\x08PinProof\x12\x0b\n\x03pin\x18\x01 \x01(\tb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'ingot_auth.api.step_up.v1.step_up_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_PROOF']._serialized_start=70
-  _globals['_PROOF']._serialized_end=147
-  _globals['_PASSWORDPROOF']._serialized_start=149
-  _globals['_PASSWORDPROOF']._serialized_end=182
+  _globals['_PROOF']._serialized_start=71
+  _globals['_PROOF']._serialized_end=200
+  _globals['_PASSWORDPROOF']._serialized_start=202
+  _globals['_PASSWORDPROOF']._serialized_end=235
+  _globals['_PINPROOF']._serialized_start=237
+  _globals['_PINPROOF']._serialized_end=260
 # @@protoc_insertion_point(module_scope)

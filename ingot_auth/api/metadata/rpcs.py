@@ -106,9 +106,14 @@ def build_method_message(method: AuthMethodMetadata) -> metadata_pb2.Method:
 
 def build_step_up_message(step_up: AuthStepUpMetadata) -> metadata_pb2.StepUp:
     """Internal: the message of the metadata of the step-up."""
-    return metadata_pb2.StepUp(
-        kinds=(
-            metadata_pb2.StepUp.Kind(name=name)
-            for name in get_proof_names(step_up.kinds)
-        )
-    )
+    kinds = []
+    for name in get_proof_names(step_up.kinds):
+        kind = metadata_pb2.StepUp.Kind(name=name)
+        if name == "pin" and (lengths := step_up.pin_lengths) is not None:
+            kind.pin.CopyFrom(
+                metadata_pb2.StepUp.PinPolicy(
+                    min_length=lengths.min, max_length=lengths.max or 0
+                )
+            )
+        kinds.append(kind)
+    return metadata_pb2.StepUp(kinds=kinds)

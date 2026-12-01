@@ -90,6 +90,15 @@ message StepUp {
   // policy of a PIN, beside it later.
   message Kind {
     string name = 1;
+    // of the kind `pin`, the lengths of a PIN its policies take
+    PinPolicy pin = 2;
+  }
+
+  // The lengths of a PIN, both included, so that a form checks it before
+  // the call; the server checks it anyway.
+  message PinPolicy {
+    uint32 min_length = 1;
+    uint32 max_length = 2;
   }
 
   repeated Kind kinds = 1;

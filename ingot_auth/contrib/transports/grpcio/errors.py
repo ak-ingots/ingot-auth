@@ -1,6 +1,9 @@
 """The statuses of the exceptions of the auth, over gRPC: those of the contract."""
 
 __all__ = (
+    "AuthGrpcPinInvalidPolicy",
+    "AuthGrpcProofLockedPolicy",
+    "AuthGrpcSignInRequiredPolicy",
     "AuthGrpcProofNotConfiguredPolicy",
     "AuthGrpcProofRefusedPolicy",
     "AuthGrpcProofRequiredPolicy",
@@ -46,6 +49,8 @@ from ingot_auth.api.errors import (
     AuthMethodUnsupportedErrorMixin,
     AuthOwnSessionNotFoundErrorMixin,
     AuthPasswordRefusedErrorMixin,
+    AuthPinInvalidErrorMixin,
+    AuthProofLockedErrorMixin,
     AuthProofNotConfiguredErrorMixin,
     AuthProofRefusedErrorMixin,
     AuthProofRequiredErrorMixin,
@@ -54,6 +59,7 @@ from ingot_auth.api.errors import (
     AuthSessionExpiredErrorMixin,
     AuthSessionNotFoundErrorMixin,
     AuthSessionsLimitErrorMixin,
+    AuthSignInRequiredErrorMixin,
     BaseAuthErrorMixin,
 )
 
@@ -184,6 +190,20 @@ class AuthGrpcProofRefusedPolicy(AuthProofRefusedErrorMixin, BaseAuthGrpcErrorPo
     pass
 
 
+class AuthGrpcProofLockedPolicy(AuthProofLockedErrorMixin, BaseAuthGrpcErrorPolicy):
+    pass
+
+
+class AuthGrpcSignInRequiredPolicy(
+    AuthSignInRequiredErrorMixin, BaseAuthGrpcErrorPolicy
+):
+    pass
+
+
+class AuthGrpcPinInvalidPolicy(AuthPinInvalidErrorMixin, BaseAuthGrpcErrorPolicy):
+    pass
+
+
 class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     """The policies of the auth: the errors unit of the gRPC takes it as a base."""
 
@@ -208,3 +228,6 @@ class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     auth_proof_required = Slot(AuthGrpcProofRequiredPolicy)
     auth_proof_not_configured = Slot(AuthGrpcProofNotConfiguredPolicy)
     auth_proof_refused = Slot(AuthGrpcProofRefusedPolicy)
+    auth_proof_locked = Slot(AuthGrpcProofLockedPolicy)
+    auth_sign_in_required = Slot(AuthGrpcSignInRequiredPolicy)
+    auth_pin_invalid = Slot(AuthGrpcPinInvalidPolicy)

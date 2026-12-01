@@ -24,6 +24,7 @@ from ingot_auth.storages import (
 )
 
 if t.TYPE_CHECKING:
+    from ingot_auth.policies import AuthLengthConfig
     from ingot_auth.step_up import AuthProof
 
 
@@ -64,11 +65,13 @@ class AuthMethodMetadata:
 class AuthStepUpMetadata:
     """
     The step-up: the kinds of a proof of the project, in the order of
-    preference, whatever its guard; what a kind needs a client to know of it,
-    the policy of a PIN, goes beside it later.
+    preference, whatever its guard; and what a kind needs a client to know
+    of it, the lengths of a PIN, of a project that takes it, so that a form
+    checks it before the call.
     """
 
     kinds: "tuple[type[AuthProof], ...]"
+    pin_lengths: "AuthLengthConfig | None" = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

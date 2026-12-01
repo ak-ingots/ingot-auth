@@ -45,6 +45,8 @@ message StepUp {
   // locked, beside it later.
   message Kind {
     string name = 1;
+    // locked after its failures, a PIN: the client leads to set it again
+    bool locked = 2;
   }
 
   repeated Kind kinds = 1;

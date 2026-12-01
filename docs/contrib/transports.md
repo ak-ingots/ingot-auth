@@ -35,6 +35,7 @@ a coming release the old names take them and `*_temp` goes.
 | `AuthGrpcSessionRegistriesBinding` | `Attrs` and `Presets` of `ingot_auth.api.sessions.*.v1`; `AuthGrpcSessionAttrsBinding`, `AuthGrpcSessionPresetsBinding` apart |
 | `AuthGrpcAccessBinding` | `Groups` and `Members` of `ingot_auth.api.access.*.v1`; `AuthGrpcGroupsBinding`, `AuthGrpcMembersBinding` apart |
 | `AuthGrpcActivitiesBinding` | `Activities` of `ingot_auth.api.activities.v1`: `ListActivities`, the activity log, for the auditors |
+| `AuthGrpcPinBinding` | `Pin` of `ingot_auth.api.step_up.pin.v1`, of a project that takes the PIN: `SetOwnPin`, `ChangeOwnPin`, `DeleteOwnPin`, the PIN of the caller; `ResetPin`, that of a profile, for an operator |
 | `AuthGrpcAdminBinding` | those of the profiles and of the sessions, their registries and their services, the access and the activity log |
 
 The errors unit of the gRPC takes `AuthGrpcErrorsUnit` as a base, the statuses of the errors of the
@@ -184,6 +185,7 @@ uv add 'ingot-auth[starlette]'
 | `AuthStarletteSignOutEndpoint` | `POST /v1/session:signOut` |
 | `AuthStarletteOwnSessionsEndpoint` | `GET /v1/ownSessions`, `POST /v1/ownSessions/{session_uid}:revoke`, `POST /v1/ownSessions:revokeOthers`, the sessions of the caller's own |
 | `AuthStarletteOwnProfileEndpoint` | `GET /v1/ownProfile`, the profile of the caller, its values, its permissions, its step-up and its hash |
+| `AuthStarletteOwnPinEndpoint` | `POST /v1/ownPin:set`, `POST /v1/ownPin:change`, `POST /v1/ownPin:delete`, the PIN of the caller, of a project that takes it |
 
 The version in a route is that of the service, not of the API as a whole:
 `/v1/metadata` is of `ingot_auth.api.metadata.v1`, `/v1/ownProfile` of

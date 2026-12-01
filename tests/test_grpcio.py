@@ -47,6 +47,7 @@ from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
 from ingot_auth.contrib.storages.memory import AuthMemoryStorage
 from ingot_auth.contrib.transports.grpcio import (
+    AuthGrpcPinBinding,
     AuthGrpcAdminBinding,
     AuthGrpcAttrsServicer,
     AuthGrpcEmailCodeBinding,
@@ -120,13 +121,17 @@ from ingot_auth.api.activities.v1 import activities_pb2
 from ingot_auth.contrib.transports.grpcio.activities import ACTIONS
 from ingot_auth.testing.contracts import create_record
 from ingot_auth.api.profiles.v1 import profiles_pb2
+from ingot_auth.api.step_up.pin.v1 import pin_pb2
 from ingot_auth.api.step_up.v1 import step_up_pb2
+from ingot_auth.step_up.pin import AuthPinInvalidError, AuthPinProof, AuthPinUnit
 from ingot_auth.step_up import (
     AuthEveryCallGuard,
+    AuthProofLockedError,
     AuthProofNotConfiguredError,
     AuthProofRefusedError,
     AuthProofRequiredError,
     AuthPasswordProof,
+    AuthSignInRequiredError,
     AuthStepUpUnit,
 )
 from ingot_auth.profiles import (
@@ -272,6 +277,7 @@ class TstServer(AuthGrpcMetadataBinding, TstAdminBinding, DefaultGrpcServer):
 
 
 class TstClient(
+    AuthGrpcPinBinding,
     AuthGrpcMetadataBinding,
     AuthGrpcAdminBinding,
     AuthGrpcNicknameBinding,
@@ -476,6 +482,48 @@ class TstStepUpProject(TstNicknameProject):
 
     auth = Slot(TstStepUpAuthUnit)
     app = Slot(TstStepUpAppUnit)
+
+
+class PinAdminsGroup(AuthGroup):
+    @t.override
+    def _get_permissions(self) -> Permissions:
+        return super()._get_permissions() | masks(*AuthPinUnit.Flags)
+
+
+class TstPinAppUnit(TstStepUpAppUnit):
+    grp_pin_admins = Slot(PinAdminsGroup)
+
+
+class TstPinUnit(AuthPinUnit):
+    hasher = Slot(CheapHasher)
+
+
+class PinStepUpUnit(EveryCallStepUpUnit):
+    pin = Slot(TstPinUnit)
+
+
+class TstPinAuthUnit(TstStepUpAuthUnit):
+    step_up = Slot(PinStepUpUnit)
+
+
+class TstPinServer(AuthGrpcPinBinding, TstNicknameServer):
+    pass
+
+
+class TstPinServersUnit(TstNicknameServersUnit):
+    default = Slot(TstPinServer)
+
+
+class TstPinGrpcUnit(TstNicknameGrpcUnit):
+    servers = Slot(TstPinServersUnit)
+
+
+class TstPinProject(TstStepUpProject):
+    """Its deletions proved every call, by the password or a PIN."""
+
+    auth = Slot(TstPinAuthUnit)
+    app = Slot(TstPinAppUnit)
+    grpc = Slot(TstPinGrpcUnit)
 
 
 class TstEmailCodeMethodsUnit(AuthMethodsUnit):
@@ -1560,6 +1608,105 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(list(listed.tags), [])
 
+    async def test_a_client_sets_a_pin_and_proves_by_it(self) -> None:
+        client = await self.connect(TstPinProject)
+        password = "pass word pass word"
+        nickname = client.auth_methods_nickname
+        signed_up = (
+            await nickname.SignUp(
+                nickname_pb2.SignUpRequest(nickname="Alice", password=password)
+            )
+        ).result.signed_up
+        token = (
+            await nickname.SignIn(
+                nickname_pb2.SignInRequest(nickname="alice", password=password)
+            )
+        ).result.signed_in.token
+        members = self.project.auth.storage.access.members
+        for group in ("app.grp_tag_admins", "app.grp_pin_admins"):
+            await members.add(AuthMembership(group=group, profile_uid=signed_up.uid))
+        bearer = [("authorization", f"Bearer {token}")]
+        # the PIN, a kind of the project, with the lengths it takes
+        metadata = await client.auth_metadata.GetMetadata(
+            metadata_pb2.GetMetadataRequest()
+        )
+        self.assertEqual(
+            list(metadata.step_up.kinds),
+            [
+                metadata_pb2.StepUp.Kind(name="password"),
+                metadata_pb2.StepUp.Kind(
+                    name="pin",
+                    pin=metadata_pb2.StepUp.PinPolicy(min_length=4, max_length=8),
+                ),
+            ],
+        )
+        pin = client.auth_step_up_pin
+        with self.assertRaises(GrpcError) as error:
+            await pin.SetOwnPin(pin_pb2.SetOwnPinRequest(pin="12a4"), metadata=bearer)
+        self.assertEqual(
+            (error.exception.code, error.exception.reason, error.exception.metadata),
+            (grpc.StatusCode.INVALID_ARGUMENT, "PIN_INVALID", {"policies": "digits"}),
+        )
+        # set within the minutes after the sign-in: no proof asked
+        await pin.SetOwnPin(pin_pb2.SetOwnPinRequest(pin="2468"), metadata=bearer)
+        profile = await client.auth_profiles.GetOwnProfile(
+            profiles_pb2.GetOwnProfileRequest(), metadata=bearer
+        )
+        self.assertEqual(
+            [(kind.name, kind.locked) for kind in profile.step_up.kinds],
+            [("password", False), ("pin", False)],
+        )
+        tags = client.auth_profiles_tags
+
+        async def delete(uid: int, pin_given: str) -> None:
+            proof = step_up_pb2.Proof(pin=step_up_pb2.PinProof(pin=pin_given))
+            await tags.DeleteTag(
+                profile_tags_pb2.DeleteTagRequest(uid=uid, proof=proof),
+                metadata=bearer,
+            )
+
+        for uid in (1, 2):
+            await tags.CreateTag(
+                profile_tags_pb2.CreateTagRequest(
+                    tag=profile_tags_pb2.Tag(uid=uid, name=f"tag_{uid}")
+                ),
+                metadata=bearer,
+            )
+        await delete(1, "2468")
+        # five wrong PINs lock it, the right one refused then
+        for _ in range(5):
+            with self.assertRaises(GrpcError) as error:
+                await delete(2, "0000")
+            self.assertEqual(error.exception.reason, "PROOF_REFUSED")
+        with self.assertRaises(GrpcError) as error:
+            await delete(2, "2468")
+        self.assertEqual(
+            (error.exception.code, error.exception.reason, error.exception.metadata),
+            (grpc.StatusCode.PERMISSION_DENIED, "PROOF_LOCKED", {"kind": "pin"}),
+        )
+        profile = await client.auth_profiles.GetOwnProfile(
+            profiles_pb2.GetOwnProfileRequest(), metadata=bearer
+        )
+        self.assertIn(
+            profiles_pb2.StepUp.Kind(name="pin", locked=True), profile.step_up.kinds
+        )
+        # set again, unlocked; changed by the old one, deleted by itself
+        await pin.SetOwnPin(pin_pb2.SetOwnPinRequest(pin="2468"), metadata=bearer)
+        await pin.ChangeOwnPin(
+            pin_pb2.ChangeOwnPinRequest(old_pin="2468", new_pin="1357"),
+            metadata=bearer,
+        )
+        await delete(2, "1357")
+        await pin.DeleteOwnPin(pin_pb2.DeleteOwnPinRequest(pin="1357"), metadata=bearer)
+        await pin.SetOwnPin(pin_pb2.SetOwnPinRequest(pin="2468"), metadata=bearer)
+        await pin.ResetPin(
+            pin_pb2.ResetPinRequest(profile_uid=signed_up.uid), metadata=bearer
+        )
+        profile = await client.auth_profiles.GetOwnProfile(
+            profiles_pb2.GetOwnProfileRequest(), metadata=bearer
+        )
+        self.assertEqual([kind.name for kind in profile.step_up.kinds], ["password"])
+
     async def run_as_root(self, factory: t.Any, parameters: t.Any) -> t.Any:
         operations = self.project.operations
         metadata = operations.create_metadata(ROOT)
@@ -2100,6 +2247,27 @@ class ErrorPoliciesTestCase(unittest.TestCase):
                 grpc.StatusCode.PERMISSION_DENIED,
                 "PROOF_REFUSED",
                 {},
+            ),
+            (
+                errors.auth_proof_locked,
+                AuthProofLockedError.for_kind(AuthPinProof),
+                grpc.StatusCode.PERMISSION_DENIED,
+                "PROOF_LOCKED",
+                {"kind": "pin"},
+            ),
+            (
+                errors.auth_sign_in_required,
+                AuthSignInRequiredError.create(),
+                grpc.StatusCode.PERMISSION_DENIED,
+                "SIGN_IN_REQUIRED",
+                {},
+            ),
+            (
+                errors.auth_pin_invalid,
+                AuthPinInvalidError.for_policies(("digits", "length")),
+                grpc.StatusCode.INVALID_ARGUMENT,
+                "PIN_INVALID",
+                {"policies": "digits,length"},
             ),
         ):
             with self.subTest(reason=reason):
