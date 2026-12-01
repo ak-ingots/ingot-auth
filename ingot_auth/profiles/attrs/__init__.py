@@ -11,7 +11,7 @@ from ingots.puer import Factory, Unit
 
 from .operations import (
     AuthCreateAttrOperation,
-    AuthDeleteAttrOperation,
+    AuthProvedDeleteAttrOperation,
     AuthListAttrsOperation,
     AuthRenameAttrOperation,
 )
@@ -37,4 +37,4 @@ class AuthAttrsUnit(OperationsOwner, Unit):
     op_create = Factory(AuthCreateAttrOperation)
     op_list = Factory(AuthListAttrsOperation)
     op_rename = Factory(AuthRenameAttrOperation)
-    op_delete = Factory(AuthDeleteAttrOperation)
+    op_delete = Factory(AuthProvedDeleteAttrOperation)

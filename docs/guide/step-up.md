@@ -104,6 +104,29 @@ What the caller has set up is the client's to know, by the profile, and
 what the project accepts by the metadata: the server answers a call that
 does not fit, and asks none of the other kinds.
 
+## The client
+
+A client knows what to ask from three places, so that the call goes once:
+
+1. the metadata, `GetMetadata`, its `step_up.kinds`: the kinds of the
+   project, named as the fields of the `oneof` of
+   `ingot_auth.api.step_up.v1.Proof`, the first the default, whatever the
+   guard of the project;
+2. the own profile, `GetOwnProfile`, its `step_up.kinds`: those the user has
+   set up, part of the hash of the profile every reply tells;
+3. the request of the operation: protected when it has the field `proof`.
+
+It asks the user for one the profile has, with the form; with none, it
+leads the user to set one up. The answers are statuses of
+`PERMISSION_DENIED`, 403 over HTTP, the reason telling which,
+`PROOF_REQUIRED` with `accepted`, `PROOF_NOT_CONFIGURED` with `kind`,
+`PROOF_REFUSED`, in the metadata of their `ErrorInfo`.
+
+The deletions of the registries are protected, `DeleteTag`, `DeleteAttr`
+of the profiles and of the sessions, `DeletePreset`: proved as the guard
+of the project says, nothing asked by default; on the command line of the
+container they run as `root`, who proves nothing.
+
 ## The kinds
 
 A kind of a proof is a dataclass a client gives, a subclass of `AuthProof`,

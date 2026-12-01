@@ -9,8 +9,10 @@ __all__ = (
     "AuthMethodMetadata",
     "AuthProfileMetadata",
     "AuthSessionMetadata",
+    "AuthStepUpMetadata",
 )
 
+import typing as t
 from dataclasses import dataclass
 
 from ingot_auth.storages import (
@@ -20,6 +22,9 @@ from ingot_auth.storages import (
     AuthSessionPresetBinding,
     AuthTag,
 )
+
+if t.TYPE_CHECKING:
+    from ingot_auth.step_up import AuthProof
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -56,9 +61,21 @@ class AuthMethodMetadata:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class AuthStepUpMetadata:
+    """
+    The step-up: the kinds of a proof of the project, in the order of
+    preference, whatever its guard; what a kind needs a client to know of it,
+    the policy of a PIN, goes beside it later.
+    """
+
+    kinds: "tuple[type[AuthProof], ...]"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class AuthMetadata:
     """The metadata as a whole, a part a subdomain, and the methods."""
 
     profile: AuthProfileMetadata
     session: AuthSessionMetadata
     methods: tuple[AuthMethodMetadata, ...]
+    step_up: AuthStepUpMetadata

@@ -23,6 +23,9 @@ __all__ = (
     "AuthPasswordRefusedErrorMixin",
     "AuthPermissionsErrorMixin",
     "AuthProfileNotFoundErrorMixin",
+    "AuthProofNotConfiguredErrorMixin",
+    "AuthProofRefusedErrorMixin",
+    "AuthProofRequiredErrorMixin",
     "AuthSessionExpiredErrorMixin",
     "AuthSessionNotFoundErrorMixin",
     "AuthSessionsLimitErrorMixin",
@@ -49,6 +52,11 @@ from ingot_auth.sessions import (
     AuthSessionExpiredError,
     AuthSessionsLimitError,
 )
+from ingot_auth.step_up import (
+    AuthProofNotConfiguredError,
+    AuthProofRefusedError,
+    AuthProofRequiredError,
+)
 from ingot_auth.storages import (
     AuthIdentityConflictError,
     AuthIdentityError,
@@ -59,6 +67,8 @@ from ingot_auth.storages import (
     AuthRegistryError,
     AuthSessionNotFoundError,
 )
+
+from .step_up import get_proof_names
 
 
 class BaseAuthErrorMixin:
@@ -286,3 +296,45 @@ class AuthSessionsLimitErrorMixin(BaseAuthErrorMixin):
     @t.override
     def _get_error_metadata(self, error: Exception) -> dict[str, str]:
         return {"count": str(t.cast(AuthSessionsLimitError, error).count)}
+
+
+class AuthProofRequiredErrorMixin(BaseAuthErrorMixin):
+    """
+    A protected operation called with no proof, or of a kind not accepted:
+    not a session gone. Tells ``accepted``, the fields of the kinds its
+    guard accepts, by commas, as those of an operation proved otherwise are
+    not in the metadata.
+    """
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthProofRequiredError
+    RPC_CODE = code_pb2.PERMISSION_DENIED
+    REASON = "PROOF_REQUIRED"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        kinds = t.cast(AuthProofRequiredError, error).accepted
+        return {"accepted": ",".join(get_proof_names(kinds))}
+
+
+class AuthProofNotConfiguredErrorMixin(BaseAuthErrorMixin):
+    """
+    A proof of a kind the caller has not set up: the client reads the
+    profile again. Tells ``kind``, its field.
+    """
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthProofNotConfiguredError
+    RPC_CODE = code_pb2.PERMISSION_DENIED
+    REASON = "PROOF_NOT_CONFIGURED"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        kind = t.cast(AuthProofNotConfiguredError, error).kind
+        return {"kind": ",".join(get_proof_names((kind,)))}
+
+
+class AuthProofRefusedErrorMixin(BaseAuthErrorMixin):
+    """A wrong proof: the client asks again. Tells nothing more."""
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthProofRefusedError
+    RPC_CODE = code_pb2.PERMISSION_DENIED
+    REASON = "PROOF_REFUSED"

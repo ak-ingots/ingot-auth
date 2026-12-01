@@ -13,6 +13,7 @@ from .data import (
     AuthMethodMetadata,
     AuthProfileMetadata,
     AuthSessionMetadata,
+    AuthStepUpMetadata,
 )
 
 if t.TYPE_CHECKING:
@@ -26,7 +27,7 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
     gives only what is the client's: the attributes the transport, the
     provider or the server give are not, nor are their bindings. The methods
     are those of the slots of the methods, each with its flows open or
-    closed.
+    closed; the step-up its kinds of a proof.
     """
 
     project: "AuthProject"
@@ -43,6 +44,9 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
             profile=await self._get_profile(),
             session=await self._get_session(),
             methods=self._get_methods(),
+            step_up=AuthStepUpMetadata(
+                kinds=tuple(self.project.auth.step_up.get_verifiers())
+            ),
         )
 
     async def _get_profile(self) -> AuthProfileMetadata:

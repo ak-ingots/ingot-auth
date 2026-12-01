@@ -24,7 +24,7 @@ from ingot_auth.storages import (
     AuthProfileValues,
 )
 
-from .data import AuthOwnProfile
+from .data import AuthOwnProfile, AuthOwnStepUp
 
 if t.TYPE_CHECKING:
     from collections.abc import Mapping
@@ -166,8 +166,8 @@ class AuthSetProfileAttrValuesOperation(
 
 class AuthGetOwnProfileOperation(BaseOperation[None, AuthOwnProfile]):
     """
-    The profile of the caller, its values, its permissions and the hash its
-    replies tell.
+    The profile of the caller, its values, its permissions, its step-up and
+    the hash its replies tell.
 
     :raises AuthProfileNotFoundError: the caller has no profile, the root.
     """
@@ -192,5 +192,8 @@ class AuthGetOwnProfileOperation(BaseOperation[None, AuthOwnProfile]):
             tag_uids=values.tag_uids,
             attr_values=values.attr_values,
             permissions=dict(caller.permissions),
+            step_up=AuthOwnStepUp(
+                kinds=await self.project.auth.step_up.get_configured(caller.uid)
+            ),
             hash=caller.profile_hash,
         )

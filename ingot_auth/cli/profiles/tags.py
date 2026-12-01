@@ -18,7 +18,7 @@ from ingots.puer import Slot
 from ingot_auth.profiles.operations import AuthSetProfileTagsParameters
 from ingot_auth.profiles.tags.operations import (
     AuthCreateTagOperation,
-    AuthDeleteTagOperation,
+    AuthProvedDeleteTagOperation,
     AuthListTagsOperation,
     AuthRenameTagOperation,
 )
@@ -76,7 +76,7 @@ class AuthDeleteTagCommand(BaseAuthDeleteItemCommand[AuthTag]):
     project: "AuthProject"
 
     @t.override
-    def _get_operation(self) -> "BoundFactory[AuthDeleteTagOperation]":
+    def _get_operation(self) -> "BoundFactory[AuthProvedDeleteTagOperation]":
         return self.project.auth.profiles.tags.op_delete
 
 

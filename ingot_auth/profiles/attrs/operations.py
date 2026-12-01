@@ -3,6 +3,7 @@
 __all__ = (
     "AuthCreateAttrOperation",
     "AuthDeleteAttrOperation",
+    "AuthProvedDeleteAttrOperation",
     "AuthListAttrsOperation",
     "AuthRenameAttrOperation",
     "BaseAuthAttrsOperation",
@@ -17,6 +18,7 @@ from ingot_auth.activities import AuthActivityContext
 
 from ingot_auth.registry.operations import (
     AuthDeleteItemParameters,
+    AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
     BaseAuthCreateItemOperation,
     BaseAuthDeleteItemOperation,
@@ -24,6 +26,7 @@ from ingot_auth.registry.operations import (
     BaseAuthRegistryOperation,
     BaseAuthRenameItemOperation,
 )
+from ingot_auth.step_up import BaseAuthProvedOperation
 from ingot_auth.storages import AuthAttr, BaseAuthAttrsStorage
 
 if t.TYPE_CHECKING:
@@ -100,3 +103,13 @@ class AuthDeleteAttrOperation(
     def _get_permissions(self) -> Permissions:
         permissions = self.parent.permissions
         return permissions(permissions.flags.CAN_DELETE)
+
+
+class AuthProvedDeleteAttrOperation(
+    BaseAuthProvedOperation[AuthProvedDeleteItemParameters, None]
+):
+    """The deletion, a protected operation: proved, then it runs as it is."""
+
+    @t.override
+    def _get_wrapped_cls(self) -> type[AuthDeleteAttrOperation]:
+        return AuthDeleteAttrOperation

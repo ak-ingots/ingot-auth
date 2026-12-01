@@ -26,7 +26,7 @@ from ingot_auth.contrib.storages.memory import (
 )
 from ingot_auth.project import AuthProject
 from ingot_auth.registry.operations import (
-    AuthDeleteItemParameters,
+    AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
 )
 from ingot_auth.storages import (
@@ -97,7 +97,7 @@ class ActivitiesTestCase(unittest.IsolatedAsyncioTestCase):
             tags.op_rename, AuthRenameItemParameters(uid=1, name="staff"), caller
         )
         await self.run_operation(
-            tags.op_delete, AuthDeleteItemParameters(uid=1), caller
+            tags.op_delete, AuthProvedDeleteItemParameters(uid=1), caller
         )
         records = await self.find()
         self.assertEqual(

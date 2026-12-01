@@ -30,7 +30,7 @@ from ingot_auth.profiles.tags import (
 )
 from ingot_auth.registry import AuthItemInvalidError
 from ingot_auth.registry.operations import (
-    AuthDeleteItemParameters,
+    AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
 )
 from ingot_auth.sessions.attrs import (
@@ -110,7 +110,7 @@ class RegistryOperationsTestCase(unittest.TestCase):
             parameters = AuthRenameItemParameters(uid=2, name="team")
             await self.runner.run(tags.op_rename, parameters, self.metadata)
             await self.runner.run(
-                tags.op_delete, AuthDeleteItemParameters(uid=1), self.metadata
+                tags.op_delete, AuthProvedDeleteItemParameters(uid=1), self.metadata
             )
             return await self.runner.run(tags.op_list, None, self.metadata)
 
@@ -198,7 +198,7 @@ class RegistryOperationsTestCase(unittest.TestCase):
             await self.runner.run(presets.op_create, SIGN_IN, self.metadata)
             await self.runner.run(presets.op_bind, binding, self.metadata)
             await self.runner.run(
-                attrs.op_delete, AuthDeleteItemParameters(uid=1), self.metadata
+                attrs.op_delete, AuthProvedDeleteItemParameters(uid=1), self.metadata
             )
             return await self.runner.run(presets.op_list_bindings, None, self.metadata)
 

@@ -183,7 +183,13 @@ uv add 'ingot-auth[starlette]'
 | `AuthStarletteSignInEndpoint` | `POST /v1/signIn:answer` |
 | `AuthStarletteSignOutEndpoint` | `POST /v1/session:signOut` |
 | `AuthStarletteOwnSessionsEndpoint` | `GET /v1/ownSessions`, `POST /v1/ownSessions/{session_uid}:revoke`, `POST /v1/ownSessions:revokeOthers`, the sessions of the caller's own |
-| `AuthStarletteOwnProfileEndpoint` | `GET /v1/ownProfile`, the profile of the caller, its values, its permissions and its hash |
+| `AuthStarletteOwnProfileEndpoint` | `GET /v1/ownProfile`, the profile of the caller, its values, its permissions, its step-up and its hash |
+
+The version in a route is that of the service, not of the API as a whole:
+`/v1/metadata` is of `ingot_auth.api.metadata.v1`, `/v1/ownProfile` of
+`ingot_auth.api.profiles.v1`. The version comes first in the route, as
+Google lays them out, and last in the package; each service moves on its
+own, so that `/v2/signUp:answer` may serve beside `/v1/ownProfile`.
 
 The administration, the registries, the sessions and the values of the
 profiles of an operator, the access and the activity log, is served over

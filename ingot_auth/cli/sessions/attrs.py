@@ -15,12 +15,12 @@ from ingots.defaults.cli import CommandsUnit
 from ingots.puer import Slot
 
 from ingot_auth.registry.operations import (
-    AuthDeleteItemParameters,
+    AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
 )
 from ingot_auth.sessions.attrs.operations import (
     AuthCreateSessionAttrOperation,
-    AuthDeleteSessionAttrOperation,
+    AuthProvedDeleteSessionAttrOperation,
     AuthListSessionAttrsOperation,
     AuthRenameSessionAttrOperation,
 )
@@ -121,14 +121,14 @@ class AuthRenameSessionAttrCommand(
 
 class AuthDeleteSessionAttrCommand(
     BaseAuthDeleteItemCommand[AuthSessionAttr],
-    BaseAuthSessionAttrsCommand[AuthDeleteItemParameters, None],
+    BaseAuthSessionAttrsCommand[AuthProvedDeleteItemParameters, None],
 ):
     cli_description = (
         "Deletes an attribute of the sessions; its id is never given again."
     )
 
     @t.override
-    def _get_operation(self) -> "BoundFactory[AuthDeleteSessionAttrOperation]":
+    def _get_operation(self) -> "BoundFactory[AuthProvedDeleteSessionAttrOperation]":
         return self.project.auth.sessions.attrs.op_delete
 
 

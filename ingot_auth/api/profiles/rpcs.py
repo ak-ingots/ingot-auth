@@ -12,6 +12,7 @@ from ingot_auth.storages import AuthProfileValues
 
 from ..attrs.values import build_attr_value_message, build_attr_values
 from ..base import AuthSessionRpcMixin
+from ..step_up import get_proof_names
 from .v1 import profiles_pb2
 
 if t.TYPE_CHECKING:
@@ -34,6 +35,12 @@ class AuthProfilesRpcMixin(AuthSessionRpcMixin):
                 )
             ),
             permissions=profile.permissions,
+            step_up=profiles_pb2.StepUp(
+                kinds=(
+                    profiles_pb2.StepUp.Kind(name=name)
+                    for name in get_proof_names(profile.step_up.kinds)
+                )
+            ),
             hash=profile.hash,
         )
 

@@ -5,6 +5,7 @@ __all__ = (
     "build_method_message",
     "build_profile_message",
     "build_session_message",
+    "build_step_up_message",
 )
 
 import typing as t
@@ -13,10 +14,12 @@ from ingot_auth.metadata import (
     AuthMethodMetadata,
     AuthProfileMetadata,
     AuthSessionMetadata,
+    AuthStepUpMetadata,
 )
 from ingot_auth.storages import AuthAttrType
 
 from ..base import AuthRpcMixin
+from ..step_up import get_proof_names
 from .v1 import metadata_pb2
 
 if t.TYPE_CHECKING:
@@ -51,6 +54,7 @@ class AuthMetadataRpcMixin(AuthRpcMixin):
             profile=build_profile_message(metadata.profile),
             session=build_session_message(metadata.session),
             methods=(build_method_message(method) for method in metadata.methods),
+            step_up=build_step_up_message(metadata.step_up),
         )
 
 
@@ -97,4 +101,14 @@ def build_method_message(method: AuthMethodMetadata) -> metadata_pb2.Method:
     """Internal: the message of a method."""
     return metadata_pb2.Method(
         name=method.name, sign_up=method.sign_up, sign_in=method.sign_in
+    )
+
+
+def build_step_up_message(step_up: AuthStepUpMetadata) -> metadata_pb2.StepUp:
+    """Internal: the message of the metadata of the step-up."""
+    return metadata_pb2.StepUp(
+        kinds=(
+            metadata_pb2.StepUp.Kind(name=name)
+            for name in get_proof_names(step_up.kinds)
+        )
     )

@@ -34,8 +34,11 @@ class BaseAuthProofVerifier[ProofType: AuthProof](Entity):
         raise NotImplementedError
 
     @abc.abstractmethod
-    async def is_configured(self, caller: "Caller") -> bool:
-        """Whether the caller has set the kind up; ``False`` for no profile."""
+    async def is_configured(self, profile_uid: str) -> bool:
+        """
+        Whether a profile has set the kind up: what its client sees of it, so
+        that a change of it forgets the callers of the profile.
+        """
         raise NotImplementedError
 
     @abc.abstractmethod

@@ -2,6 +2,7 @@
 
 __all__ = (
     "AuthDeleteItemParameters",
+    "AuthProvedDeleteItemParameters",
     "AuthRenameItemParameters",
     "BaseAuthCreateItemOperation",
     "BaseAuthDeleteItemOperation",
@@ -13,12 +14,13 @@ __all__ = (
 import abc
 import re
 import typing as t
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata
 from ingots.puer import Unit
 
 from ingot_auth.activities import AuthActivityContext
+from ingot_auth.step_up import AuthProof
 from ingot_auth.storages import AuthActivityAction, AuthItem, BaseAuthRegistryStorage
 
 from .errors import AuthItemInvalidError
@@ -43,6 +45,13 @@ class AuthItemRenamed(AuthActivityContext):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthDeleteItemParameters:
     uid: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AuthProvedDeleteItemParameters(AuthDeleteItemParameters):
+    """The deletion of an item, a protected operation: its proof, if any."""
+
+    proof: AuthProof | None = field(default=None, repr=False)
 
 
 class BaseAuthRegistryOperation[ItemType: AuthItem, ParametersType, ResultType](

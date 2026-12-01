@@ -4,6 +4,7 @@ __all__ = (
     "AuthBindSessionAttrOperation",
     "AuthCreateSessionPresetOperation",
     "AuthDeleteSessionPresetOperation",
+    "AuthProvedDeleteSessionPresetOperation",
     "AuthListSessionPresetBindingsOperation",
     "AuthListSessionPresetsOperation",
     "AuthRenameSessionPresetOperation",
@@ -20,6 +21,7 @@ from ingots.defaults.operations import OperationMetadata, Permissions
 from ingot_auth.activities import AuthActivityContext
 from ingot_auth.registry.operations import (
     AuthDeleteItemParameters,
+    AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
     BaseAuthCreateItemOperation,
     BaseAuthDeleteItemOperation,
@@ -27,6 +29,7 @@ from ingot_auth.registry.operations import (
     BaseAuthRegistryOperation,
     BaseAuthRenameItemOperation,
 )
+from ingot_auth.step_up import BaseAuthProvedOperation
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthItemNotFoundError,
@@ -211,3 +214,13 @@ class AuthListSessionPresetBindingsOperation(
         attr_uids = await self._get_attr_ids()
         bindings = await self._get_storage().get_bindings()
         return tuple(binding for binding in bindings if binding.attr_uid in attr_uids)
+
+
+class AuthProvedDeleteSessionPresetOperation(
+    BaseAuthProvedOperation[AuthProvedDeleteItemParameters, None]
+):
+    """The deletion, a protected operation: proved, then it runs as it is."""
+
+    @t.override
+    def _get_wrapped_cls(self) -> type[AuthDeleteSessionPresetOperation]:
+        return AuthDeleteSessionPresetOperation

@@ -17,7 +17,7 @@ from ingots.puer import Factory, Unit
 from .operations import (
     AuthBindSessionAttrOperation,
     AuthCreateSessionPresetOperation,
-    AuthDeleteSessionPresetOperation,
+    AuthProvedDeleteSessionPresetOperation,
     AuthListSessionPresetBindingsOperation,
     AuthListSessionPresetsOperation,
     AuthRenameSessionPresetOperation,
@@ -47,7 +47,7 @@ class AuthSessionPresetsUnit(OperationsOwner, Unit):
     op_create = Factory(AuthCreateSessionPresetOperation)
     op_list = Factory(AuthListSessionPresetsOperation)
     op_rename = Factory(AuthRenameSessionPresetOperation)
-    op_delete = Factory(AuthDeleteSessionPresetOperation)
+    op_delete = Factory(AuthProvedDeleteSessionPresetOperation)
     op_bind = Factory(AuthBindSessionAttrOperation)
     op_unbind = Factory(AuthUnbindSessionAttrOperation)
     op_list_bindings = Factory(AuthListSessionPresetBindingsOperation)

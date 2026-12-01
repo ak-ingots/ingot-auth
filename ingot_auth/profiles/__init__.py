@@ -8,6 +8,7 @@ their values are kept by the storages, :mod:`ingot_auth.storages`.
 __all__ = (
     "AuthGetOwnProfileOperation",
     "AuthOwnProfile",
+    "AuthOwnStepUp",
     "AuthProfilesConsumersGroup",
     "AuthProfilesManagersGroup",
     "AuthProfilesUnit",
@@ -28,7 +29,7 @@ from ingot_auth.access.groups import AuthGroupsOwner
 
 from .attrs import AuthAttrsUnit
 from .groups import AuthProfilesConsumersGroup, AuthProfilesManagersGroup
-from .data import AuthOwnProfile
+from .data import AuthOwnProfile, AuthOwnStepUp
 from .operations import (
     AuthGetOwnProfileOperation,
     AuthSetProfileAttrValuesOperation,

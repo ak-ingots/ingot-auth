@@ -37,6 +37,19 @@ message ProfileValues {
   repeated ingot_auth.api.attrs.v1.AttrValue attr_values = 2;
 }
 
+// The step-up of the profile: the kinds of a proof it has set up, of those of
+// the metadata, a client asking a proof of one of them.
+message StepUp {
+  // A kind: its name, the field of the oneof of
+  // ingot_auth.api.step_up.v1.Proof; what it tells of the profile, a PIN
+  // locked, beside it later.
+  message Kind {
+    string name = 1;
+  }
+
+  repeated Kind kinds = 1;
+}
+
 message GetOwnProfileRequest {}
 
 message GetOwnProfileResponse {
@@ -45,6 +58,7 @@ message GetOwnProfileResponse {
   map<string, uint64> permissions = 2;
   // that of the trailing metadata of the replies
   string hash = 3;
+  StepUp step_up = 4;
 }
 
 message SetProfileTagsRequest {

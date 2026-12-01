@@ -68,7 +68,12 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
     `auth.methods.password`.
   - `operations.py`: `BaseAuthProvedOperation`, a wrapper of an operation
     as it is, created at its place, proved by the guard of its hook
-    `_get_proof_guard()`.
+    `_get_proof_guard()`; the deletions of the registries are such
+    wrappers, `AuthProvedDeleteItemParameters` their parameters.
+  - Its contract, `api/step_up/`: `Proof`, a field of the request of a
+    protected operation, mapped to the dataclasses of the kinds there, the
+    one place that knows their names; the part `step_up` of the metadata
+    and of the own profile, its kinds; the statuses `PROOF_*` in `api/errors.py`.
 
 ## The methods and the flows
 
