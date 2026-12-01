@@ -20,7 +20,7 @@ from ingots.puer import Slot
 from ingot_auth.sessions.presets.operations import (
     AuthBindSessionAttrOperation,
     AuthCreateSessionPresetOperation,
-    AuthDeleteSessionPresetOperation,
+    AuthProvedDeleteSessionPresetOperation,
     AuthListSessionPresetBindingsOperation,
     AuthListSessionPresetsOperation,
     AuthRenameSessionPresetOperation,
@@ -85,7 +85,7 @@ class AuthDeleteSessionPresetCommand(BaseAuthDeleteItemCommand[AuthSessionPreset
     project: "AuthProject"
 
     @t.override
-    def _get_operation(self) -> "BoundFactory[AuthDeleteSessionPresetOperation]":
+    def _get_operation(self) -> "BoundFactory[AuthProvedDeleteSessionPresetOperation]":
         return self.project.auth.sessions.presets.op_delete
 
 

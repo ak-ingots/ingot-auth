@@ -22,49 +22,50 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
+from ingot_auth.api.step_up.v1 import step_up_pb2 as ingot__auth_dot_api_dot_step__up_dot_v1_dot_step__up__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n0ingot_auth/api/sessions/presets/v1/presets.proto\x12\"ingot_auth.api.sessions.presets.v1\"#\n\x06Preset\x12\x0b\n\x03uid\x18\x01 \x01(\r\x12\x0c\n\x04name\x18\x02 \x01(\t\"A\n\x07\x42inding\x12\x12\n\npreset_uid\x18\x01 \x01(\r\x12\x10\n\x08\x61ttr_uid\x18\x02 \x01(\r\x12\x10\n\x08required\x18\x03 \x01(\x08\"Q\n\x13\x43reatePresetRequest\x12:\n\x06preset\x18\x01 \x01(\x0b\x32*.ingot_auth.api.sessions.presets.v1.Preset\"R\n\x14\x43reatePresetResponse\x12:\n\x06preset\x18\x01 \x01(\x0b\x32*.ingot_auth.api.sessions.presets.v1.Preset\"\x14\n\x12ListPresetsRequest\"R\n\x13ListPresetsResponse\x12;\n\x07presets\x18\x01 \x03(\x0b\x32*.ingot_auth.api.sessions.presets.v1.Preset\"0\n\x13RenamePresetRequest\x12\x0b\n\x03uid\x18\x01 \x01(\r\x12\x0c\n\x04name\x18\x02 \x01(\t\"R\n\x14RenamePresetResponse\x12:\n\x06preset\x18\x01 \x01(\x0b\x32*.ingot_auth.api.sessions.presets.v1.Preset\"\"\n\x13\x44\x65letePresetRequest\x12\x0b\n\x03uid\x18\x01 \x01(\r\"\x16\n\x14\x44\x65letePresetResponse\"O\n\x0f\x42indAttrRequest\x12<\n\x07\x62inding\x18\x01 \x01(\x0b\x32+.ingot_auth.api.sessions.presets.v1.Binding\"P\n\x10\x42indAttrResponse\x12<\n\x07\x62inding\x18\x01 \x01(\x0b\x32+.ingot_auth.api.sessions.presets.v1.Binding\"9\n\x11UnbindAttrRequest\x12\x12\n\npreset_uid\x18\x01 \x01(\r\x12\x10\n\x08\x61ttr_uid\x18\x02 \x01(\r\"\x14\n\x12UnbindAttrResponse\"\x15\n\x13ListBindingsRequest\"U\n\x14ListBindingsResponse\x12=\n\x08\x62indings\x18\x01 \x03(\x0b\x32+.ingot_auth.api.sessions.presets.v1.Binding*\xc6\x01\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x19\n\x15PERMISSION_CAN_CREATE\x10\x01\x12\x17\n\x13PERMISSION_CAN_READ\x10\x02\x12\x19\n\x15PERMISSION_CAN_RENAME\x10\x04\x12\x19\n\x15PERMISSION_CAN_DELETE\x10\x08\x12\x17\n\x13PERMISSION_CAN_BIND\x10\x10\x12\x19\n\x15PERMISSION_CAN_UNBIND\x10 2\x8d\x07\n\x07Presets\x12\x81\x01\n\x0c\x43reatePreset\x12\x37.ingot_auth.api.sessions.presets.v1.CreatePresetRequest\x1a\x38.ingot_auth.api.sessions.presets.v1.CreatePresetResponse\x12~\n\x0bListPresets\x12\x36.ingot_auth.api.sessions.presets.v1.ListPresetsRequest\x1a\x37.ingot_auth.api.sessions.presets.v1.ListPresetsResponse\x12\x81\x01\n\x0cRenamePreset\x12\x37.ingot_auth.api.sessions.presets.v1.RenamePresetRequest\x1a\x38.ingot_auth.api.sessions.presets.v1.RenamePresetResponse\x12\x81\x01\n\x0c\x44\x65letePreset\x12\x37.ingot_auth.api.sessions.presets.v1.DeletePresetRequest\x1a\x38.ingot_auth.api.sessions.presets.v1.DeletePresetResponse\x12u\n\x08\x42indAttr\x12\x33.ingot_auth.api.sessions.presets.v1.BindAttrRequest\x1a\x34.ingot_auth.api.sessions.presets.v1.BindAttrResponse\x12{\n\nUnbindAttr\x12\x35.ingot_auth.api.sessions.presets.v1.UnbindAttrRequest\x1a\x36.ingot_auth.api.sessions.presets.v1.UnbindAttrResponse\x12\x81\x01\n\x0cListBindings\x12\x37.ingot_auth.api.sessions.presets.v1.ListBindingsRequest\x1a\x38.ingot_auth.api.sessions.presets.v1.ListBindingsResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n0ingot_auth/api/sessions/presets/v1/presets.proto\x12\"ingot_auth.api.sessions.presets.v1\x1a\'ingot_auth/api/step_up/v1/step_up.proto\"#\n\x06Preset\x12\x0b\n\x03uid\x18\x01 \x01(\r\x12\x0c\n\x04name\x18\x02 \x01(\t\"A\n\x07\x42inding\x12\x12\n\npreset_uid\x18\x01 \x01(\r\x12\x10\n\x08\x61ttr_uid\x18\x02 \x01(\r\x12\x10\n\x08required\x18\x03 \x01(\x08\"Q\n\x13\x43reatePresetRequest\x12:\n\x06preset\x18\x01 \x01(\x0b\x32*.ingot_auth.api.sessions.presets.v1.Preset\"R\n\x14\x43reatePresetResponse\x12:\n\x06preset\x18\x01 \x01(\x0b\x32*.ingot_auth.api.sessions.presets.v1.Preset\"\x14\n\x12ListPresetsRequest\"R\n\x13ListPresetsResponse\x12;\n\x07presets\x18\x01 \x03(\x0b\x32*.ingot_auth.api.sessions.presets.v1.Preset\"0\n\x13RenamePresetRequest\x12\x0b\n\x03uid\x18\x01 \x01(\r\x12\x0c\n\x04name\x18\x02 \x01(\t\"R\n\x14RenamePresetResponse\x12:\n\x06preset\x18\x01 \x01(\x0b\x32*.ingot_auth.api.sessions.presets.v1.Preset\"S\n\x13\x44\x65letePresetRequest\x12\x0b\n\x03uid\x18\x01 \x01(\r\x12/\n\x05proof\x18\x02 \x01(\x0b\x32 .ingot_auth.api.step_up.v1.Proof\"\x16\n\x14\x44\x65letePresetResponse\"O\n\x0f\x42indAttrRequest\x12<\n\x07\x62inding\x18\x01 \x01(\x0b\x32+.ingot_auth.api.sessions.presets.v1.Binding\"P\n\x10\x42indAttrResponse\x12<\n\x07\x62inding\x18\x01 \x01(\x0b\x32+.ingot_auth.api.sessions.presets.v1.Binding\"9\n\x11UnbindAttrRequest\x12\x12\n\npreset_uid\x18\x01 \x01(\r\x12\x10\n\x08\x61ttr_uid\x18\x02 \x01(\r\"\x14\n\x12UnbindAttrResponse\"\x15\n\x13ListBindingsRequest\"U\n\x14ListBindingsResponse\x12=\n\x08\x62indings\x18\x01 \x03(\x0b\x32+.ingot_auth.api.sessions.presets.v1.Binding*\xc6\x01\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x19\n\x15PERMISSION_CAN_CREATE\x10\x01\x12\x17\n\x13PERMISSION_CAN_READ\x10\x02\x12\x19\n\x15PERMISSION_CAN_RENAME\x10\x04\x12\x19\n\x15PERMISSION_CAN_DELETE\x10\x08\x12\x17\n\x13PERMISSION_CAN_BIND\x10\x10\x12\x19\n\x15PERMISSION_CAN_UNBIND\x10 2\x8d\x07\n\x07Presets\x12\x81\x01\n\x0c\x43reatePreset\x12\x37.ingot_auth.api.sessions.presets.v1.CreatePresetRequest\x1a\x38.ingot_auth.api.sessions.presets.v1.CreatePresetResponse\x12~\n\x0bListPresets\x12\x36.ingot_auth.api.sessions.presets.v1.ListPresetsRequest\x1a\x37.ingot_auth.api.sessions.presets.v1.ListPresetsResponse\x12\x81\x01\n\x0cRenamePreset\x12\x37.ingot_auth.api.sessions.presets.v1.RenamePresetRequest\x1a\x38.ingot_auth.api.sessions.presets.v1.RenamePresetResponse\x12\x81\x01\n\x0c\x44\x65letePreset\x12\x37.ingot_auth.api.sessions.presets.v1.DeletePresetRequest\x1a\x38.ingot_auth.api.sessions.presets.v1.DeletePresetResponse\x12u\n\x08\x42indAttr\x12\x33.ingot_auth.api.sessions.presets.v1.BindAttrRequest\x1a\x34.ingot_auth.api.sessions.presets.v1.BindAttrResponse\x12{\n\nUnbindAttr\x12\x35.ingot_auth.api.sessions.presets.v1.UnbindAttrRequest\x1a\x36.ingot_auth.api.sessions.presets.v1.UnbindAttrResponse\x12\x81\x01\n\x0cListBindings\x12\x37.ingot_auth.api.sessions.presets.v1.ListBindingsRequest\x1a\x38.ingot_auth.api.sessions.presets.v1.ListBindingsResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'ingot_auth.api.sessions.presets.v1.presets_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_PERMISSION']._serialized_start=1014
-  _globals['_PERMISSION']._serialized_end=1212
-  _globals['_PRESET']._serialized_start=88
-  _globals['_PRESET']._serialized_end=123
-  _globals['_BINDING']._serialized_start=125
-  _globals['_BINDING']._serialized_end=190
-  _globals['_CREATEPRESETREQUEST']._serialized_start=192
-  _globals['_CREATEPRESETREQUEST']._serialized_end=273
-  _globals['_CREATEPRESETRESPONSE']._serialized_start=275
-  _globals['_CREATEPRESETRESPONSE']._serialized_end=357
-  _globals['_LISTPRESETSREQUEST']._serialized_start=359
-  _globals['_LISTPRESETSREQUEST']._serialized_end=379
-  _globals['_LISTPRESETSRESPONSE']._serialized_start=381
-  _globals['_LISTPRESETSRESPONSE']._serialized_end=463
-  _globals['_RENAMEPRESETREQUEST']._serialized_start=465
-  _globals['_RENAMEPRESETREQUEST']._serialized_end=513
-  _globals['_RENAMEPRESETRESPONSE']._serialized_start=515
-  _globals['_RENAMEPRESETRESPONSE']._serialized_end=597
-  _globals['_DELETEPRESETREQUEST']._serialized_start=599
-  _globals['_DELETEPRESETREQUEST']._serialized_end=633
-  _globals['_DELETEPRESETRESPONSE']._serialized_start=635
-  _globals['_DELETEPRESETRESPONSE']._serialized_end=657
-  _globals['_BINDATTRREQUEST']._serialized_start=659
-  _globals['_BINDATTRREQUEST']._serialized_end=738
-  _globals['_BINDATTRRESPONSE']._serialized_start=740
-  _globals['_BINDATTRRESPONSE']._serialized_end=820
-  _globals['_UNBINDATTRREQUEST']._serialized_start=822
-  _globals['_UNBINDATTRREQUEST']._serialized_end=879
-  _globals['_UNBINDATTRRESPONSE']._serialized_start=881
-  _globals['_UNBINDATTRRESPONSE']._serialized_end=901
-  _globals['_LISTBINDINGSREQUEST']._serialized_start=903
-  _globals['_LISTBINDINGSREQUEST']._serialized_end=924
-  _globals['_LISTBINDINGSRESPONSE']._serialized_start=926
-  _globals['_LISTBINDINGSRESPONSE']._serialized_end=1011
-  _globals['_PRESETS']._serialized_start=1215
-  _globals['_PRESETS']._serialized_end=2124
+  _globals['_PERMISSION']._serialized_start=1104
+  _globals['_PERMISSION']._serialized_end=1302
+  _globals['_PRESET']._serialized_start=129
+  _globals['_PRESET']._serialized_end=164
+  _globals['_BINDING']._serialized_start=166
+  _globals['_BINDING']._serialized_end=231
+  _globals['_CREATEPRESETREQUEST']._serialized_start=233
+  _globals['_CREATEPRESETREQUEST']._serialized_end=314
+  _globals['_CREATEPRESETRESPONSE']._serialized_start=316
+  _globals['_CREATEPRESETRESPONSE']._serialized_end=398
+  _globals['_LISTPRESETSREQUEST']._serialized_start=400
+  _globals['_LISTPRESETSREQUEST']._serialized_end=420
+  _globals['_LISTPRESETSRESPONSE']._serialized_start=422
+  _globals['_LISTPRESETSRESPONSE']._serialized_end=504
+  _globals['_RENAMEPRESETREQUEST']._serialized_start=506
+  _globals['_RENAMEPRESETREQUEST']._serialized_end=554
+  _globals['_RENAMEPRESETRESPONSE']._serialized_start=556
+  _globals['_RENAMEPRESETRESPONSE']._serialized_end=638
+  _globals['_DELETEPRESETREQUEST']._serialized_start=640
+  _globals['_DELETEPRESETREQUEST']._serialized_end=723
+  _globals['_DELETEPRESETRESPONSE']._serialized_start=725
+  _globals['_DELETEPRESETRESPONSE']._serialized_end=747
+  _globals['_BINDATTRREQUEST']._serialized_start=749
+  _globals['_BINDATTRREQUEST']._serialized_end=828
+  _globals['_BINDATTRRESPONSE']._serialized_start=830
+  _globals['_BINDATTRRESPONSE']._serialized_end=910
+  _globals['_UNBINDATTRREQUEST']._serialized_start=912
+  _globals['_UNBINDATTRREQUEST']._serialized_end=969
+  _globals['_UNBINDATTRRESPONSE']._serialized_start=971
+  _globals['_UNBINDATTRRESPONSE']._serialized_end=991
+  _globals['_LISTBINDINGSREQUEST']._serialized_start=993
+  _globals['_LISTBINDINGSREQUEST']._serialized_end=1014
+  _globals['_LISTBINDINGSRESPONSE']._serialized_start=1016
+  _globals['_LISTBINDINGSRESPONSE']._serialized_end=1101
+  _globals['_PRESETS']._serialized_start=1305
+  _globals['_PRESETS']._serialized_end=2214
 # @@protoc_insertion_point(module_scope)

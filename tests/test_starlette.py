@@ -241,6 +241,8 @@ class StarletteTestCase(unittest.TestCase):
         profile = response.json()
         self.assertEqual(profile["hash"], response.headers[PROFILE_HASH_KEY])
         self.assertIn("auth.sessions", profile["permissions"])
+        # signed up by its password: the kind it has set up
+        self.assertEqual(profile["step_up"], {"kinds": [{"name": "password"}]})
         anonymous = self.client.get("/api/auth/v1/ownProfile")
         self.assertEqual(anonymous.status_code, 403)
 
@@ -252,6 +254,9 @@ class StarletteTestCase(unittest.TestCase):
                 methods = response.json()["methods"]
                 self.assertIn(
                     {"name": "nickname", "sign_up": True, "sign_in": True}, methods
+                )
+                self.assertEqual(
+                    response.json()["step_up"], {"kinds": [{"name": "password"}]}
                 )
                 self.assertNotIn(PROFILE_HASH_KEY, response.headers)
 

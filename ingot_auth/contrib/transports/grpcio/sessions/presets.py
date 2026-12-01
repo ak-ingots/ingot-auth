@@ -5,13 +5,14 @@ __all__ = ("AuthGrpcSessionPresetsServicer",)
 import typing as t
 
 from ingot_auth.registry.operations import (
-    AuthDeleteItemParameters,
+    AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
 )
 from ingot_auth.sessions.presets.operations import AuthUnbindSessionAttrParameters
 from ingot_auth.storages import AuthSessionPreset, AuthSessionPresetBinding
 
 from ..base import BaseAuthGrpcServicer, Context
+from ingot_auth.api.step_up import parse_proof
 from ingot_auth.api.sessions.presets.v1 import presets_pb2, presets_pb2_grpc
 
 
@@ -56,7 +57,9 @@ class AuthGrpcSessionPresetsServicer(
     async def DeletePreset(
         self, request: presets_pb2.DeletePresetRequest, context: Context
     ) -> presets_pb2.DeletePresetResponse:
-        parameters = AuthDeleteItemParameters(uid=request.uid)
+        parameters = AuthProvedDeleteItemParameters(
+            uid=request.uid, proof=parse_proof(request.proof)
+        )
         factory = self.project.auth.sessions.presets.op_delete
         await self.run_operation(factory, parameters, context)
         return presets_pb2.DeletePresetResponse()

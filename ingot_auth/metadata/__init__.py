@@ -10,6 +10,7 @@ __all__ = (
     "AuthMethodMetadata",
     "AuthProfileMetadata",
     "AuthSessionMetadata",
+    "AuthStepUpMetadata",
 )
 
 import typing as t
@@ -27,6 +28,7 @@ from .data import (
     AuthMethodMetadata,
     AuthProfileMetadata,
     AuthSessionMetadata,
+    AuthStepUpMetadata,
 )
 from .operations import AuthGetMetadataOperation
 

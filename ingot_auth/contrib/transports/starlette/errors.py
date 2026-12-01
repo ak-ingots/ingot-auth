@@ -4,6 +4,9 @@ contract, as problems of RFC 9457.
 """
 
 __all__ = (
+    "AuthStarletteProofNotConfiguredPolicy",
+    "AuthStarletteProofRefusedPolicy",
+    "AuthStarletteProofRequiredPolicy",
     "AuthStarletteErrorsUnit",
     "AuthStarletteAttemptNotFoundPolicy",
     "AuthStarletteGroupNotFoundPolicy",
@@ -49,6 +52,9 @@ from ingot_auth.api.errors import (
     AuthMethodUnsupportedErrorMixin,
     AuthOwnSessionNotFoundErrorMixin,
     AuthPasswordRefusedErrorMixin,
+    AuthProofNotConfiguredErrorMixin,
+    AuthProofRefusedErrorMixin,
+    AuthProofRequiredErrorMixin,
     AuthPermissionsErrorMixin,
     AuthProfileNotFoundErrorMixin,
     AuthSessionExpiredErrorMixin,
@@ -192,6 +198,24 @@ class AuthStarletteSessionsLimitPolicy(
     pass
 
 
+class AuthStarletteProofRequiredPolicy(
+    AuthProofRequiredErrorMixin, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
+class AuthStarletteProofNotConfiguredPolicy(
+    AuthProofNotConfiguredErrorMixin, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
+class AuthStarletteProofRefusedPolicy(
+    AuthProofRefusedErrorMixin, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
 class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     """
     The policies of the auth: the errors unit of Starlette takes it as a
@@ -216,3 +240,6 @@ class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     auth_own_session_not_found = Slot(AuthStarletteOwnSessionNotFoundPolicy)
     auth_password_refused = Slot(AuthStarlettePasswordRefusedPolicy)
     auth_sessions_limit = Slot(AuthStarletteSessionsLimitPolicy)
+    auth_proof_required = Slot(AuthStarletteProofRequiredPolicy)
+    auth_proof_not_configured = Slot(AuthStarletteProofNotConfiguredPolicy)
+    auth_proof_refused = Slot(AuthStarletteProofRefusedPolicy)

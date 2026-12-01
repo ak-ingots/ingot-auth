@@ -23,12 +23,12 @@ from ingot_auth.cli.registry import (
 )
 from ingot_auth.profiles.attrs.operations import (
     AuthCreateAttrOperation,
-    AuthDeleteAttrOperation,
+    AuthProvedDeleteAttrOperation,
     AuthListAttrsOperation,
     AuthRenameAttrOperation,
 )
 from ingot_auth.registry.operations import (
-    AuthDeleteItemParameters,
+    AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
 )
 from ingot_auth.storages import AuthAttr, AuthAttrType
@@ -108,12 +108,12 @@ class AuthRenameAttrCommand(
 
 class AuthDeleteAttrCommand(
     BaseAuthDeleteItemCommand[AuthAttr],
-    BaseAuthAttrsCommand[AuthDeleteItemParameters, None],
+    BaseAuthAttrsCommand[AuthProvedDeleteItemParameters, None],
 ):
     cli_description = "Deletes an attribute; its id is never given again."
 
     @t.override
-    def _get_operation(self) -> "BoundFactory[AuthDeleteAttrOperation]":
+    def _get_operation(self) -> "BoundFactory[AuthProvedDeleteAttrOperation]":
         return self.project.auth.profiles.attrs.op_delete
 
 

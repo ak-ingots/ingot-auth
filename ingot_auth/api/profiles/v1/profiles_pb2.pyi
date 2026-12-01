@@ -67,6 +67,52 @@ class ProfileValues(_message.Message):
 Global___ProfileValues: _TypeAlias = ProfileValues  # noqa: Y015
 
 @_typing.final
+class StepUp(_message.Message):
+    """The step-up of the profile: the kinds of a proof it has set up, of those of
+    the metadata, a client asking a proof of one of them.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    @_typing.final
+    class Kind(_message.Message):
+        """A kind: its name, the field of the oneof of
+        ingot_auth.api.step_up.v1.Proof; what it tells of the profile, a PIN
+        locked, beside it later.
+        """
+
+        DESCRIPTOR: _descriptor.Descriptor
+
+        NAME_FIELD_NUMBER: _builtins.int
+        name: _builtins.str
+        def __init__(
+            self,
+            *,
+            name: _builtins.str = ...,
+        ) -> None: ...
+        _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+        def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+        _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name"]  # noqa: Y015
+        def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+        def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+    KINDS_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def kinds(self) -> _containers.RepeatedCompositeFieldContainer[Global___StepUp.Kind]: ...
+    def __init__(
+        self,
+        *,
+        kinds: _abc.Iterable[Global___StepUp.Kind] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["kinds", b"kinds"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___StepUp: _TypeAlias = StepUp  # noqa: Y015
+
+@_typing.final
 class GetOwnProfileRequest(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -108,6 +154,7 @@ class GetOwnProfileResponse(_message.Message):
     VALUES_FIELD_NUMBER: _builtins.int
     PERMISSIONS_FIELD_NUMBER: _builtins.int
     HASH_FIELD_NUMBER: _builtins.int
+    STEP_UP_FIELD_NUMBER: _builtins.int
     hash: _builtins.str
     """that of the trailing metadata of the replies"""
     @_builtins.property
@@ -116,16 +163,19 @@ class GetOwnProfileResponse(_message.Message):
     def permissions(self) -> _containers.ScalarMap[_builtins.str, _builtins.int]:
         """a mask per domain"""
 
+    @_builtins.property
+    def step_up(self) -> Global___StepUp: ...
     def __init__(
         self,
         *,
         values: Global___ProfileValues | None = ...,
         permissions: _abc.Mapping[_builtins.str, _builtins.int] | None = ...,
         hash: _builtins.str = ...,
+        step_up: Global___StepUp | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["values", b"values"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["step_up", b"step_up", "values", b"values"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["hash", b"hash", "permissions", b"permissions", "values", b"values"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["hash", b"hash", "permissions", b"permissions", "step_up", b"step_up", "values", b"values"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 

@@ -280,9 +280,9 @@ class ProfileHashTestCase(unittest.TestCase):
         values = AuthProfileValues(
             tag_uids=frozenset({1, 2}), attr_values={1: NOW, 2: 7}
         )
-        known = build_profile_hash(values, {"shop": 1})
+        known = build_profile_hash(values, {"shop": 1}, ())
         same = AuthProfileValues(tag_uids=frozenset({2, 1}), attr_values={2: 7, 1: NOW})
-        self.assertEqual(build_profile_hash(same, {"shop": 1}), known)
+        self.assertEqual(build_profile_hash(same, {"shop": 1}, ()), known)
         for other, permissions in (
             (
                 AuthProfileValues(tag_uids=frozenset({1}), attr_values={1: NOW, 2: 7}),
@@ -297,4 +297,4 @@ class ProfileHashTestCase(unittest.TestCase):
             (values, {"shop": 3}),
         ):
             with self.subTest(other=other, permissions=permissions):
-                self.assertNotEqual(build_profile_hash(other, permissions), known)
+                self.assertNotEqual(build_profile_hash(other, permissions, ()), known)

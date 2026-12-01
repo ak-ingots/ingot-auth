@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from ingots.defaults.operations import BaseOperationCommand
 
 from ingot_auth.registry.operations import (
-    AuthDeleteItemParameters,
+    AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
 )
 from ingot_auth.storages import AuthItem
@@ -116,9 +116,12 @@ class BaseAuthRenameItemCommand[ItemType: AuthItem](
 
 
 class BaseAuthDeleteItemCommand[ItemType: AuthItem](
-    BaseAuthRegistryCommand[ItemType, AuthDeleteItemParameters, None]
+    BaseAuthRegistryCommand[ItemType, AuthProvedDeleteItemParameters, None]
 ):
-    """Deletes an item; its id is never given again."""
+    """
+    Deletes an item; its id is never given again. A protected operation, run
+    on the command line of the container as ``root``, who proves nothing.
+    """
 
     cli_description = "Deletes an item; its id is never given again."
     cli_args: AuthItemUidCliArgs
@@ -135,5 +138,5 @@ class BaseAuthDeleteItemCommand[ItemType: AuthItem](
 
     @t.override
     async def _run(self) -> None:
-        parameters = AuthDeleteItemParameters(uid=self.cli_args.uid)
+        parameters = AuthProvedDeleteItemParameters(uid=self.cli_args.uid)
         await self.run_operation(parameters)

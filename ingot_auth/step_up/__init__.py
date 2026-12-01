@@ -81,6 +81,20 @@ class AuthStepUpUnit(Unit):
         return self._verifiers
 
     @t.final
+    async def get_configured(self, profile_uid: str) -> tuple[type[AuthProof], ...]:
+        """
+        The kinds a profile has set up, in their order: what its client sees
+        of its profile, to ask a proof of one of them.
+        """
+        return tuple(
+            [
+                kind
+                for kind, verifier in self.get_verifiers().items()
+                if await verifier.is_configured(profile_uid)
+            ]
+        )
+
+    @t.final
     def get_verifier[ProofType: AuthProof](
         self, kind: type[ProofType]
     ) -> "BaseAuthProofVerifier[ProofType] | None":

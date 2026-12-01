@@ -6,12 +6,13 @@ import typing as t
 
 from ingot_auth.registry import AuthItemInvalidError
 from ingot_auth.registry.operations import (
-    AuthDeleteItemParameters,
+    AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
 )
 from ingot_auth.storages import AuthAttr, AuthAttrType
 
 from ..base import BaseAuthGrpcServicer, Context
+from ingot_auth.api.step_up import parse_proof
 from ingot_auth.api.profiles.attrs.v1 import attrs_pb2, attrs_pb2_grpc
 
 ATTR_TYPES: t.Final = {
@@ -64,7 +65,9 @@ class AuthGrpcAttrsServicer(BaseAuthGrpcServicer, attrs_pb2_grpc.AttrsServicer):
     async def DeleteAttr(
         self, request: attrs_pb2.DeleteAttrRequest, context: Context
     ) -> attrs_pb2.DeleteAttrResponse:
-        parameters = AuthDeleteItemParameters(uid=request.uid)
+        parameters = AuthProvedDeleteItemParameters(
+            uid=request.uid, proof=parse_proof(request.proof)
+        )
         factory = self.project.auth.profiles.attrs.op_delete
         await self.run_operation(factory, parameters, context)
         return attrs_pb2.DeleteAttrResponse()

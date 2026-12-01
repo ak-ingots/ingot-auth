@@ -81,10 +81,25 @@ message Method {
   bool sign_in = 3;
 }
 
+// The step-up: the kinds of a proof of the project, in the order of
+// preference, the first the default, whatever its guard; whether an operation
+// asks one its request tells, by its field `proof`.
+message StepUp {
+  // A kind: its name, the field of the oneof of
+  // ingot_auth.api.step_up.v1.Proof; what a client needs to know of it, the
+  // policy of a PIN, beside it later.
+  message Kind {
+    string name = 1;
+  }
+
+  repeated Kind kinds = 1;
+}
+
 message GetMetadataRequest {}
 
 message GetMetadataResponse {
   Profile profile = 1;
   Session session = 2;
   repeated Method methods = 3;
+  StepUp step_up = 4;
 }

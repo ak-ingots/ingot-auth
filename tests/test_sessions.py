@@ -102,7 +102,7 @@ class SessionsTestCase(unittest.IsolatedAsyncioTestCase):
                 session_uid=session.uid,
                 permissions=masks(ShopPermissions.CAN_BUY) | OWN,
                 profile_hash=build_profile_hash(
-                    AuthProfileValues(), masks(ShopPermissions.CAN_BUY) | OWN
+                    AuthProfileValues(), masks(ShopPermissions.CAN_BUY) | OWN, ()
                 ),
             ),
         )

@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package ingot_auth.api.step_up.v1;
+
+// The proof of a call of a protected operation, a field of its request: a
+// field of the oneof a kind, named as the metadata and the profile tell the
+// kinds, `password`. A call without a proof, or of a kind not accepted, is
+// refused by PERMISSION_DENIED, the reason PROOF_REQUIRED, its metadata
+// telling the kinds accepted; a kind the caller has not set up by
+// PROOF_NOT_CONFIGURED; a wrong proof by PROOF_REFUSED: none a session gone.
+message Proof {
+  oneof kind {
+    PasswordProof password = 1;
+  }
+}
+
+// The password of the caller.
+message PasswordProof {
+  string password = 1;
+}

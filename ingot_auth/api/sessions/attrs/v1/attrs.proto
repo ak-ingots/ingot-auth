@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package ingot_auth.api.sessions.attrs.v1;
 
+import "ingot_auth/api/step_up/v1/step_up.proto";
+
 // The attributes of the sessions, as their administrator manages them.
 service Attrs {
   // Requires PERMISSION_CAN_CREATE.
@@ -75,6 +77,8 @@ message RenameAttrResponse {
 
 message DeleteAttrRequest {
   uint32 uid = 1;
+  // a protected operation: its proof, if the guard of the project asks one
+  ingot_auth.api.step_up.v1.Proof proof = 2;
 }
 
 message DeleteAttrResponse {}

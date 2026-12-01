@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package ingot_auth.api.sessions.presets.v1;
 
+import "ingot_auth/api/step_up/v1/step_up.proto";
+
 // The presets of the sessions with their bindings, as their administrator
 // manages them.
 service Presets {
@@ -70,6 +72,8 @@ message RenamePresetResponse {
 
 message DeletePresetRequest {
   uint32 uid = 1;
+  // a protected operation: its proof, if the guard of the project asks one
+  ingot_auth.api.step_up.v1.Proof proof = 2;
 }
 
 message DeletePresetResponse {}

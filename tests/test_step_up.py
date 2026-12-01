@@ -49,8 +49,8 @@ class CodeVerifier(BaseAuthProofVerifier[CodeProof]):
         return CodeProof
 
     @t.override
-    async def is_configured(self, caller: Caller) -> bool:
-        return isinstance(caller, AuthCaller)
+    async def is_configured(self, profile_uid: str) -> bool:
+        return True
 
     @t.override
     async def verify(self, caller: Caller, proof: CodeProof) -> None:

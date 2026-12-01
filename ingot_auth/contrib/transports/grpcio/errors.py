@@ -1,6 +1,9 @@
 """The statuses of the exceptions of the auth, over gRPC: those of the contract."""
 
 __all__ = (
+    "AuthGrpcProofNotConfiguredPolicy",
+    "AuthGrpcProofRefusedPolicy",
+    "AuthGrpcProofRequiredPolicy",
     "AuthGrpcErrorsUnit",
     "AuthGrpcAttemptNotFoundPolicy",
     "AuthGrpcGroupNotFoundPolicy",
@@ -43,6 +46,9 @@ from ingot_auth.api.errors import (
     AuthMethodUnsupportedErrorMixin,
     AuthOwnSessionNotFoundErrorMixin,
     AuthPasswordRefusedErrorMixin,
+    AuthProofNotConfiguredErrorMixin,
+    AuthProofRefusedErrorMixin,
+    AuthProofRequiredErrorMixin,
     AuthPermissionsErrorMixin,
     AuthProfileNotFoundErrorMixin,
     AuthSessionExpiredErrorMixin,
@@ -164,6 +170,20 @@ class AuthGrpcSessionsLimitPolicy(AuthSessionsLimitErrorMixin, BaseAuthGrpcError
     pass
 
 
+class AuthGrpcProofRequiredPolicy(AuthProofRequiredErrorMixin, BaseAuthGrpcErrorPolicy):
+    pass
+
+
+class AuthGrpcProofNotConfiguredPolicy(
+    AuthProofNotConfiguredErrorMixin, BaseAuthGrpcErrorPolicy
+):
+    pass
+
+
+class AuthGrpcProofRefusedPolicy(AuthProofRefusedErrorMixin, BaseAuthGrpcErrorPolicy):
+    pass
+
+
 class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     """The policies of the auth: the errors unit of the gRPC takes it as a base."""
 
@@ -185,3 +205,6 @@ class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     auth_own_session_not_found = Slot(AuthGrpcOwnSessionNotFoundPolicy)
     auth_password_refused = Slot(AuthGrpcPasswordRefusedPolicy)
     auth_sessions_limit = Slot(AuthGrpcSessionsLimitPolicy)
+    auth_proof_required = Slot(AuthGrpcProofRequiredPolicy)
+    auth_proof_not_configured = Slot(AuthGrpcProofNotConfiguredPolicy)
+    auth_proof_refused = Slot(AuthGrpcProofRefusedPolicy)

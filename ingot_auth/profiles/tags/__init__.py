@@ -11,7 +11,7 @@ from ingots.puer import Factory, Unit
 
 from .operations import (
     AuthCreateTagOperation,
-    AuthDeleteTagOperation,
+    AuthProvedDeleteTagOperation,
     AuthListTagsOperation,
     AuthRenameTagOperation,
 )
@@ -37,4 +37,4 @@ class AuthTagsUnit(OperationsOwner, Unit):
     op_create = Factory(AuthCreateTagOperation)
     op_list = Factory(AuthListTagsOperation)
     op_rename = Factory(AuthRenameTagOperation)
-    op_delete = Factory(AuthDeleteTagOperation)
+    op_delete = Factory(AuthProvedDeleteTagOperation)

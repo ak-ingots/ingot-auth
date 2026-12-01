@@ -14,6 +14,8 @@ import typing as t
 
 from ingots.puer import Entity
 
+from ingot_auth.caches import AuthCaller
+
 from .data import AuthProof
 from .errors import AuthProofNotConfiguredError, AuthProofRequiredError
 
@@ -88,7 +90,10 @@ class AuthEveryCallGuard(BaseAuthProofGuard):
         verifier = self.project.auth.step_up.get_verifier(kind)
         if verifier is None:
             raise AuthProofRequiredError.for_kinds(kinds)
-        if not await verifier.is_configured(caller):
+        # a caller of no profile, anonymous, has none set up
+        if not isinstance(caller, AuthCaller) or not await verifier.is_configured(
+            caller.uid
+        ):
             raise AuthProofNotConfiguredError.for_kind(kind)
         await verifier.verify(caller, proof)
 

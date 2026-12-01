@@ -120,6 +120,15 @@ from ingot_auth.api.activities.v1 import activities_pb2
 from ingot_auth.contrib.transports.grpcio.activities import ACTIONS
 from ingot_auth.testing.contracts import create_record
 from ingot_auth.api.profiles.v1 import profiles_pb2
+from ingot_auth.api.step_up.v1 import step_up_pb2
+from ingot_auth.step_up import (
+    AuthEveryCallGuard,
+    AuthProofNotConfiguredError,
+    AuthProofRefusedError,
+    AuthProofRequiredError,
+    AuthPasswordProof,
+    AuthStepUpUnit,
+)
 from ingot_auth.profiles import (
     AuthProfilesUnit,
     AuthSetProfileTagsParameters,
@@ -444,6 +453,31 @@ class TstNicknameProject(TstProject):
     grpc = Slot(TstNicknameGrpcUnit)
 
 
+class TagAdminsGroup(AuthGroup):
+    @t.override
+    def _get_permissions(self) -> Permissions:
+        return super()._get_permissions() | masks(*AuthTagsUnit.Flags)
+
+
+class TstStepUpAppUnit(TstAppUnit):
+    grp_tag_admins = Slot(TagAdminsGroup)
+
+
+class EveryCallStepUpUnit(AuthStepUpUnit):
+    default = Slot(AuthEveryCallGuard)
+
+
+class TstStepUpAuthUnit(TstNicknameAuthUnit):
+    step_up = Slot(EveryCallStepUpUnit)
+
+
+class TstStepUpProject(TstNicknameProject):
+    """Its deletions proved by the password every call."""
+
+    auth = Slot(TstStepUpAuthUnit)
+    app = Slot(TstStepUpAppUnit)
+
+
 class TstEmailCodeMethodsUnit(AuthMethodsUnit):
     email_code = Slot(AuthEmailCodeMethod)
 
@@ -562,7 +596,11 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             reply,
             metadata_pb2.GetMetadataResponse(
-                profile=metadata_pb2.Profile(), session=metadata_pb2.Session()
+                profile=metadata_pb2.Profile(),
+                session=metadata_pb2.Session(),
+                step_up=metadata_pb2.StepUp(
+                    kinds=[metadata_pb2.StepUp.Kind(name="password")]
+                ),
             ),
         )
 
@@ -1455,6 +1493,73 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
             PROFILE_HASH_KEY, dict(await metadata_call.trailing_metadata())
         )
 
+    async def test_a_client_proves_a_deletion_by_a_kind_it_has(self) -> None:
+        client = await self.connect(TstStepUpProject)
+        password = "pass word pass word"
+        nickname = client.auth_methods_nickname
+        signed_up = (
+            await nickname.SignUp(
+                nickname_pb2.SignUpRequest(nickname="Alice", password=password)
+            )
+        ).result.signed_up
+        token = (
+            await nickname.SignIn(
+                nickname_pb2.SignInRequest(nickname="alice", password=password)
+            )
+        ).result.signed_in.token
+        await self.project.auth.storage.access.members.add(
+            AuthMembership(group="app.grp_tag_admins", profile_uid=signed_up.uid)
+        )
+        bearer = [("authorization", f"Bearer {token}")]
+        # the kinds of the project, then those the user has set up
+        metadata = await client.auth_metadata.GetMetadata(
+            metadata_pb2.GetMetadataRequest()
+        )
+        profile = await client.auth_profiles.GetOwnProfile(
+            profiles_pb2.GetOwnProfileRequest(), metadata=bearer
+        )
+        set_up = {kind.name for kind in profile.step_up.kinds}
+        kinds = [kind.name for kind in metadata.step_up.kinds if kind.name in set_up]
+        self.assertEqual(kinds, ["password"])
+        tags = client.auth_profiles_tags
+        await tags.CreateTag(
+            profile_tags_pb2.CreateTagRequest(
+                tag=profile_tags_pb2.Tag(uid=1, name="beta")
+            ),
+            metadata=bearer,
+        )
+        # a client that did not know: told what to give, none counted
+        with self.assertRaises(GrpcError) as error:
+            await tags.DeleteTag(
+                profile_tags_pb2.DeleteTagRequest(uid=1), metadata=bearer
+            )
+        self.assertEqual(
+            (error.exception.code, error.exception.reason, error.exception.metadata),
+            (
+                grpc.StatusCode.PERMISSION_DENIED,
+                "PROOF_REQUIRED",
+                {"accepted": "password"},
+            ),
+        )
+        wrong = step_up_pb2.Proof(password=step_up_pb2.PasswordProof(password="x"))
+        with self.assertRaises(GrpcError) as error:
+            await tags.DeleteTag(
+                profile_tags_pb2.DeleteTagRequest(uid=1, proof=wrong), metadata=bearer
+            )
+        self.assertEqual(
+            (error.exception.code, error.exception.reason),
+            (grpc.StatusCode.PERMISSION_DENIED, "PROOF_REFUSED"),
+        )
+        # the same call, proved by the kind the user picked
+        proof = step_up_pb2.Proof(password=step_up_pb2.PasswordProof(password=password))
+        await tags.DeleteTag(
+            profile_tags_pb2.DeleteTagRequest(uid=1, proof=proof), metadata=bearer
+        )
+        listed = await tags.ListTags(
+            profile_tags_pb2.ListTagsRequest(), metadata=bearer
+        )
+        self.assertEqual(list(listed.tags), [])
+
     async def run_as_root(self, factory: t.Any, parameters: t.Any) -> t.Any:
         operations = self.project.operations
         metadata = operations.create_metadata(ROOT)
@@ -1974,6 +2079,27 @@ class ErrorPoliciesTestCase(unittest.TestCase):
                 grpc.StatusCode.RESOURCE_EXHAUSTED,
                 "SESSIONS_LIMIT",
                 {"count": "3"},
+            ),
+            (
+                errors.auth_proof_required,
+                AuthProofRequiredError.for_kinds((AuthPasswordProof,)),
+                grpc.StatusCode.PERMISSION_DENIED,
+                "PROOF_REQUIRED",
+                {"accepted": "password"},
+            ),
+            (
+                errors.auth_proof_not_configured,
+                AuthProofNotConfiguredError.for_kind(AuthPasswordProof),
+                grpc.StatusCode.PERMISSION_DENIED,
+                "PROOF_NOT_CONFIGURED",
+                {"kind": "password"},
+            ),
+            (
+                errors.auth_proof_refused,
+                AuthProofRefusedError.for_kind(AuthPasswordProof),
+                grpc.StatusCode.PERMISSION_DENIED,
+                "PROOF_REFUSED",
+                {},
             ),
         ):
             with self.subTest(reason=reason):

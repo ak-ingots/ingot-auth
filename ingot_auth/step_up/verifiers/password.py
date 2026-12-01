@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 
 from ingots.defaults.operations import Caller
 
-from ingot_auth.caches import AuthCaller
 from ingot_auth.storages import AuthSecretNotFoundError
 
 from ..data import AuthProof
@@ -33,11 +32,9 @@ class AuthPasswordVerifier(BaseAuthProofVerifier[AuthPasswordProof]):
         return AuthPasswordProof
 
     @t.override
-    async def is_configured(self, caller: Caller) -> bool:
-        if not isinstance(caller, AuthCaller):
-            return False
+    async def is_configured(self, profile_uid: str) -> bool:
         try:
-            await self.project.auth.storage.profiles.secrets.get(caller.uid)
+            await self.project.auth.storage.profiles.secrets.get(profile_uid)
         except AuthSecretNotFoundError:
             return False
         return True
