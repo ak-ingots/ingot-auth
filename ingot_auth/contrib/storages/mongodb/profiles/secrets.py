@@ -15,8 +15,10 @@ from ..collection import AuthMongoDbCollectionMixin
 
 class AuthMongoDbSecretsStorage(AuthMongoDbCollectionMixin, BaseAuthSecretsStorage):
     """
-    The secrets in MongoDB: a document a secret, the uid of its profile the
-    ``_id``, which a new one replaces.
+    The secrets in MongoDB: a document the secrets of a profile, its uid the
+    ``_id``, apart from the profile, so that what reads a profile never
+    reads them: the hash of its password in ``password``, and its PIN beside
+    it, by :class:`AuthMongoDbPinsStorage`, each written alone.
     """
 
     MONGODB_COLLECTION: t.ClassVar[str] = "auth_profiles_secrets"
@@ -24,9 +26,9 @@ class AuthMongoDbSecretsStorage(AuthMongoDbCollectionMixin, BaseAuthSecretsStora
     @t.override
     async def _put(self, uid: str, secret: str) -> None:
         collection = await self._mongodb_get_collection()
-        await collection.replace_one(
+        await collection.update_one(
             {"_id": uid},
-            {"_id": uid, "secret": secret},
+            {"$set": {"password": secret}},
             upsert=True,
             session=self._mongodb_get_session(),
         )
@@ -35,8 +37,8 @@ class AuthMongoDbSecretsStorage(AuthMongoDbCollectionMixin, BaseAuthSecretsStora
     async def _replace(self, uid: str, old: str, new: str) -> None:
         collection = await self._mongodb_get_collection()
         result = await collection.update_one(
-            {"_id": uid, "secret": old},
-            {"$set": {"secret": new}},
+            {"_id": uid, "password": old},
+            {"$set": {"password": new}},
             session=self._mongodb_get_session(),
         )
         if result.matched_count == 0:
@@ -46,8 +48,9 @@ class AuthMongoDbSecretsStorage(AuthMongoDbCollectionMixin, BaseAuthSecretsStora
     async def _get(self, uid: str) -> str:
         collection = await self._mongodb_get_collection()
         document = await collection.find_one(
-            {"_id": uid}, session=self._mongodb_get_session()
+            {"_id": uid, "password": {"$exists": True}},
+            session=self._mongodb_get_session(),
         )
         if document is None:
             raise AuthSecretNotFoundError.for_uid(uid)
-        return t.cast(str, document["secret"])
+        return t.cast(str, document["password"])

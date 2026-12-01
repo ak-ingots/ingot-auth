@@ -62,6 +62,7 @@ from ingots.puer import Factory, Slot, Unit
 from ingot_auth.access.groups import AuthGroupsOwner
 from ingot_auth.caches import AuthCaller
 from ingot_auth.profiles.hashes import build_profile_hash
+from ingot_auth.step_up import AuthProofState
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthSessionCloseReason,
@@ -255,9 +256,9 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             values = await self.project.auth.storage.profiles.values.get(
                 session.profile_uid
             )
-            step_up = self.project.auth.step_up
-            proofs = await step_up.get_configured(session.profile_uid)
-            locked = await step_up.get_locked(session.profile_uid)
+            states = await self.project.auth.step_up.get_states(session.profile_uid)
+            proofs = tuple(states)
+            locked = tuple(k for k, s in states.items() if s is AuthProofState.LOCKED)
             caller = AuthCaller(
                 uid=session.profile_uid,
                 session_uid=session.uid,

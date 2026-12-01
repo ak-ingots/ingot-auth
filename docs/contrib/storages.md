@@ -67,7 +67,11 @@ class AppProject(AuthProject, MongoDbProject):
 
 The storage takes the client `default` of ingot-pymongo, configured by
 `MONGODB_DEFAULT_*`, the database `ingot_auth`, a collection a storage,
-created with its indexes on its first use. A subclass changes what it
+created with its indexes on its first use; but those of a profile share
+two: its values in the document of the profile, `auth_profiles`, so that
+one read gives both, and its password and its PIN in one document of its
+secrets, `auth_profiles_secrets`, apart, so that what reads a profile never
+reads them. A subclass changes what it
 chooses, not a config: the client by the hook `_get_client()` of the
 storage and `_mongodb_get_client()` of each collection, the names by
 `MONGODB_DATABASE` and `MONGODB_COLLECTION`.

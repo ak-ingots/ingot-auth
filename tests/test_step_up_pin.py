@@ -126,7 +126,7 @@ class PinTestCase(StepUpFixture):
 
     async def test_a_pin_is_set_by_a_fresh_sign_in_and_proves(self) -> None:
         await self.set_pin(self.bob)
-        kinds = await self.project.auth.step_up.get_configured("b1")
+        kinds = await self.project.auth.step_up.get_states("b1")
         self.assertIn(AuthPinProof, kinds)
         self.assertEqual(await self.pay(self.bob, AuthPinProof(pin=PIN)), "paid o1")
         with self.assertRaises(AuthProofRefusedError):

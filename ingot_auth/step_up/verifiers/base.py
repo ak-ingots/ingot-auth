@@ -12,7 +12,7 @@ import typing as t
 from ingots.defaults.operations import Permissions
 from ingots.puer import Entity
 
-from ..data import AuthProof
+from ..data import AuthProof, AuthProofState
 
 if t.TYPE_CHECKING:
     from ingots.defaults.operations import Caller
@@ -50,13 +50,14 @@ class BaseAuthProofVerifier[ProofType: AuthProof](Entity):
         """
         raise NotImplementedError
 
-    async def is_locked(self, profile_uid: str) -> bool:
+    async def get_state(self, profile_uid: str) -> AuthProofState | None:
         """
-        Whether the kind of a profile is locked after its failures: what its
-        client sees of it, so that a lock forgets the callers of the profile;
-        never here, a kind of no lock.
+        The state of the kind of a profile, what its client sees of it, so
+        that a change of it forgets the callers of the profile; ``None`` not
+        set up. Here set up or not, a kind of no lock: a kind of a lock gives
+        both by one read of its storage.
         """
-        return False
+        return AuthProofState.SET if await self.is_configured(profile_uid) else None
 
     @abc.abstractmethod
     async def verify(self, caller: "Caller", proof: ProofType) -> None:

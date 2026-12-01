@@ -57,6 +57,7 @@ from ..errors import (
     AuthProofNotConfiguredError,
     AuthProofRefusedError,
 )
+from ..data import AuthProofState
 from ..verifiers import BaseAuthProofVerifier
 from .data import AuthPinProof
 from .errors import AuthPinInvalidError
@@ -136,14 +137,14 @@ class AuthPinUnit(BaseAuthProofVerifier[AuthPinProof], OperationsOwner, Unit):
 
     @t.final
     @t.override
-    async def is_locked(self, profile_uid: str) -> bool:
+    async def get_state(self, profile_uid: str) -> AuthProofState | None:
         try:
             kept = await self.project.auth.storage.profiles.pins.get(profile_uid)
         except AuthPinNotFoundError:
-            return False
-        return (
-            kept.failures >= self.project.settings.configs.AUTH_STEP_UP_PIN_MAX_FAILURES
-        )
+            return None
+        if kept.failures >= self.project.settings.configs.AUTH_STEP_UP_PIN_MAX_FAILURES:
+            return AuthProofState.LOCKED
+        return AuthProofState.SET
 
     @t.final
     def get_lengths(self) -> AuthLengthConfig | None:

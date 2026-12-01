@@ -19,11 +19,12 @@ class AuthMongoDbProfileValuesStorage(
     AuthMongoDbCollectionMixin, BaseAuthProfileValuesStorage
 ):
     """
-    The values of the profiles in MongoDB: a document a profile, its uid the
-    ``_id``, the ids of its tags and the values of its attributes.
+    The values of the profiles in MongoDB: in the document of the profile,
+    that of :class:`AuthMongoDbProfilesStorage`, its fields ``tag_uids`` and
+    ``attr_values``, each set apart.
     """
 
-    MONGODB_COLLECTION: t.ClassVar[str] = "auth_profiles_values"
+    MONGODB_COLLECTION: t.ClassVar[str] = "auth_profiles"
 
     @t.override
     async def _get(self, uid: str) -> AuthProfileValues:
