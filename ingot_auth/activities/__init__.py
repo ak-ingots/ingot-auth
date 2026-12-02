@@ -17,7 +17,6 @@ __all__ = (
     "AuthActivitiesAuditorsGroup",
     "AuthActivitiesUnit",
     "AuthActivityContext",
-    "AuthListActivitiesCommand",
     "AuthListActivitiesOperation",
     "AuthListActivitiesParameters",
     "AuthStrictActivityFailure",

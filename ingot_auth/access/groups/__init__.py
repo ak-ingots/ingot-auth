@@ -32,7 +32,6 @@ __all__ = (
     "AuthGroupsOwner",
     "AuthGroupsUnit",
     "AuthListGroupsOperation",
-    "AuthListGroupsCommand",
     "AuthSignedInGroup",
     "AuthSystemGroup",
 )
