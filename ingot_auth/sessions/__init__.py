@@ -49,7 +49,6 @@ import datetime
 import hashlib
 import logging
 import os
-import secrets
 import typing as t
 
 from ingots.defaults.operations import (
@@ -63,6 +62,7 @@ from ingot_auth.access.groups import AuthGroupsOwner
 from ingot_auth.caches import AuthCaller
 from ingot_auth.profiles.hashes import build_profile_hash
 from ingot_auth.step_up import AuthProofState
+from ingot_auth.tokens import build_token
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthSessionCloseReason,
@@ -210,10 +210,11 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         """
         Opens a session of a profile signed in by a method, with the values of
         the attributes of the session, checked by the caller, and gives its
-        token, 256 random bits, given once, kept by none but the client, with
-        the uid of the session.
+        token, 256 random bits after the region of the process
+        (:mod:`ingot_auth.tokens`), given once, kept by none but the client,
+        with the uid of the session.
         """
-        token = secrets.token_urlsafe(32)
+        token = build_token(self.project.settings.configs.AUTH_REGION)
         now = self._get_now()
         session = AuthSessionRecord(
             uid=self._create_uid(),

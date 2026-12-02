@@ -1,0 +1,1 @@
+A token of a session and a uid of an attempt of a flow are `<version>.<region>.<secret>`, `1.0.` and 256 random bits by default, the region of the process the config `AUTH_REGION`, read back by `ingot_auth.tokens.get_token_region()` for a gateway (ADR 0021 of the ecosystem); a token given before signs in no more.

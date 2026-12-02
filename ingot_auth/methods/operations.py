@@ -5,7 +5,6 @@ __all__ = ("BaseAuthFlowOperation",)
 import abc
 import dataclasses
 import datetime
-import secrets
 import typing as t
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
@@ -13,6 +12,7 @@ from ingots.defaults.operations import BaseOperation, OperationMetadata, Permiss
 from ingot_auth.caches import AuthAttempt, AuthAttemptNotFoundError
 from ingot_auth.sessions.attrs import build_attr_values, check_client_attr_values
 from ingot_auth.storages import AuthSessionAttrSource
+from ingot_auth.tokens import build_token
 
 from .base import BaseAuthMethod
 from .errors import AuthMethodRefusedError
@@ -150,7 +150,7 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
         """Goes on after a step of the method: to its challenge, or to the end."""
         if isinstance(step, AuthChallenge):
             attempt = AuthAttempt(
-                uid=secrets.token_urlsafe(32),
+                uid=build_token(self.project.settings.configs.AUTH_REGION),
                 flow=self.FLOW,
                 method=method.get_name(),
                 state=step.state,
