@@ -34,7 +34,7 @@ from ingot_auth.storages import (
     AuthSessionNotFoundError,
 )
 
-from tests import DOMAINS, OWN, ROOT, masks
+from tests import DOMAINS, OWN, OperationsMixin, masks
 
 DAY: t.Final = datetime.timedelta(days=1)
 MINUTE: t.Final = datetime.timedelta(minutes=1)
@@ -66,7 +66,7 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-class SessionsTestCase(unittest.IsolatedAsyncioTestCase):
+class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
@@ -75,12 +75,6 @@ class SessionsTestCase(unittest.IsolatedAsyncioTestCase):
         await self.project.auth.storage.access.members.add(
             AuthMembership(group="shop.grp_buyers", profile_uid="a1")
         )
-
-    async def run_operation(self, factory: t.Any, parameters: t.Any) -> t.Any:
-        """Runs an operation as the root."""
-        operations = self.project.operations
-        metadata = operations.create_metadata(ROOT)
-        return await operations.runner.run(factory, parameters, metadata)
 
     def travel(self, delta: datetime.timedelta) -> None:
         """Makes the sessions and their caches see a time that far ahead."""

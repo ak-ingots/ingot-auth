@@ -1,13 +1,10 @@
-import contextlib
 import datetime
-import io
 import os
 import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults.operations import Caller, OperationPermissionsError
-from ingots.defaults.cli import CommandRunner
+from ingots.defaults.operations import OperationPermissionsError
 
 from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.activities import AuthActivitiesUnit, AuthListActivitiesParameters
@@ -18,13 +15,13 @@ from ingot_auth.storages import (
     AuthMembership,
     AuthSessionNotFoundError,
 )
-from tests import QUIET, find_activities
-from tests.test_sessions_record import SeededProject
+from tests import CommandsMixin, OperationsMixin, find_activities
+from tests.sessions.test_record import SeededProject
 
 LATER = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=31)
 
 
-class SweepTestCase(unittest.IsolatedAsyncioTestCase):
+class SweepTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
@@ -35,13 +32,6 @@ class SweepTestCase(unittest.IsolatedAsyncioTestCase):
             AuthMembership(group="auth.sessions.grp_admins", profile_uid="op")
         )
         self.operator = await self.caller_of("op")
-
-    async def run_operation(
-        self, factory: t.Any, parameters: t.Any, caller: Caller
-    ) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller)
-        return await operations.runner.run(factory, parameters, metadata)
 
     async def caller_of(self, uid: str) -> AuthCaller:
         opened = await self.sessions.open(uid, "nickname", {})
@@ -104,16 +94,12 @@ class SweepTestCase(unittest.IsolatedAsyncioTestCase):
             )
 
 
-class CommandsTestCase(unittest.TestCase):
+class CommandsTestCase(CommandsMixin, unittest.TestCase):
+    PROJECT = SeededProject
+
     @t.override
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(os.environ, clear=True))
-
-    def run_project(self, *argv: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            code = CommandRunner(SeededProject, [*QUIET, *argv]).run()
-        return code, out.getvalue()
 
     def test_a_job_sweeps_as_the_auth_system(self) -> None:
         with (

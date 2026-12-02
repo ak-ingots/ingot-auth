@@ -1,12 +1,9 @@
-import contextlib
-import io
 import os
 import typing as t
 import unittest
 from unittest import mock
 
 from ingots.defaults.operations import Caller, OperationPermissionsError
-from ingots.defaults.cli import CommandRunner
 
 from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.activities import AuthListActivitiesParameters
@@ -20,11 +17,11 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
-from tests import QUIET, find_activities
-from tests.test_sessions_record import SeededProject
+from tests import CommandsMixin, OperationsMixin, find_activities
+from tests.sessions.test_record import SeededProject
 
 
-class RevokeAllTestCase(unittest.IsolatedAsyncioTestCase):
+class RevokeAllTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
@@ -35,13 +32,6 @@ class RevokeAllTestCase(unittest.IsolatedAsyncioTestCase):
             AuthMembership(group="auth.sessions.grp_admins", profile_uid="op")
         )
         self.operator = await self.caller_of("op")
-
-    async def run_operation(
-        self, factory: t.Any, parameters: t.Any, caller: Caller
-    ) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller)
-        return await operations.runner.run(factory, parameters, metadata)
 
     async def caller_of(self, uid: str) -> Caller:
         opened = await self.sessions.open(uid, "nickname", {})
@@ -113,16 +103,12 @@ class RevokeAllTestCase(unittest.IsolatedAsyncioTestCase):
             )
 
 
-class CommandsTestCase(unittest.TestCase):
+class CommandsTestCase(CommandsMixin, unittest.TestCase):
+    PROJECT = SeededProject
+
     @t.override
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(os.environ, clear=True))
-
-    def run_project(self, *argv: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            code = CommandRunner(SeededProject, [*QUIET, *argv]).run()
-        return code, out.getvalue()
 
     def test_the_count_revoked_is_printed(self) -> None:
         self.assertEqual(

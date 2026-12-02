@@ -27,7 +27,7 @@ from ingot_auth.step_up import (
     BaseAuthProvedOperation,
 )
 from tests import ANONYMOUS, ROOT
-from tests.test_password import TstAuthUnit, TstProject
+from tests.methods.test_password import TstAuthUnit, TstProject
 
 PASSWORD: t.Final = "correct horse battery staple"
 RIGHT: t.Final = AuthPasswordProof(password=PASSWORD)

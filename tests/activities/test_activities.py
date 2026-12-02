@@ -1,7 +1,5 @@
-import contextlib
 import datetime
 import dataclasses
-import io
 import os
 import typing as t
 import unittest
@@ -9,7 +7,6 @@ from unittest import mock
 
 from ingots.defaults.operations import Caller, OperationPermissionsError
 from ingots.puer import Slot
-from ingots.defaults.cli import CommandRunner
 
 from ingot_auth.__main__ import (
     AuthMonthlyMemoryStorage,
@@ -51,7 +48,7 @@ from ingot_auth.storages import (
     AuthTag,
 )
 from ingot_auth.testing.contracts import create_record
-from tests import QUIET, ROOT, find_activities, masks
+from tests import CommandsMixin, OperationsMixin, ROOT, find_activities, masks
 
 
 class SwallowActivitiesUnit(AuthActivitiesUnit):
@@ -78,19 +75,14 @@ class ManyKindsSet(AuthActivityContext):
     values: dict[str, list[int]]
 
 
-class ActivitiesTestCase(unittest.IsolatedAsyncioTestCase):
+class ActivitiesTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
+    RUN_UID = "r1"
+
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project: AuthProject = AuthMemoryProject()
-
-    async def run_operation(
-        self, factory: t.Any, parameters: t.Any, caller: Caller = ROOT
-    ) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller, run_uid="r1")
-        return await operations.runner.run(factory, parameters, metadata)
 
     async def find(self, **filters: t.Any) -> t.Any:
         query = AuthListActivitiesParameters(**filters)
@@ -243,7 +235,9 @@ class ActivitiesTestCase(unittest.IsolatedAsyncioTestCase):
             )
 
 
-class DeleteSliceTestCase(unittest.IsolatedAsyncioTestCase):
+class DeleteSliceTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
+    RUN_UID = "r1"
+
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
@@ -252,13 +246,6 @@ class DeleteSliceTestCase(unittest.IsolatedAsyncioTestCase):
         archive = self.project.auth.storage.activities
         for when in (_at(2026, 10, 5), _at(2026, 11, 5)):
             await archive.append(when, create_record(when=when))
-
-    async def run_operation(
-        self, factory: t.Any, parameters: t.Any, caller: Caller = ROOT
-    ) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller, run_uid="r1")
-        return await operations.runner.run(factory, parameters, metadata)
 
     async def test_root_deletes_the_oldest_slice_recorded(self) -> None:
         slices = self.project.auth.activities.slices
@@ -322,19 +309,12 @@ def _at(year: int, month: int, day: int, hour: int = 0) -> datetime.datetime:
     return datetime.datetime(year, month, day, hour, tzinfo=datetime.UTC)
 
 
-class CommandsTestCase(unittest.TestCase):
+class CommandsTestCase(CommandsMixin, unittest.TestCase):
+    PROJECT = AuthMemoryProject
+
     @t.override
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(os.environ, clear=True))
-
-    def run_project(self, *argv: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-            try:
-                code = CommandRunner(AuthMemoryProject, [*QUIET, *argv]).run()
-            except SystemExit as error:  # argparse refuses what it cannot read
-                code = int(error.code or 0)
-        return code, out.getvalue()
 
     def test_the_activities_are_printed(self) -> None:
         kept = AuthSlice(

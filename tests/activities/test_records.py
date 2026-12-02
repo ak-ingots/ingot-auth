@@ -3,7 +3,6 @@ import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults.operations import Caller
 from ingots.puer import Slot
 
 from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
@@ -29,7 +28,7 @@ from ingot_auth.storages import (
 )
 from ingot_auth.sessions.presets.operations import AuthUnbindSessionAttrParameters
 from ingot_auth.testing.methods import AuthTestingMethod, AuthTestingStart
-from tests import ROOT, find_activities
+from tests import OperationsMixin, find_activities
 
 
 class TstMethodsUnit(AuthMethodsUnit):
@@ -44,8 +43,10 @@ class TstProject(AuthMemoryProject):
     auth = Slot(TstAuthUnit)
 
 
-class ActivityRecordsTestCase(unittest.IsolatedAsyncioTestCase):
+class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     """Each change of state of the core recorded, by its action and context."""
+
+    RUN_UID = "r1"
 
     @t.override
     async def asyncSetUp(self) -> None:
@@ -53,13 +54,6 @@ class ActivityRecordsTestCase(unittest.IsolatedAsyncioTestCase):
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project = TstProject()
         self.auth = self.project.auth
-
-    async def run_operation(
-        self, factory: t.Any, parameters: t.Any, caller: Caller = ROOT
-    ) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller, run_uid="r1")
-        return await operations.runner.run(factory, parameters, metadata)
 
     async def last(self, count: int = 1) -> t.Any:
         query = AuthListActivitiesParameters(limit=count)

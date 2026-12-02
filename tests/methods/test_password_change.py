@@ -33,7 +33,12 @@ from ingot_auth.storages import (
     AuthSessionNotFoundError,
 )
 from tests import ANONYMOUS, ROOT, find_activities, get_session
-from tests.test_password import TstAuthUnit, TstMethodsUnit, TstPassword, TstProject
+from tests.methods.test_password import (
+    TstAuthUnit,
+    TstMethodsUnit,
+    TstPassword,
+    TstProject,
+)
 
 OLD: t.Final = "correct horse battery staple"
 NEW: t.Final = "another horse battery staple"

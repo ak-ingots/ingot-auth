@@ -1,15 +1,12 @@
-import contextlib
 import datetime
 import decimal
-import io
 import os
 import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults.operations import Caller, OperationPermissionsError
+from ingots.defaults.operations import OperationPermissionsError
 from ingots.puer import Slot
-from ingots.defaults.cli import CommandRunner
 
 from ingot_auth.__main__ import (
     AuthMemoryProject,
@@ -38,7 +35,7 @@ from ingot_auth.storages import (
     AuthProfileValues,
     AuthTag,
 )
-from tests import ANONYMOUS, QUIET, ROOT
+from tests import ANONYMOUS, CommandsMixin, OperationsMixin, ROOT
 
 NOW = datetime.datetime(2026, 11, 15, 12, tzinfo=datetime.UTC)
 
@@ -54,7 +51,7 @@ async def seed(project: AuthMemoryProject) -> None:
         )
 
 
-class ProfileValuesTestCase(unittest.IsolatedAsyncioTestCase):
+class ProfileValuesTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
@@ -62,13 +59,6 @@ class ProfileValuesTestCase(unittest.IsolatedAsyncioTestCase):
         self.project = AuthMemoryProject()
         self.profiles = self.project.auth.profiles
         await seed(self.project)
-
-    async def run_operation(
-        self, factory: t.Any, parameters: t.Any, caller: Caller = ROOT
-    ) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller)
-        return await operations.runner.run(factory, parameters, metadata)
 
     async def test_an_operator_sets_the_tags_of_a_profile(self) -> None:
         parameters = AuthSetProfileTagsParameters(uid="a1", tag_uids=frozenset({2, 1}))
@@ -214,19 +204,12 @@ class SeededProject(AuthMemoryProject):
     auth = Slot(SeededAuthUnit)
 
 
-class CommandsTestCase(unittest.TestCase):
+class CommandsTestCase(CommandsMixin, unittest.TestCase):
+    PROJECT = SeededProject
+
     @t.override
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(os.environ, clear=True))
-
-    def run_project(self, *argv: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-            try:
-                code = CommandRunner(SeededProject, [*QUIET, *argv]).run()
-            except SystemExit as error:  # argparse refuses what it cannot read
-                code = int(error.code or 0)
-        return code, out.getvalue()
 
     def test_the_tags_of_a_profile_are_set(self) -> None:
         self.assertEqual(

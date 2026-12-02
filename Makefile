@@ -79,7 +79,7 @@ coverage:  ## unittest on the working tree under coverage, with MongoDB and Redi
 .PHONY: integration
 integration:  ## The storage in MongoDB and the cache in Redis against docker-compose.yml
 	@$(WITH_SERVERS) \
-	uv run python -m unittest -v tests.test_mongodb_storage tests.test_redis_cache
+	uv run python -m unittest -v tests.storages.test_mongodb tests.caches.test_redis
 
 .PHONY: wheel-test
 wheel-test: all  ## unittest on the built wheel, once per interpreter in PYTHONS
