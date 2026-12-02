@@ -195,7 +195,9 @@ Over gRPC, `ListSessions` and `ListClosedSessions` of the service
 `ingot_auth.api.sessions.slices.v1`, which `AuthGrpcAdminBinding` serves
 too. `auth.sessions.grp_admins` grants the flags, `CAN_LIST` of
 `auth.sessions` and of `auth.sessions.slices`; a user reads its own open
-sessions alone.
+sessions alone. The oldest slice, ended, an operator deletes as the oldest
+of the log, by `CAN_DELETE` of `auth.sessions.slices`, which no group of the
+core grants, `auth sessions slices delete <uid>` ({doc}`activities`).
 
 ## Revoking every session of a profile
 

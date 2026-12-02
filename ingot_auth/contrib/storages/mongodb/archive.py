@@ -80,6 +80,14 @@ class AuthMongoDbArchiveMixin(AuthMongoDbCollectionMixin):
         except DuplicateKeyError:
             pass  # cut by another process meanwhile
 
+    async def _delete(self, kept: AuthSlice) -> None:
+        registry = await self._mongodb_get_collection()
+        await registry.delete_one({"_id": f"{self.MONGODB_ARCHIVE}:{kept.uid}"})
+        await self._get_slices(fresh=True)  # the process forgets it
+        collection = await self._mongodb_get_slice(kept)
+        await collection.drop()
+        del self._mongodb_slice_collections[kept.uid]
+
     @t.final
     async def _mongodb_get_slice(self, kept: AuthSlice) -> "AsyncCollection[Document]":
         """The collection of a slice, which its cut created, kept by the process."""

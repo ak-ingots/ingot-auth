@@ -30,6 +30,7 @@ __all__ = (
     "AuthProofRequiredStatus",
     "AuthSessionExpiredStatus",
     "AuthSessionNotFoundStatus",
+    "AuthSliceNotDeletableStatus",
     "AuthSliceNotFoundStatus",
     "AuthSessionsLimitStatus",
     "AuthSignInRequiredStatus",
@@ -73,6 +74,7 @@ from ingot_auth.storages import (
     AuthProfileNotFoundError,
     AuthRegistryError,
     AuthSessionNotFoundError,
+    AuthSliceNotDeletableError,
     AuthSliceNotFoundError,
 )
 
@@ -397,3 +399,15 @@ class AuthSliceNotFoundStatus(BaseAuthStatus):
     @t.override
     def _get_error_metadata(self, error: Exception) -> dict[str, str]:
         return {"uid": t.cast(AuthSliceNotFoundError, error).uid}
+
+
+class AuthSliceNotDeletableStatus(BaseAuthStatus):
+    """A slice not the oldest, or not ended, is deleted: tells it."""
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthSliceNotDeletableError
+    RPC_CODE = code_pb2.FAILED_PRECONDITION
+    REASON = "SLICE_NOT_DELETABLE"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        return {"uid": t.cast(AuthSliceNotDeletableError, error).uid}

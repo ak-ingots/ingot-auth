@@ -28,6 +28,7 @@ class _PermissionEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_Permission
     DESCRIPTOR: _descriptor.EnumDescriptor
     PERMISSION_UNSPECIFIED: _Permission.ValueType  # 0
     PERMISSION_CAN_LIST: _Permission.ValueType  # 1
+    PERMISSION_CAN_DELETE: _Permission.ValueType  # 2
 
 class Permission(_Permission, metaclass=_PermissionEnumTypeWrapper):
     """The bits of the domain `auth.sessions.slices` its operations require: an
@@ -36,6 +37,7 @@ class Permission(_Permission, metaclass=_PermissionEnumTypeWrapper):
 
 PERMISSION_UNSPECIFIED: Permission.ValueType  # 0
 PERMISSION_CAN_LIST: Permission.ValueType  # 1
+PERMISSION_CAN_DELETE: Permission.ValueType  # 2
 Global___Permission: _TypeAlias = Permission  # noqa: Y015
 
 @_typing.final
@@ -114,3 +116,44 @@ class ListSlicesResponse(_message.Message):
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___ListSlicesResponse: _TypeAlias = ListSlicesResponse  # noqa: Y015
+
+@_typing.final
+class DeleteSliceRequest(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    SLICE_UID_FIELD_NUMBER: _builtins.int
+    slice_uid: _builtins.str
+    def __init__(
+        self,
+        *,
+        slice_uid: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["slice_uid", b"slice_uid"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___DeleteSliceRequest: _TypeAlias = DeleteSliceRequest  # noqa: Y015
+
+@_typing.final
+class DeleteSliceResponse(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    SLICE_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def slice(self) -> Global___Slice:
+        """the slice deleted, its count as it was"""
+
+    def __init__(
+        self,
+        *,
+        slice: Global___Slice | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["slice", b"slice"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["slice", b"slice"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___DeleteSliceResponse: _TypeAlias = DeleteSliceResponse  # noqa: Y015

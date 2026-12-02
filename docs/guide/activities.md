@@ -83,6 +83,27 @@ service `Slices` of `ingot_auth.api.activities.slices.v1`, in
 context a struct, a decimal and a time in it as texts. A slice of nothing
 is `NOT_FOUND`, `SLICE_NOT_FOUND`, its uid in the metadata.
 
+## The old slices
+
+What to do with the history is the operator's: export a slice by the
+tools of the storage, where its listing tells it is, `mongoexport
+--collection auth_activities_202610010000`, to a store of its own, or not;
+then delete it. The oldest slice alone, and ended, so that the archive has
+one start and no record is written into a slice gone; its records go with
+it; the log records it, `delete` of `auth.activities.slices`, its bounds and
+its count in the context. By the flag `CAN_DELETE` of `auth.activities.slices`,
+which no group of the core grants, never the auditors: root on the command
+line, or a group of the application:
+
+```console
+$ python -m app auth activities slices delete 202610010000
+202610010000	2026-10-01T00:00:00+00:00	2026-11-01T00:00:00+00:00	1204	auth_activities_202610010000
+```
+
+Over gRPC, `DeleteSlice` of `Slices`. A slice not the oldest, or not ended,
+is `FAILED_PRECONDITION`, `SLICE_NOT_DELETABLE`. The closed sessions are
+deleted alike, `auth sessions slices delete` ({doc}`sessions`).
+
 ## Recording a change
 
 An operation of the auth, or of an addon of it, records its change in its

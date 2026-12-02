@@ -9,6 +9,10 @@ import "google/protobuf/timestamp.proto";
 service Slices {
   // Requires PERMISSION_CAN_LIST.
   rpc ListSlices(ListSlicesRequest) returns (ListSlicesResponse);
+  // Requires PERMISSION_CAN_DELETE, which no group of the core grants. The
+  // oldest slice alone, ended: else FAILED_PRECONDITION,
+  // SLICE_NOT_DELETABLE.
+  rpc DeleteSlice(DeleteSliceRequest) returns (DeleteSliceResponse);
 }
 
 // The bits of the domain `auth.sessions.slices` its operations require: an
@@ -16,6 +20,7 @@ service Slices {
 enum Permission {
   PERMISSION_UNSPECIFIED = 0;
   PERMISSION_CAN_LIST = 1;
+  PERMISSION_CAN_DELETE = 2;
 }
 
 // A slice of the closed sessions, since included, until not.
@@ -36,4 +41,13 @@ message ListSlicesRequest {}
 message ListSlicesResponse {
   // the newest first, one cut ahead too
   repeated Slice slices = 1;
+}
+
+message DeleteSliceRequest {
+  string slice_uid = 1;
+}
+
+message DeleteSliceResponse {
+  // the slice deleted, its count as it was
+  Slice slice = 1;
 }

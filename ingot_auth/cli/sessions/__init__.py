@@ -1,6 +1,7 @@
 """The commands of the sessions."""
 
 __all__ = (
+    "AuthDeleteSessionSliceCommand",
     "AuthListClosedSessionsCommand",
     "AuthListSessionsCommand",
     "AuthListSessionSlicesCommand",
@@ -31,7 +32,11 @@ from ingot_auth.sessions.operations import (
 
 from .attrs import AuthSessionAttrsCommandsUnit
 from .presets import AuthSessionPresetsCommandsUnit
-from .slices import AuthListSessionSlicesCommand, AuthSessionSlicesCommandsUnit
+from .slices import (
+    AuthDeleteSessionSliceCommand,
+    AuthListSessionSlicesCommand,
+    AuthSessionSlicesCommandsUnit,
+)
 
 if t.TYPE_CHECKING:
     from ingots.defaults.operations import Caller

@@ -224,6 +224,14 @@ class CommandsTestCase(unittest.TestCase):
             ),
         )
         self.assertEqual(
+            self.run_project("auth", "sessions", "slices", "delete", NOVEMBER),
+            (
+                0,
+                f"{NOVEMBER}\t2026-11-01T00:00:00+00:00\t2026-12-01T00:00:00+00:00"
+                f"\t2\t{NOVEMBER}\n",
+            ),
+        )
+        self.assertEqual(
             self.run_project("auth", "sessions", "list", "a1"),
             (0, "s3\tnickname\t2026-11-15T13:00:00+00:00\t2026-11-15T13:00:00+00:00\n"),
         )

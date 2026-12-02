@@ -13,6 +13,7 @@ __all__ = (
     "AuthDailySlicing",
     "AuthMonthlySlicing",
     "AuthSlice",
+    "AuthSliceNotDeletableError",
     "AuthSliceNotFoundError",
     "AuthWeeklySlicing",
     "AuthYearlySlicing",
@@ -28,7 +29,7 @@ import typing as t
 from ingots.puer import Slot, Unit
 
 from .data import AuthSlice
-from .errors import AuthSliceNotFoundError
+from .errors import AuthSliceNotDeletableError, AuthSliceNotFoundError
 from .slicings import (
     AuthDailySlicing,
     AuthMonthlySlicing,
@@ -99,6 +100,27 @@ class BaseAuthArchiveStorage[RecordType, QueryType](Unit):
                 return await self._find(kept, query)
         raise AuthSliceNotFoundError.for_uid(slice_uid)
 
+    @t.final
+    async def delete(self, slice_uid: str, now: datetime.datetime) -> AuthSlice:
+        """
+        Deletes the oldest slice, ended by now, its records with it, out of a
+        transaction: what is to be kept is the operator's to export before.
+        Gives it, its count as it was.
+
+        :raises AuthSliceNotFoundError: no slice has the uid.
+        :raises AuthSliceNotDeletableError: not the oldest, or not ended.
+        """
+        slices = await self.get_slices()
+        for kept in slices:
+            if kept.uid == slice_uid:
+                break
+        else:
+            raise AuthSliceNotFoundError.for_uid(slice_uid)
+        if kept is not slices[-1] or kept.until > now:
+            raise AuthSliceNotDeletableError.for_uid(slice_uid)
+        await self._delete(kept)
+        return kept
+
     async def _get_slice(self, when: datetime.datetime) -> AuthSlice:
         # the slices kept first, read again on a miss, then the one cut
         for fresh in (False, True):
@@ -146,6 +168,14 @@ class BaseAuthArchiveStorage[RecordType, QueryType](Unit):
     async def _find(self, kept: AuthSlice, query: QueryType) -> tuple[RecordType, ...]:
         """The records of a slice the query matches, the newest first."""
         raise NotImplementedError(f"{type(self).__qualname__}._find")
+
+    @abc.abstractmethod
+    async def _delete(self, kept: AuthSlice) -> None:
+        """
+        Deletes a slice and its records, out of a transaction: its entry
+        first, so that no listing tells a slice whose records are gone.
+        """
+        raise NotImplementedError(f"{type(self).__qualname__}._delete")
 
 
 def _sort(slices: tuple[AuthSlice, ...]) -> tuple[AuthSlice, ...]:
