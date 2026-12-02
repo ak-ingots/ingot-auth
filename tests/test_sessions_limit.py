@@ -4,10 +4,9 @@ from unittest import mock
 
 from ingots.puer import Slot
 
-from ingot_auth.__main__ import AuthMemorySignInUnit
+from ingot_auth.__main__ import AuthMonthlyMemoryStorage, AuthMemorySignInUnit
 from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
 from ingot_auth.activities import AuthListActivitiesParameters
 from ingot_auth.project import AuthProject
 from ingot_auth.sessions import (
@@ -21,6 +20,8 @@ from ingot_auth.sessions import (
 from ingot_auth.sign_in import AuthSignedIn
 from ingot_auth.storages import AuthSessionCloseReason, AuthSessionNotFoundError
 from ingot_auth.testing.methods import AuthTestingStart
+
+from tests import find_activities
 
 from tests.test_sign_in import BaseSignInTestCase, TstMethodsUnit
 
@@ -39,7 +40,7 @@ class FreeSessionsUnit(LimitedSessionsUnit):
 
 
 class LimitedAuthUnit(AuthUnit):
-    storage = Slot(AuthMemoryStorage)
+    storage = Slot(AuthMonthlyMemoryStorage)
     cache = Slot(AuthMemoryCache)
     sessions = Slot(LimitedSessionsUnit)
     methods = Slot(TstMethodsUnit)
@@ -101,9 +102,7 @@ class BaseLimitTestCase(BaseSignInTestCase):
 
     async def get_actions(self) -> list[tuple[str, str]]:
         """The actions of the log on the sessions, each with its run."""
-        records = await self.project.auth.storage.activities.find(
-            AuthListActivitiesParameters()
-        )
+        records = await find_activities(self.project, AuthListActivitiesParameters())
         return [
             (record.action, record.run_uid)
             for record in reversed(records)  # the newest first

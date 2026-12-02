@@ -15,6 +15,7 @@ from ingots.defaults.operations import (
 from ingots.puer import Slot
 
 from ingot_auth.__main__ import (
+    AuthMonthlyMemoryStorage,
     AuthMemoryProject,
     AuthMemorySessionsUnit,
     AuthMemorySignInUnit,
@@ -22,7 +23,6 @@ from ingot_auth.__main__ import (
 )
 from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
 from ingot_auth.project import AuthProject
 from ingot_auth.access.groups import AuthSignedInGroup
 from ingot_auth.caches import AuthAttemptNotFoundError
@@ -90,7 +90,7 @@ class FloorSignInUnit(AuthSignInUnit):
 # the timing of the unit in memory is none, which no floor extends: an auth
 # in memory of its own, with a floor
 class FloorAuthUnit(AuthUnit):
-    storage = Slot(AuthMemoryStorage)
+    storage = Slot(AuthMonthlyMemoryStorage)
     cache = Slot(AuthMemoryCache)
     sessions = Slot(AuthMemorySessionsUnit)
     methods = Slot(TstMethodsUnit)
@@ -136,7 +136,7 @@ class DerivingSessionsUnit(AuthSessionsUnit):
 
 
 class DerivingAuthUnit(AuthUnit):
-    storage = Slot(AuthMemoryStorage)
+    storage = Slot(AuthMonthlyMemoryStorage)
     cache = Slot(AuthMemoryCache)
     sessions = Slot(DerivingSessionsUnit)
     methods = Slot(TstMethodsUnit)

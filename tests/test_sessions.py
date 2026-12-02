@@ -8,13 +8,16 @@ from ingots.defaults.operations import PermissionFlags, Permissions
 from ingots.puer import Slot
 
 from ingot_auth import AuthProject
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemorySignInUnit
+from ingot_auth.__main__ import (
+    AuthMonthlyMemoryStorage,
+    AuthMemoryProject,
+    AuthMemorySignInUnit,
+)
 from ingot_auth.access.groups import AuthGroup, AuthGroupsOwner
 from ingot_auth.auth import AuthUnit
 from ingot_auth.caches import AuthCaller
 from ingot_auth.profiles.hashes import build_profile_hash
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
 from ingot_auth.sessions import (
     AuthFixedLifetime,
     AuthSessionExpiredError,
@@ -252,7 +255,7 @@ class SlidingSessionsUnit(AuthSessionsUnit):
 
 
 class SlidingAuthUnit(AuthUnit):
-    storage = Slot(AuthMemoryStorage)
+    storage = Slot(AuthMonthlyMemoryStorage)
     cache = Slot(AuthMemoryCache)
     sessions = Slot(SlidingSessionsUnit)
     sign_in = Slot(AuthMemorySignInUnit)

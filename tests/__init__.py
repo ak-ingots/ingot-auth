@@ -27,6 +27,8 @@ from ingot_auth.methods.email_code import (
     AuthEmailCodeMethod,
 )
 from ingot_auth.methods.password import AuthPassword
+from ingot_auth.project import AuthProject
+from ingot_auth.storages import AuthActivityQuery, AuthActivityRecord
 from ingot_auth.step_up.pin import AuthPinUnit
 from ingot_auth.methods.nickname import (
     AuthNicknameMethod,
@@ -107,3 +109,17 @@ OWN: t.Final = masks(
     AuthProfilesUnit.Flags.CAN_READ_OWN,
     AuthPassword.Flags.CAN_CHANGE,
 )
+
+
+async def find_activities(
+    project: AuthProject, query: AuthActivityQuery = AuthActivityQuery()
+) -> tuple[AuthActivityRecord, ...]:
+    """
+    The records of the whole log the query matches, the newest first, as many
+    as its limit: its slices one by one, as an operator asks them.
+    """
+    archive = project.auth.storage.activities
+    found: list[AuthActivityRecord] = []
+    for kept in await archive.get_slices():
+        found.extend(await archive.find(kept.uid, query))
+    return tuple(found[: query.limit])

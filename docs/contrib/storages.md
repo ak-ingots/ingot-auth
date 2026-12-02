@@ -39,7 +39,11 @@ from ingot_pymongo.logging import MongoDbLoggingUnit
 from ingot_pymongo.settings import MongoDbSettingsUnit
 from ingot_pymongo.settings.configs import MongoDbConfigs
 
-from ingot_auth.contrib.storages.mongodb import AuthMongoDbStorage
+from ingot_auth.contrib.storages.mongodb import (
+    AuthMongoDbActivitiesStorage,
+    AuthMongoDbStorage,
+)
+from ingot_auth.storages import AuthMonthlySlicing
 
 
 class AppConfigs(AuthConfigs, MongoDbConfigs):
@@ -54,8 +58,16 @@ class AppLoggingUnit(AuthLoggingUnit, MongoDbLoggingUnit):
     project: "AppProject"  # of both, for mypy
 
 
+class AppActivitiesStorage(AuthMongoDbActivitiesStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class AppStorage(AuthMongoDbStorage):
+    activities = Slot(AppActivitiesStorage)
+
+
 class AppAuthUnit(AuthUnit):
-    storage = Slot(AuthMongoDbStorage)
+    storage = Slot(AppStorage)
     cache = Slot(AuthMemoryCache)
 
 
@@ -71,7 +83,10 @@ created with its indexes on its first use; but those of a profile share
 two: its values in the document of the profile, `auth_profiles`, so that
 one read gives both, and its password and its PIN in one document of its
 secrets, `auth_profiles_secrets`, apart, so that what reads a profile never
-reads them. A subclass changes what it
+reads them; and the activity log, an archive, a collection a slice,
+`auth_activities_202612010000`, its slices in a registry of every archive,
+`auth_slices`, cut out of the transactions, the slicing the application
+declares ([activities](../guide/activities.md)). A subclass changes what it
 chooses, not a config: the client by the hook `_get_client()` of the
 storage and `_mongodb_get_client()` of each collection, the names by
 `MONGODB_DATABASE` and `MONGODB_COLLECTION`.

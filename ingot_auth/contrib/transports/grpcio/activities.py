@@ -1,6 +1,11 @@
 """The activity log over gRPC."""
 
-__all__ = ("ACTIONS", "AuthGrpcActivitiesBinding", "AuthGrpcActivitiesServicer")
+__all__ = (
+    "ACTIONS",
+    "AuthGrpcActivitiesBinding",
+    "AuthGrpcActivitiesServicer",
+    "AuthGrpcActivitySlicesServicer",
+)
 
 import datetime
 import decimal
@@ -10,9 +15,11 @@ from datetime import UTC
 from ingot_grpcio.grpc.services import GrpcService
 
 from ingot_auth.activities import AuthListActivitiesParameters
+from ingot_auth.slices import AuthListSlicesParameters
 from ingot_auth.storages import AuthActivityAction, AuthActivityRecord
 
 from .base import BaseAuthGrpcServicer, Context
+from ingot_auth.api.activities.slices.v1 import slices_pb2, slices_pb2_grpc
 from ingot_auth.api.activities.v1 import activities_pb2, activities_pb2_grpc
 
 #: The action of an activity as the contract names it, each of the domain.
@@ -50,6 +57,7 @@ class AuthGrpcActivitiesServicer(
             since=request.since.ToDatetime(tzinfo=UTC) if has("since") else None,
             until=request.until.ToDatetime(tzinfo=UTC) if has("until") else None,
             limit=request.limit or 100,
+            slice_uid=request.slice_uid if has("slice_uid") else None,
         )
         factory = self.project.auth.activities.op_list
         records = await self.run_operation(factory, parameters, context)
@@ -58,9 +66,33 @@ class AuthGrpcActivitiesServicer(
         )
 
 
+class AuthGrpcActivitySlicesServicer(
+    BaseAuthGrpcServicer, slices_pb2_grpc.SlicesServicer
+):
+    """The slices of the activity log, listed by the auditors."""
+
+    @t.override
+    async def ListSlices(
+        self, request: slices_pb2.ListSlicesRequest, context: Context
+    ) -> slices_pb2.ListSlicesResponse:
+        factory = self.project.auth.activities.slices.op_list
+        slices = await self.run_operation(factory, AuthListSlicesParameters(), context)
+        response = slices_pb2.ListSlicesResponse()
+        for kept in slices:
+            message = response.slices.add(
+                uid=kept.uid, count=kept.count, location=kept.location
+            )
+            message.since.FromDatetime(kept.since)
+            message.until.FromDatetime(kept.until)
+        return response
+
+
 class AuthGrpcActivitiesBinding:
     auth_activities = GrpcService(
         activities_pb2_grpc.ActivitiesStub, AuthGrpcActivitiesServicer
+    )
+    auth_activity_slices = GrpcService(
+        slices_pb2_grpc.SlicesStub, AuthGrpcActivitySlicesServicer
     )
 
 

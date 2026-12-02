@@ -11,8 +11,11 @@ from ingots.defaults.operations import Caller, OperationPermissionsError
 from ingots.puer import Slot
 from ingots.defaults.cli import CommandRunner
 
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
+from ingot_auth.__main__ import (
+    AuthMemoryProject,
+    AuthMemoryUnit,
+    AuthMonthlyMemoryStorage,
+)
 from ingot_auth.contrib.storages.memory.profiles import (
     AuthMemoryAttrsStorage,
     AuthMemoryProfilesStorage,
@@ -199,7 +202,7 @@ class SeededAllProfilesStorage(SeededProfilesStorage):
     attrs = Slot(SeededAttrsStorage)
 
 
-class SeededStorage(AuthMemoryStorage):
+class SeededStorage(AuthMonthlyMemoryStorage):
     profiles = Slot(SeededAllProfilesStorage)
 
 

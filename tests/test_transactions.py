@@ -12,8 +12,11 @@ from ingots.defaults.operations import (
 )
 from ingots.puer import Factories, Slot, Unit
 
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
+from ingot_auth.__main__ import (
+    AuthMemoryProject,
+    AuthMemoryUnit,
+    AuthMonthlyMemoryStorage,
+)
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -41,7 +44,7 @@ class ShopUnit(Unit):
         self.seen: list[str] = []
 
 
-class FailingStorage(AuthMemoryStorage):
+class FailingStorage(AuthMonthlyMemoryStorage):
     @t.override
     async def _commit(self, transaction: object) -> None:
         raise ConnectionError("the commit is lost")

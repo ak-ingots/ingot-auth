@@ -29,7 +29,7 @@ from ingot_auth.storages import (
 )
 from ingot_auth.sessions.presets.operations import AuthUnbindSessionAttrParameters
 from ingot_auth.testing.methods import AuthTestingMethod, AuthTestingStart
-from tests import ROOT
+from tests import ROOT, find_activities
 
 
 class TstMethodsUnit(AuthMethodsUnit):
@@ -63,7 +63,7 @@ class ActivityRecordsTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def last(self, count: int = 1) -> t.Any:
         query = AuthListActivitiesParameters(limit=count)
-        return await self.auth.storage.activities.find(query)
+        return await find_activities(self.project, query)
 
     async def sign_up_and_in(self) -> tuple[str, AuthSignedIn]:
         anonymous = self.project.operations.callers.get_anonymous()

@@ -1,3 +1,5 @@
+import datetime
+
 import grpc
 from ingots.testing import ProjectTestCase
 
@@ -152,6 +154,26 @@ class OperatorScenario(GameMixin, ProjectTestCase):
         )
         self.assertIn(f'uid="{uid}"', [field for row in sign_ins for field in row])
         await self.get_own_profile(token)
+
+    async def test_the_auditor_lists_the_slices_of_the_log(self) -> None:
+        await self.new_player()  # a sign-up, in the slice of this month
+        month = datetime.datetime.now(datetime.UTC).strftime("%Y%m010000")
+        slices = {
+            row[0]: row[1:]
+            for row in read_lines(
+                await self.operator.run("auth", "activities", "slices", "list")
+            )
+        }
+        since, _, count, location = slices[month]
+        self.assertTrue(since.startswith(month[:4] + "-" + month[4:6] + "-01T00:00"))
+        self.assertGreater(int(count), 0)
+        self.assertEqual(location, f"auth_activities_{month}")
+        rows = read_lines(
+            await self.operator.run(
+                "auth", "activities", "list", "--slice", month, "--limit", "1"
+            )
+        )
+        self.assertEqual(len(rows), 1)
 
     async def test_a_profile_of_nobody_is_refused_by_its_error(self) -> None:
         told = await self.operator.run_refused(

@@ -4,7 +4,10 @@ from ingot_auth.activities import AuthActivitiesUnit, AuthStrictActivityFailure
 from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.redis import AuthRedisCache
 from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
-from ingot_auth.contrib.storages.mongodb import AuthMongoDbStorage
+from ingot_auth.contrib.storages.mongodb import (
+    AuthMongoDbActivitiesStorage,
+    AuthMongoDbStorage,
+)
 from ingot_auth.methods import AuthMethodsUnit
 from ingot_auth.methods.email_code import AuthEmailCodeMethod
 from ingot_auth.methods.nickname import AuthNicknameMethod
@@ -16,6 +19,7 @@ from ingot_auth.sessions import (
     AuthSlidingFixedLifetime,
 )
 from ingot_auth.sign_in import AuthFloorTiming, AuthSignInUnit
+from ingot_auth.storages import AuthMonthlySlicing
 from ingot_auth.step_up import AuthEveryCallGuard, AuthStepUpUnit
 from ingot_auth.step_up.pin import AuthPinUnit
 
@@ -51,6 +55,14 @@ class AppActivitiesUnit(AuthActivitiesUnit):
     failure = Slot(AuthStrictActivityFailure)
 
 
+class AppActivitiesStorage(AuthMongoDbActivitiesStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class AppStorage(AuthMongoDbStorage):
+    activities = Slot(AppActivitiesStorage)
+
+
 class AppPin(AuthPinUnit):
     hasher = Slot(AppPasswordHasher)
 
@@ -63,7 +75,7 @@ class AppStepUpUnit(AuthStepUpUnit):
 
 
 class AppAuthUnit(AuthUnit):
-    storage = Slot(AuthMongoDbStorage)
+    storage = Slot(AppStorage)
     cache = Slot(AuthRedisCache)
     dispatcher = Slot(AuthMemoryDispatcher)
     methods = Slot(AppMethodsUnit)

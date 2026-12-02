@@ -32,7 +32,7 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
-from tests import ANONYMOUS, ROOT
+from tests import ANONYMOUS, ROOT, find_activities
 from tests.test_password import TstAuthUnit, TstMethodsUnit, TstPassword, TstProject
 
 OLD: t.Final = "correct horse battery staple"
@@ -153,9 +153,7 @@ class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_change_and_the_closes_are_recorded(self) -> None:
         await self.change()
-        records = await self.project.auth.storage.activities.find(
-            AuthActivityQuery(who="a1")
-        )
+        records = await find_activities(self.project, AuthActivityQuery(who="a1"))
         self.assertCountEqual(
             [(r.entity_type, r.entity_uid, r.action) for r in records],
             [

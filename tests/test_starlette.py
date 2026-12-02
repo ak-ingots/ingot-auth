@@ -22,6 +22,7 @@ from starlette.testclient import TestClient, WebSocketDenialResponse
 
 from ingot_auth import AuthProject
 from ingot_auth.__main__ import (
+    AuthMonthlyMemoryStorage,
     AuthMemoryMailUnit,
     AuthMemorySessionsUnit,
     AuthMemorySignInUnit,
@@ -29,7 +30,6 @@ from ingot_auth.__main__ import (
 from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
 from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
 from ingot_auth.api import PROFILE_HASH_KEY
 from ingot_auth.contrib.transports.grpcio import AuthGrpcErrorsUnit
 from ingot_auth.contrib.transports.grpcio.errors import BaseAuthGrpcErrorPolicy
@@ -96,7 +96,7 @@ class TstMethodsUnit(AuthMethodsUnit):
 
 
 class TstAuthUnit(AuthUnit):
-    storage = Slot(AuthMemoryStorage)
+    storage = Slot(AuthMonthlyMemoryStorage)
     cache = Slot(AuthMemoryCache)
     dispatcher = Slot(AuthMemoryDispatcher)
     sessions = Slot(AuthMemorySessionsUnit)

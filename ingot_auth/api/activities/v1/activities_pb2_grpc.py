@@ -49,7 +49,7 @@ class ActivitiesServicer:
     """
 
     def ListActivities(self, request, context):
-        """Requires PERMISSION_CAN_READ.
+        """Requires PERMISSION_CAN_READ. A slice at a time.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')

@@ -1,4 +1,5 @@
 import contextlib
+import datetime
 import dataclasses
 import io
 import os
@@ -10,7 +11,11 @@ from ingots.defaults.operations import Caller, OperationPermissionsError
 from ingots.puer import Slot
 from ingots.defaults.cli import CommandRunner
 
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemorySessionsUnit
+from ingot_auth.__main__ import (
+    AuthMonthlyMemoryStorage,
+    AuthMemoryProject,
+    AuthMemorySessionsUnit,
+)
 from ingot_auth.activities import (
     AuthActivitiesUnit,
     AuthActivityContext,
@@ -22,23 +27,28 @@ from ingot_auth.caches import AuthCaller
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
 from ingot_auth.contrib.storages.memory import (
     AuthMemoryActivitiesStorage,
-    AuthMemoryStorage,
 )
 from ingot_auth.project import AuthProject
 from ingot_auth.registry.operations import (
     AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
 )
+from ingot_auth.slices import AuthListSlicesParameters
 from ingot_auth.storages import (
+    AuthDailySlicing,
+    AuthMonthlySlicing,
+    AuthWeeklySlicing,
+    AuthYearlySlicing,
     AuthActivityAction,
     AuthAttr,
     AuthAttrType,
     AuthSessionAttr,
     AuthSessionAttrSource,
+    AuthSlice,
     AuthTag,
 )
 from ingot_auth.testing.contracts import create_record
-from tests import QUIET, ROOT, masks
+from tests import QUIET, ROOT, find_activities, masks
 
 
 class SwallowActivitiesUnit(AuthActivitiesUnit):
@@ -48,7 +58,7 @@ class SwallowActivitiesUnit(AuthActivitiesUnit):
 # the log of the auth in memory is strict, which no swallowing extends: an
 # auth in memory of its own, swallowing
 class SwallowAuthUnit(AuthUnit):
-    storage = Slot(AuthMemoryStorage)
+    storage = Slot(AuthMonthlyMemoryStorage)
     cache = Slot(AuthMemoryCache)
     sessions = Slot(AuthMemorySessionsUnit)
     activities = Slot(SwallowActivitiesUnit)
@@ -81,7 +91,7 @@ class ActivitiesTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def find(self, **filters: t.Any) -> t.Any:
         query = AuthListActivitiesParameters(**filters)
-        return await self.project.auth.storage.activities.find(query)
+        return await find_activities(self.project, query)
 
     async def test_a_registry_records_its_changes(self) -> None:
         auth = self.project.auth
@@ -196,6 +206,63 @@ class ActivitiesTestCase(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(OperationPermissionsError):
             await self.run_operation(auth.activities.op_list, query, Caller(uid="a1"))
 
+    async def test_an_empty_log_has_no_slice_and_no_record(self) -> None:
+        auth = self.project.auth
+        lists = AuthListSlicesParameters()
+        self.assertEqual(
+            await self.run_operation(auth.activities.slices.op_list, lists), ()
+        )
+        records = await self.run_operation(
+            auth.activities.op_list, AuthListActivitiesParameters()
+        )
+        self.assertEqual(records, ())
+
+    async def test_the_auditors_list_the_slices_the_current_one_begun(self) -> None:
+        auth = self.project.auth
+        slices = auth.activities.slices
+        await auth.storage.activities.prepare(_at(2026, 11, 30, 12))  # and ahead
+        auditor = Caller(
+            uid="au", permissions=auth.activities.grp_auditors.get_permissions()
+        )
+        listed = await self.run_operation(
+            slices.op_list, AuthListSlicesParameters(), auditor
+        )
+        self.assertEqual(
+            [(kept.uid, kept.count) for kept in listed],
+            [("202612010000", 0), ("202611010000", 0)],
+        )
+        with mock.patch.object(slices, "_get_now", return_value=_at(2026, 11, 30, 13)):
+            current = await slices.get_current()
+        self.assertEqual(current and current.uid, "202611010000")
+        with self.assertRaises(OperationPermissionsError):
+            await self.run_operation(
+                slices.op_list, AuthListSlicesParameters(), Caller(uid="a1")
+            )
+
+
+class SlicingsTestCase(unittest.TestCase):
+    def test_each_slicing_tells_the_period_of_a_moment(self) -> None:
+        for slicing, when, period in (
+            (AuthDailySlicing(), _at(2026, 12, 31, 23), ((2026, 12, 31), (2027, 1, 1))),
+            # an ISO week of two years, Monday to Monday
+            (AuthWeeklySlicing(), _at(2027, 1, 1, 9), ((2026, 12, 28), (2027, 1, 4))),
+            (AuthMonthlySlicing(), _at(2026, 12, 15), ((2026, 12, 1), (2027, 1, 1))),
+            (AuthYearlySlicing(), _at(2026, 7, 4), ((2026, 1, 1), (2027, 1, 1))),
+        ):
+            with self.subTest(slicing=type(slicing).__name__):
+                since, until = slicing.get_period(when)
+                self.assertEqual((since, until), (_at(*period[0]), _at(*period[1])))
+
+    def test_a_moment_of_another_offset_is_taken_in_utc(self) -> None:
+        minsk = datetime.timezone(datetime.timedelta(hours=3))
+        when = datetime.datetime(2026, 12, 1, 1, tzinfo=minsk)  # 30th in UTC
+        since, _ = AuthMonthlySlicing().get_period(when)
+        self.assertEqual(since, _at(2026, 11, 1))
+
+
+def _at(year: int, month: int, day: int, hour: int = 0) -> datetime.datetime:
+    return datetime.datetime(year, month, day, hour, tzinfo=datetime.UTC)
+
 
 class CommandsTestCase(unittest.TestCase):
     @t.override
@@ -212,9 +279,24 @@ class CommandsTestCase(unittest.TestCase):
         return code, out.getvalue()
 
     def test_the_activities_are_printed(self) -> None:
-        with mock.patch.object(
-            AuthMemoryActivitiesStorage, "_find", autospec=True
-        ) as find:
+        kept = AuthSlice(
+            uid="202611010000",
+            since=datetime.datetime(2026, 11, 1, tzinfo=datetime.UTC),
+            until=datetime.datetime(2026, 12, 1, tzinfo=datetime.UTC),
+            count=2,
+            location="202611010000",
+        )
+        with (
+            mock.patch.object(
+                AuthMemoryActivitiesStorage, "_find", autospec=True
+            ) as find,
+            mock.patch.object(
+                AuthMemoryActivitiesStorage,
+                "_get_slices",
+                autospec=True,
+                return_value=(kept,),
+            ),
+        ):
             find.return_value = (
                 create_record(session_uid="s1", context={"ids": [1, 3]}),
                 create_record(),
@@ -237,6 +319,8 @@ class CommandsTestCase(unittest.TestCase):
                 "2026-11-16T00:00:00+00:00",
                 "--limit",
                 "5",
+                "--slice",
+                "202611010000",
             )
         when = "2026-11-02T09:30:15.123000+00:00"
         self.assertEqual(
@@ -247,12 +331,36 @@ class CommandsTestCase(unittest.TestCase):
                 f"{when}\troot\t-\tcreate\tauth.profiles.tags\t1\tr1\n",
             ),
         )
-        query = find.call_args.args[1]
+        query = find.call_args.args[2]
         self.assertEqual(
             (query.entity_type, query.entity_uid, query.who, query.session_uid),
             ("auth.profiles", "a1", "root", "s1"),
         )
         self.assertEqual((query.action, query.limit), (AuthActivityAction.UPDATE, 5))
+
+    def test_the_slices_are_printed(self) -> None:
+        kept = AuthSlice(
+            uid="202611010000",
+            since=_at(2026, 11, 1),
+            until=_at(2026, 12, 1),
+            count=0,
+            location="auth_activities_202611010000",
+        )
+        with (
+            mock.patch.object(
+                AuthMemoryActivitiesStorage, "_get_slices", return_value=(kept,)
+            ),
+            mock.patch.object(AuthMemoryActivitiesStorage, "_count", return_value=7),
+        ):
+            code, out = self.run_project("auth", "activities", "slices", "list")
+        self.assertEqual(
+            (code, out),
+            (
+                0,
+                "202611010000\t2026-11-01T00:00:00+00:00\t2026-12-01T00:00:00+00:00"
+                "\t7\tauth_activities_202611010000\n",
+            ),
+        )
 
     def test_a_time_with_no_offset_is_refused(self) -> None:
         code, _ = self.run_project(

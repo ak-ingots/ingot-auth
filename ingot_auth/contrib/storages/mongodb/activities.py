@@ -11,10 +11,11 @@ from ingot_auth.storages import (
     AuthActivityAction,
     AuthActivityQuery,
     AuthActivityRecord,
+    AuthSlice,
     BaseAuthActivitiesStorage,
 )
 
-from .collection import AuthMongoDbCollectionMixin
+from .archive import AuthMongoDbArchiveMixin
 
 if t.TYPE_CHECKING:
     from pymongo.asynchronous.collection import AsyncCollection
@@ -22,19 +23,18 @@ if t.TYPE_CHECKING:
     from .collection import Document
 
 
-class AuthMongoDbActivitiesStorage(
-    AuthMongoDbCollectionMixin, BaseAuthActivitiesStorage
-):
+class AuthMongoDbActivitiesStorage(AuthMongoDbArchiveMixin, BaseAuthActivitiesStorage):
     """
-    The activity log in MongoDB: a document a record, its ``_id`` the order it
-    came in; a decimal of a context a ``Decimal128``, given back a decimal.
+    The activity log in MongoDB, an archive: a document a record in the
+    collection of its slice, its ``_id`` the order it came in; a decimal of a
+    context a ``Decimal128``, given back a decimal.
     """
 
-    MONGODB_COLLECTION: t.ClassVar[str] = "auth_activities"
+    MONGODB_ARCHIVE: t.ClassVar[str] = "auth_activities"
 
     @t.override
-    async def _append(self, record: AuthActivityRecord) -> None:
-        collection = await self._mongodb_get_collection()
+    async def _append(self, kept: AuthSlice, record: AuthActivityRecord) -> None:
+        collection = await self._mongodb_get_slice(kept)
         await collection.insert_one(
             {
                 "who": record.who,
@@ -50,8 +50,10 @@ class AuthMongoDbActivitiesStorage(
         )
 
     @t.override
-    async def _find(self, query: AuthActivityQuery) -> tuple[AuthActivityRecord, ...]:
-        collection = await self._mongodb_get_collection()
+    async def _find(
+        self, kept: AuthSlice, query: AuthActivityQuery
+    ) -> tuple[AuthActivityRecord, ...]:
+        collection = await self._mongodb_get_slice(kept)
         conditions: dict[str, object] = {
             field: value
             for field, value in (
@@ -78,7 +80,7 @@ class AuthMongoDbActivitiesStorage(
         return tuple([_build_record(document) async for document in documents])
 
     @t.override
-    async def _mongodb_create_indexes(
+    async def _mongodb_create_slice_indexes(
         self, collection: "AsyncCollection[Document]"
     ) -> None:
         await collection.create_index(

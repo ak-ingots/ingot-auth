@@ -6,17 +6,25 @@ import dataclasses
 import datetime
 import decimal
 import typing as t
+from unittest import mock
 
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthActivityQuery,
     AuthActivityRecord,
+    AuthDailySlicing,
+    AuthMonthlySlicing,
+    AuthSliceNotFoundError,
+    AuthWeeklySlicing,
 )
 
 from .base import BaseAuthContract
 from .profiles import NOW
 
 HOUR: t.Final = datetime.timedelta(hours=1)
+UTC: t.Final = datetime.UTC
+# the slice of NOW by the month, and by the day
+NOVEMBER: t.Final = "202611010000"
 
 
 def create_record(**changes: t.Any) -> AuthActivityRecord:
@@ -36,9 +44,20 @@ def create_record(**changes: t.Any) -> AuthActivityRecord:
 
 class AuthActivitiesStorageContract(BaseAuthContract):
     """
-    The activity log of a storage: a record found as appended, its context
-    as kept; found by each filter, the newest first, as many as the limit.
+    The activity log of a storage, an archive: a record found as appended in
+    the slice of its moment, its context as kept; found by each filter, the
+    newest first, as many as the limit; the slices cut before a transaction,
+    the next ahead, of the slicing of their time, kept out of it.
     """
+
+    @t.override
+    async def asyncSetUp(self) -> None:
+        await super().asyncSetUp()
+        # the slicing of the consumer is its own: the contract takes a month
+        activities = type(self.project.auth.storage.activities)
+        self.enterContext(
+            mock.patch.object(activities, "slicing", AuthMonthlySlicing())
+        )
 
     async def test_a_record_is_found_as_appended(self) -> None:
         activities = self.project.auth.storage.activities
@@ -52,8 +71,15 @@ class AuthActivitiesStorageContract(BaseAuthContract):
             "nested": {"kind": "email"},
         }
         record = create_record(session_uid="s1", context=context)
-        await activities.append(record)
-        self.assertEqual(await activities.find(AuthActivityQuery()), (record,))
+        await activities.append(record.when, record)
+        query = AuthActivityQuery()
+        self.assertEqual(await activities.find(NOVEMBER, query), (record,))
+        (kept,) = await activities.get_slices()
+        self.assertEqual(
+            (kept.uid, kept.since, kept.until, kept.count),
+            (NOVEMBER, _at(2026, 11, 1), _at(2026, 12, 1), 1),
+        )
+        self.assertTrue(kept.location)
 
     async def test_the_records_are_found_by_their_filters(self) -> None:
         activities = self.project.auth.storage.activities
@@ -68,7 +94,7 @@ class AuthActivitiesStorageContract(BaseAuthContract):
         )
         third = create_record(entity_uid="2", when=NOW + 2 * HOUR)
         for record in (first, second, third):
-            await activities.append(record)
+            await activities.append(record.when, record)
         for query, found in (
             (AuthActivityQuery(), (third, second, first)),
             (AuthActivityQuery(limit=2), (third, second)),
@@ -85,4 +111,86 @@ class AuthActivitiesStorageContract(BaseAuthContract):
             (AuthActivityQuery(who="nobody"), ()),
         ):
             with self.subTest(query=query):
-                self.assertEqual(await activities.find(query), found)
+                self.assertEqual(await activities.find(NOVEMBER, query), found)
+
+    async def test_a_slice_ending_soon_is_prepared_with_the_next(self) -> None:
+        activities = self.project.auth.storage.activities
+        await activities.prepare(_at(2026, 11, 30, 12))
+        self.assertEqual(
+            [kept.uid for kept in await activities.get_slices()],
+            ["202612010000", NOVEMBER],
+        )
+        await activities.prepare(_at(2026, 11, 2))  # known, nothing more
+        self.assertEqual(len(await activities.get_slices()), 2)
+
+    async def test_a_transaction_begins_with_the_slice_of_now(self) -> None:
+        storage = self.project.auth.storage
+        async with storage.transaction():
+            pass
+        now = datetime.datetime.now(UTC)
+        self.assertTrue(
+            any(
+                kept.since <= now < kept.until
+                for kept in await storage.activities.get_slices()
+            )
+        )
+
+    async def test_a_slicing_changed_takes_the_next_slice(self) -> None:
+        activities = self.project.auth.storage.activities
+        for slicing, when in (
+            (AuthMonthlySlicing(), NOW),
+            (AuthDailySlicing(), _at(2026, 12, 1, 5)),  # the next day ahead
+            (AuthWeeklySlicing(), _at(2026, 12, 3, 10)),  # the rest of a week
+        ):
+            with mock.patch.object(type(activities), "slicing", slicing):
+                await activities.prepare(when)
+        self.assertEqual(
+            [(kept.since, kept.until) for kept in await activities.get_slices()],
+            [
+                (_at(2026, 12, 3), _at(2026, 12, 7)),
+                (_at(2026, 12, 2), _at(2026, 12, 3)),
+                (_at(2026, 12, 1), _at(2026, 12, 2)),
+                (_at(2026, 11, 1), _at(2026, 12, 1)),
+            ],
+        )
+
+    async def test_a_pause_leaves_a_gap(self) -> None:
+        activities = self.project.auth.storage.activities
+        for when in (NOW, _at(2027, 3, 15)):
+            await activities.append(when, create_record(when=when))
+        self.assertEqual(
+            [kept.uid for kept in await activities.get_slices()],
+            ["202703010000", NOVEMBER],
+        )
+
+    async def test_a_slice_outlives_the_transaction_that_cut_it(self) -> None:
+        storage = self.project.auth.storage
+        with self.assertRaises(LookupError):
+            async with storage.transaction():
+                record = create_record()
+                await storage.activities.append(NOW, record)
+                raise LookupError("rolled back")
+        slices = await storage.activities.get_slices()  # and the one of now
+        self.assertIn(NOVEMBER, [kept.uid for kept in slices])
+        query = AuthActivityQuery()
+        self.assertEqual(await storage.activities.find(NOVEMBER, query), ())
+        record = create_record()
+        await storage.activities.append(NOW, record)
+        self.assertEqual(await storage.activities.find(NOVEMBER, query), (record,))
+
+    async def test_a_slice_cut_twice_is_one(self) -> None:
+        activities = self.project.auth.storage.activities
+        since, until = _at(2026, 11, 1), _at(2026, 12, 1)
+        for _ in range(2):  # by two processes at once
+            await activities._add_slice(NOVEMBER, since, until)
+        self.assertEqual(len(await activities.get_slices()), 1)
+
+    async def test_a_slice_of_nothing_is_not_found(self) -> None:
+        activities = self.project.auth.storage.activities
+        with self.assertRaises(AuthSliceNotFoundError) as caught:
+            await activities.find(NOVEMBER, AuthActivityQuery())
+        self.assertEqual(caught.exception.uid, NOVEMBER)
+
+
+def _at(year: int, month: int, day: int, hour: int = 0) -> datetime.datetime:
+    return datetime.datetime(year, month, day, hour, tzinfo=UTC)

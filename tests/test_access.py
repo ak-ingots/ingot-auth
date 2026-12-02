@@ -15,12 +15,15 @@ from ingots.defaults.operations import (
 from ingots.puer import Slot, Unit
 from ingots.defaults.cli import CommandRunner
 
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
+from ingot_auth.__main__ import (
+    AuthMemoryProject,
+    AuthMemoryUnit,
+    AuthMonthlyMemoryStorage,
+)
 from ingot_auth.contrib.storages.memory import (
     AuthMemoryAccessStorage,
     AuthMemoryMembersStorage,
     AuthMemoryProfilesStorage,
-    AuthMemoryStorage,
 )
 from ingot_auth.access.groups import (
     AuthAnonymousGroup,
@@ -493,7 +496,7 @@ class SeededAccessStorage(AuthMemoryAccessStorage):
     members = Slot(SeededMembersStorage)
 
 
-class SeededStorage(AuthMemoryStorage):
+class SeededStorage(AuthMonthlyMemoryStorage):
     profiles = Slot(SeededProfilesStorage)
     access = Slot(SeededAccessStorage)
 
@@ -537,7 +540,8 @@ class CommandsTestCase(unittest.TestCase):
                 "\tauth.sessions.presets=15\n"
                 "auth.sessions.grp_admins\tauth.sessions=28\tauth.sessions.attrs=15"
                 "\tauth.sessions.presets=63\n"
-                "auth.activities.grp_auditors\tauth.activities=1\n"
+                "auth.activities.grp_auditors\tauth.activities=1"
+                "\tauth.activities.slices=1\n"
                 "shop.grp_buyers\tshop=1\n"
                 "articles.grp_editors\tarticles=2\n"
                 "app.grp_admins\tarticles=1\tauth.access.members=3\tshop=2\n",

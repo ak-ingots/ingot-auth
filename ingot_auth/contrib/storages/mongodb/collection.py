@@ -47,18 +47,23 @@ class AuthMongoDbCollectionMixin:
             return self._mongodb_collection
         except AttributeError:
             pass
-        client = await self._mongodb_get_client()
-        database = client.get_database(self.MONGODB_DATABASE)
-        try:
-            await database.create_collection(self.MONGODB_COLLECTION)
-        except CollectionInvalid:
-            pass  # created already
-        collection = database.get_collection(
-            self.MONGODB_COLLECTION, codec_options=CODEC_OPTIONS
-        )
+        collection = await self._mongodb_create_collection(self.MONGODB_COLLECTION)
         await self._mongodb_create_indexes(collection)
         self._mongodb_collection = collection
         return collection
+
+    @t.final
+    async def _mongodb_create_collection(
+        self, name: str
+    ) -> "AsyncCollection[Document]":
+        """A collection of the database, created if it is not, out of a transaction."""
+        client = await self._mongodb_get_client()
+        database = client.get_database(self.MONGODB_DATABASE)
+        try:
+            await database.create_collection(name)
+        except CollectionInvalid:
+            pass  # created already
+        return database.get_collection(name, codec_options=CODEC_OPTIONS)
 
     @t.final
     def _mongodb_get_session(self) -> "AsyncClientSession | None":

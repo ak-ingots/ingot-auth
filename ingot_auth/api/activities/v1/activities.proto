@@ -8,7 +8,7 @@ import "google/protobuf/timestamp.proto";
 // The activity log of the auth: every change of state of an entity, read by
 // the auditors.
 service Activities {
-  // Requires PERMISSION_CAN_READ.
+  // Requires PERMISSION_CAN_READ. A slice at a time.
   rpc ListActivities(ListActivitiesRequest) returns (ListActivitiesResponse);
 }
 
@@ -63,6 +63,9 @@ message ListActivitiesRequest {
   google.protobuf.Timestamp until = 7;
   // 100 by default
   uint32 limit = 8;
+  // the slice of the log, of the service Slices; the newest that began if
+  // none, a slice at a time
+  optional string slice_uid = 9;
 }
 
 message ListActivitiesResponse {

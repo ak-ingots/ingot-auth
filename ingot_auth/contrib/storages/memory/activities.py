@@ -2,11 +2,13 @@
 
 __all__ = ("AuthMemoryActivitiesStorage",)
 
+import datetime
 import typing as t
 
 from ingot_auth.storages import (
     AuthActivityQuery,
     AuthActivityRecord,
+    AuthSlice,
     BaseAuthActivitiesStorage,
 )
 
@@ -14,21 +16,44 @@ from .state import AuthMemoryStateMixin
 
 
 class AuthMemoryActivitiesStorage(AuthMemoryStateMixin, BaseAuthActivitiesStorage):
-    """The activity log in memory, the records in the order they came."""
+    """
+    The activity log in memory: a list a slice, the records in the order they
+    came; the slices out of the transactions, as a backend cuts them.
+    """
+
+    MEMORY_OUTSIDE: t.ClassVar = frozenset({"_slices"})
 
     def __init__(self) -> None:
         super().__init__()
-        self._records: list[AuthActivityRecord] = []
+        self._slices: dict[str, AuthSlice] = {}
+        self._records: dict[str, list[AuthActivityRecord]] = {}
 
     @t.override
-    async def _append(self, record: AuthActivityRecord) -> None:
-        self._records.append(record)
+    async def _get_slices(self, *, fresh: bool) -> tuple[AuthSlice, ...]:
+        return tuple(self._slices.values())
 
     @t.override
-    async def _find(self, query: AuthActivityQuery) -> tuple[AuthActivityRecord, ...]:
-        found = [
-            record for record in reversed(self._records) if _matches(record, query)
-        ]
+    async def _count(self, kept: AuthSlice) -> int:
+        return len(self._records.get(kept.uid, ()))
+
+    @t.override
+    async def _add_slice(
+        self, uid: str, since: datetime.datetime, until: datetime.datetime
+    ) -> None:
+        self._slices.setdefault(
+            uid, AuthSlice(uid=uid, since=since, until=until, count=0, location=uid)
+        )
+
+    @t.override
+    async def _append(self, kept: AuthSlice, record: AuthActivityRecord) -> None:
+        self._records.setdefault(kept.uid, []).append(record)
+
+    @t.override
+    async def _find(
+        self, kept: AuthSlice, query: AuthActivityQuery
+    ) -> tuple[AuthActivityRecord, ...]:
+        records = self._records.get(kept.uid, [])
+        found = [record for record in reversed(records) if _matches(record, query)]
         found.sort(key=lambda record: record.when, reverse=True)  # stable
         return tuple(found[: query.limit])
 

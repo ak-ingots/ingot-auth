@@ -10,8 +10,11 @@ from ingots.defaults.operations import Caller, OperationPermissionsError
 from ingots.puer import Slot
 from ingots.defaults.cli import CommandRunner
 
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
+from ingot_auth.__main__ import (
+    AuthMemoryProject,
+    AuthMemoryUnit,
+    AuthMonthlyMemoryStorage,
+)
 from ingot_auth.contrib.storages.memory.sessions import AuthMemorySessionsStorage
 from ingot_auth.activities import AuthListActivitiesParameters
 from ingot_auth.sessions import AuthListSessionsParameters
@@ -20,7 +23,7 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
     AuthSessionRecord,
 )
-from tests import QUIET, ROOT
+from tests import QUIET, ROOT, find_activities
 
 NOW = datetime.datetime(2026, 11, 15, 12, tzinfo=datetime.UTC)
 
@@ -71,12 +74,11 @@ class RecordTestCase(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(record[0].attr_values, {1: "phone"})
         self.assertNotIn(phone.token, repr(record))
-        log = self.project.auth.storage.activities
         for session in record[:3]:
             query = AuthListActivitiesParameters(
                 entity_type="auth.sessions", entity_uid=session.uid
             )
-            (closed,) = await log.find(query)
+            (closed,) = await find_activities(self.project, query)
             self.assertEqual(closed.who, "a1")
         open_only = await self.run_operation(
             self.sessions.op_list,
@@ -100,7 +102,7 @@ class RecordTestCase(unittest.IsolatedAsyncioTestCase):
             record[0].close_reason, AuthSessionCloseReason.EXPIRED_ABSOLUTE
         )
         query = AuthListActivitiesParameters(entity_uid=opened.session_uid)
-        (expired,) = await self.project.auth.storage.activities.find(query)
+        (expired,) = await find_activities(self.project, query)
         self.assertEqual(expired.who, "auth.system")
 
     async def test_the_user_may_not_read_the_record(self) -> None:
@@ -153,7 +155,7 @@ class SeededSessionsStorage(AuthMemorySessionsStorage):
             self._sessions[record.uid] = record
 
 
-class SeededStorage(AuthMemoryStorage):
+class SeededStorage(AuthMonthlyMemoryStorage):
     sessions = Slot(SeededSessionsStorage)
 
 

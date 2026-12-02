@@ -17,6 +17,7 @@ __all__ = (
     "AuthActivitiesAuditorsGroup",
     "AuthActivitiesUnit",
     "AuthActivityContext",
+    "AuthActivitySlicesUnit",
     "AuthListActivitiesOperation",
     "AuthListActivitiesParameters",
     "AuthStrictActivityFailure",
@@ -46,6 +47,7 @@ from .failures import (
     BaseAuthActivityFailure,
 )
 from .groups import AuthActivitiesAuditorsGroup
+from .slices import AuthActivitySlicesUnit
 from .data import AuthActivityContext
 from .operations import AuthListActivitiesOperation, AuthListActivitiesParameters
 
@@ -57,8 +59,9 @@ class AuthActivitiesUnit(AuthGroupsOwner, OperationsOwner, Unit):
     """
     The activity log: :meth:`record`, which the operations of the auth call,
     the strategy of a failure to write it in the slot ``failure``, none by
-    default, which the project declares, and the read of it by the auditors,
-    ``auth.activities.grp_auditors``.
+    default, which the project declares, its slices, ``slices``, and the
+    read of it by the auditors, ``auth.activities.grp_auditors``, a slice at
+    a time; the slicing is of its storage.
     """
 
     class Flags(PermissionFlags):
@@ -77,6 +80,8 @@ class AuthActivitiesUnit(AuthGroupsOwner, OperationsOwner, Unit):
     permissions = PermissionsSlot(Flags)
 
     failure = Slot(BaseAuthActivityFailure)  # type: ignore[type-abstract]
+
+    slices = Slot(AuthActivitySlicesUnit)
 
     op_list = Factory(AuthListActivitiesOperation)
 
@@ -108,7 +113,7 @@ class AuthActivitiesUnit(AuthGroupsOwner, OperationsOwner, Unit):
             when=self._get_now(),
         )
         try:
-            await self.project.auth.storage.activities.append(record)
+            await self.slices.get_archive().append(record.when, record)
         except Exception as error:
             self.failure.handle(error, record)
 

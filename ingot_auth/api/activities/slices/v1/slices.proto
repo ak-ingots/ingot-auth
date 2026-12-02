@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package ingot_auth.api.activities.slices.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// The slices of the activity log: its records kept by spans of time, cut by
+// the storage itself, listed by the auditors.
+service Slices {
+  // Requires PERMISSION_CAN_LIST.
+  rpc ListSlices(ListSlicesRequest) returns (ListSlicesResponse);
+}
+
+// The bits of the domain `auth.activities.slices` its operations require: an
+// aid for a client building its interface, the server checks them anyway.
+enum Permission {
+  PERMISSION_UNSPECIFIED = 0;
+  PERMISSION_CAN_LIST = 1;
+}
+
+// A slice of the log, since included, until not.
+message Slice {
+  // of its start: 202612010000
+  string uid = 1;
+  google.protobuf.Timestamp since = 2;
+  google.protobuf.Timestamp until = 3;
+  // how many records, approximate where the storage counts so
+  uint64 count = 4;
+  // where the storage keeps it, a collection of MongoDB: for an export by
+  // its tools
+  string location = 5;
+}
+
+message ListSlicesRequest {}
+
+message ListSlicesResponse {
+  // the newest first, one cut ahead too
+  repeated Slice slices = 1;
+}

@@ -137,6 +137,7 @@ class ListActivitiesRequest(_message.Message):
     SINCE_FIELD_NUMBER: _builtins.int
     UNTIL_FIELD_NUMBER: _builtins.int
     LIMIT_FIELD_NUMBER: _builtins.int
+    SLICE_UID_FIELD_NUMBER: _builtins.int
     entity_type: _builtins.str
     """each filter optional"""
     entity_uid: _builtins.str
@@ -145,6 +146,10 @@ class ListActivitiesRequest(_message.Message):
     action: Global___Action.ValueType
     limit: _builtins.int
     """100 by default"""
+    slice_uid: _builtins.str
+    """the slice of the log, of the service Slices; the newest that began if
+    none, a slice at a time
+    """
     @_builtins.property
     def since(self) -> _timestamp_pb2.Timestamp:
         """since included, until not"""
@@ -162,10 +167,11 @@ class ListActivitiesRequest(_message.Message):
         since: _timestamp_pb2.Timestamp | None = ...,
         until: _timestamp_pb2.Timestamp | None = ...,
         limit: _builtins.int = ...,
+        slice_uid: _builtins.str | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["_entity_type", b"_entity_type", "_entity_uid", b"_entity_uid", "_session_uid", b"_session_uid", "_who", b"_who", "entity_type", b"entity_type", "entity_uid", b"entity_uid", "session_uid", b"session_uid", "since", b"since", "until", b"until", "who", b"who"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_entity_type", b"_entity_type", "_entity_uid", b"_entity_uid", "_session_uid", b"_session_uid", "_slice_uid", b"_slice_uid", "_who", b"_who", "entity_type", b"entity_type", "entity_uid", b"entity_uid", "session_uid", b"session_uid", "since", b"since", "slice_uid", b"slice_uid", "until", b"until", "who", b"who"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["_entity_type", b"_entity_type", "_entity_uid", b"_entity_uid", "_session_uid", b"_session_uid", "_who", b"_who", "action", b"action", "entity_type", b"entity_type", "entity_uid", b"entity_uid", "limit", b"limit", "session_uid", b"session_uid", "since", b"since", "until", b"until", "who", b"who"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_entity_type", b"_entity_type", "_entity_uid", b"_entity_uid", "_session_uid", b"_session_uid", "_slice_uid", b"_slice_uid", "_who", b"_who", "action", b"action", "entity_type", b"entity_type", "entity_uid", b"entity_uid", "limit", b"limit", "session_uid", b"session_uid", "since", b"since", "slice_uid", b"slice_uid", "until", b"until", "who", b"who"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     _WhichOneofReturnType__entity_type: _TypeAlias = _typing.Literal["entity_type"]  # noqa: Y015
     _WhichOneofArgType__entity_type: _TypeAlias = _typing.Literal["_entity_type", b"_entity_type"]  # noqa: Y015
@@ -173,6 +179,8 @@ class ListActivitiesRequest(_message.Message):
     _WhichOneofArgType__entity_uid: _TypeAlias = _typing.Literal["_entity_uid", b"_entity_uid"]  # noqa: Y015
     _WhichOneofReturnType__session_uid: _TypeAlias = _typing.Literal["session_uid"]  # noqa: Y015
     _WhichOneofArgType__session_uid: _TypeAlias = _typing.Literal["_session_uid", b"_session_uid"]  # noqa: Y015
+    _WhichOneofReturnType__slice_uid: _TypeAlias = _typing.Literal["slice_uid"]  # noqa: Y015
+    _WhichOneofArgType__slice_uid: _TypeAlias = _typing.Literal["_slice_uid", b"_slice_uid"]  # noqa: Y015
     _WhichOneofReturnType__who: _TypeAlias = _typing.Literal["who"]  # noqa: Y015
     _WhichOneofArgType__who: _TypeAlias = _typing.Literal["_who", b"_who"]  # noqa: Y015
     @_typing.overload
@@ -181,6 +189,8 @@ class ListActivitiesRequest(_message.Message):
     def WhichOneof(self, oneof_group: _WhichOneofArgType__entity_uid) -> _WhichOneofReturnType__entity_uid | None: ...
     @_typing.overload
     def WhichOneof(self, oneof_group: _WhichOneofArgType__session_uid) -> _WhichOneofReturnType__session_uid | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__slice_uid) -> _WhichOneofReturnType__slice_uid | None: ...
     @_typing.overload
     def WhichOneof(self, oneof_group: _WhichOneofArgType__who) -> _WhichOneofReturnType__who | None: ...
 

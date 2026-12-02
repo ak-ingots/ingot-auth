@@ -28,6 +28,7 @@ __all__ = (
     "AuthStarletteProfileNotFoundPolicy",
     "AuthStarletteSessionExpiredPolicy",
     "AuthStarletteSessionNotFoundPolicy",
+    "AuthStarletteSliceNotFoundPolicy",
     "AuthStarletteSessionsLimitPolicy",
     "BaseAuthStarletteErrorPolicy",
 )
@@ -56,6 +57,7 @@ from ingot_auth.api.errors import (
     AuthOwnSessionNotFoundStatus,
     AuthPasswordRefusedStatus,
     AuthPinInvalidStatus,
+    AuthSliceNotFoundStatus,
     AuthProofLockedStatus,
     AuthProofNotConfiguredStatus,
     AuthProofRefusedStatus,
@@ -238,6 +240,12 @@ class AuthStarlettePinInvalidPolicy(AuthPinInvalidStatus, BaseAuthStarletteError
     pass
 
 
+class AuthStarletteSliceNotFoundPolicy(
+    AuthSliceNotFoundStatus, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
 class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     """
     The policies of the auth: the errors unit of Starlette takes it as a
@@ -268,3 +276,4 @@ class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     auth_proof_locked = Slot(AuthStarletteProofLockedPolicy)
     auth_sign_in_required = Slot(AuthStarletteSignInRequiredPolicy)
     auth_pin_invalid = Slot(AuthStarlettePinInvalidPolicy)
+    auth_slice_not_found = Slot(AuthStarletteSliceNotFoundPolicy)
