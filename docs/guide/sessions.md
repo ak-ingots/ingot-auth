@@ -131,6 +131,19 @@ still. `auth.grp_signed_in` grants the flags, `CAN_LIST_OWN` and
 class of the group, a kiosk. Over gRPC, the service `Sessions` of
 `ingot_auth.api.sessions.v1`, in `AuthGrpcSessionsBinding`.
 
+## Tokens
+
+The token of a session, and the uid of an attempt of a flow, are what a
+client keeps and sends back: `<version>.<region>.<secret>`, `1.0.` then 256
+random bits of the characters of URLs. The region is that of the process
+that gave it, `AUTH_REGION`, so that a gateway in front of several regions
+routes a request by `get_token_region()` of `ingot_auth.tokens`, never by a
+search of the databases ([ADR 0021](https://github.com/ak-ingots/ingots-libs/blob/main/docs/adr/0021-keep-the-data-of-an-owner-apart.md));
+the storage keeps the hash of the whole token, so that a region changed by a
+client finds no session, refused as any token unknown. A client keeps the
+token as it is. The format is a contract with the routing: changed by a new
+version alone.
+
 ## Callers
 
 A request brings the token of its session, and

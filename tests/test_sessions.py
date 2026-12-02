@@ -119,7 +119,8 @@ class SessionsTestCase(unittest.IsolatedAsyncioTestCase):
         first = opened.token
         second = (await self.sessions.open("a1", "nickname", {})).token
         self.assertNotEqual(first, second)
-        self.assertEqual(len(first), 43)  # 256 bits in base64
+        # the version, the region of the process, 256 bits in base64
+        self.assertRegex(first, r"\A1\.0\.[A-Za-z0-9_-]{43}\Z")
         session = await self.project.auth.storage.sessions.find(hash_token(first))
         self.assertNotIn(first, repr(session))
         self.assertNotIn(first, repr(opened))

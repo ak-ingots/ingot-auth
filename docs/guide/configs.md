@@ -8,6 +8,7 @@ of the mail, `MAIL_FROM` the sender of the mail of the methods and
 | Name | Default | Meaning |
 |---|---|---|
 | `AUTH_LOGGING_LEVEL` | `INFO` | the level of the logger of the addon, `ingot_auth` |
+| `AUTH_REGION` | `0` | the region of the process, in the tokens it gives, `[a-z0-9]+(-[a-z0-9]+)*`: one of a deployment, so that a gateway routes a request by its token ({doc}`sessions`) |
 | `AUTH_ATTEMPT_TTL` | `600` | the seconds an attempt of a sign-up, a sign-in waits for an answer |
 | `AUTH_ATTEMPT_MAX_FAILURES` | `5` | the answers refused before an attempt is over |
 | `AUTH_SESSION_TTL` | `2592000` | the seconds a session of a fixed lifetime lives from its sign-in, 30 days |
