@@ -159,18 +159,43 @@ A session closed stays kept, with the time and the reason it closed: the
 record of a sign-in. Who closed it, its own user signing out or revoking,
 the server when it expired, the activity log tells, by the uid of the
 session, `auth activities list --entity auth.sessions:<uid>`
-({doc}`activities`). An operator reads the
-sessions of a profile, `auth.sessions.op_list`, those open, or all of them
-with the closed ones, by the time they opened, never a token nor its hash:
+({doc}`activities`).
 
-```console
-$ python -m app auth sessions list 0f6c… --closed
+The closed sessions are an archive, as the log is: closing moves a session
+from the open ones into the slice of its `closed_at`, in one transaction,
+so that the open ones stay few, as many as the users signed in, and the
+search of a token reads them alone. How it is sliced is a strategy in the
+slot `slicing` of the storage of the closed sessions, which the
+application declares, as for the log:
+
+```python
+class AppClosedSessionsStorage(AuthMongoDbClosedSessionsStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class AppSessionsStorage(AuthMongoDbSessionsStorage):
+    closed = Slot(AppClosedSessionsStorage)
 ```
 
-Over gRPC, `ListSessions` of the service `Sessions`, which
-`AuthGrpcAdminBinding` serves too. `auth.sessions.grp_admins` grants the
-flag, `CAN_LIST` of `auth.sessions`; a user reads its own open sessions
-alone.
+An operator reads the open sessions of a profile, `auth.sessions.op_list`,
+by the time they opened; the closed ones a slice at a time,
+`op_list_closed`, of a profile or of every one, the latest closed first,
+the newest slice that began if none is given; the slices themselves,
+`auth.sessions.slices`; never a token nor its hash:
+
+```console
+$ python -m app auth sessions list 0f6c…
+$ python -m app auth sessions slices list
+202612010000	2026-12-01T00:00:00+00:00	2027-01-01T00:00:00+00:00	12	auth_sessions_closed_202612010000
+$ python -m app auth sessions list-closed 0f6c… --slice 202612010000
+```
+
+Over gRPC, `ListSessions` and `ListClosedSessions` of the service
+`Sessions`, `ListSlices` of the service `Slices` of
+`ingot_auth.api.sessions.slices.v1`, which `AuthGrpcAdminBinding` serves
+too. `auth.sessions.grp_admins` grants the flags, `CAN_LIST` of
+`auth.sessions` and of `auth.sessions.slices`; a user reads its own open
+sessions alone.
 
 ## Revoking every session of a profile
 

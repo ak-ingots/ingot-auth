@@ -6,6 +6,8 @@ from ingot_auth.contrib.caches.redis import AuthRedisCache
 from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
 from ingot_auth.contrib.storages.mongodb import (
     AuthMongoDbActivitiesStorage,
+    AuthMongoDbClosedSessionsStorage,
+    AuthMongoDbSessionsStorage,
     AuthMongoDbStorage,
 )
 from ingot_auth.methods import AuthMethodsUnit
@@ -59,7 +61,16 @@ class AppActivitiesStorage(AuthMongoDbActivitiesStorage):
     slicing = Slot(AuthMonthlySlicing)
 
 
+class AppClosedSessionsStorage(AuthMongoDbClosedSessionsStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class AppSessionsStorage(AuthMongoDbSessionsStorage):
+    closed = Slot(AppClosedSessionsStorage)
+
+
 class AppStorage(AuthMongoDbStorage):
+    sessions = Slot(AppSessionsStorage)
     activities = Slot(AppActivitiesStorage)
 
 

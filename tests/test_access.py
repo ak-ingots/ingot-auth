@@ -292,6 +292,7 @@ class GroupsTestCase(unittest.TestCase):
                 AuthSessionsUnit.Flags.CAN_LIST,
                 AuthSessionsUnit.Flags.CAN_REVOKE,
                 AuthSessionsUnit.Flags.CAN_SWEEP,
+                {"auth.sessions.slices": 1},
             ),
         )
 
@@ -539,7 +540,7 @@ class CommandsTestCase(unittest.TestCase):
                 "auth.sessions.grp_managers\tauth.sessions.attrs=15"
                 "\tauth.sessions.presets=15\n"
                 "auth.sessions.grp_admins\tauth.sessions=28\tauth.sessions.attrs=15"
-                "\tauth.sessions.presets=63\n"
+                "\tauth.sessions.presets=63\tauth.sessions.slices=1\n"
                 "auth.activities.grp_auditors\tauth.activities=1"
                 "\tauth.activities.slices=1\n"
                 "shop.grp_buyers\tshop=1\n"

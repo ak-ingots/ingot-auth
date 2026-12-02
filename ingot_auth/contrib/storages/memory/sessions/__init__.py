@@ -1,6 +1,7 @@
 """The storage of the sessions in memory."""
 
 __all__ = (
+    "AuthMemoryClosedSessionsStorage",
     "AuthMemorySessionAttrsStorage",
     "AuthMemorySessionPresetsStorage",
     "AuthMemorySessionsStorage",
@@ -13,7 +14,6 @@ import typing as t
 from ingots.puer import Slot
 
 from ingot_auth.storages import (
-    AuthSessionCloseReason,
     AuthSessionNotFoundError,
     AuthSessionRecord,
     AuthSessionsStorage,
@@ -21,14 +21,19 @@ from ingot_auth.storages import (
 
 from ..state import AuthMemoryStateMixin
 from .attrs import AuthMemorySessionAttrsStorage
+from .closed import AuthMemoryClosedSessionsStorage
 from .presets import AuthMemorySessionPresetsStorage
 
 
 class AuthMemorySessionsStorage(AuthMemoryStateMixin, AuthSessionsStorage):
-    """The storage of the sessions in memory: the sessions by their ids."""
+    """
+    The storage of the sessions in memory: the open sessions by their ids;
+    the closed ones in :attr:`closed`, whose slicing a project declares.
+    """
 
     attrs = Slot(AuthMemorySessionAttrsStorage)
     presets = Slot(AuthMemorySessionPresetsStorage)
+    closed = Slot(AuthMemoryClosedSessionsStorage)
 
     def __init__(self) -> None:
         super().__init__()
@@ -54,19 +59,6 @@ class AuthMemorySessionsStorage(AuthMemoryStateMixin, AuthSessionsStorage):
         )
 
     @t.override
-    async def _get_all(self, uid: str) -> tuple[AuthSessionRecord, ...]:
-        return tuple(
-            sorted(
-                (
-                    session
-                    for session in self._sessions.values()
-                    if session.profile_uid == uid
-                ),
-                key=lambda session: (session.opened_at, session.uid),
-            )
-        )
-
-    @t.override
     async def _get_all_open(
         self, after: str | None, limit: int
     ) -> tuple[AuthSessionRecord, ...]:
@@ -86,16 +78,10 @@ class AuthMemorySessionsStorage(AuthMemoryStateMixin, AuthSessionsStorage):
         self._sessions[session_uid] = dataclasses.replace(session, seen_at=seen_at)
 
     @t.override
-    async def _close(
-        self,
-        session_uid: str,
-        reason: AuthSessionCloseReason,
-        closed_at: datetime.datetime,
-    ) -> None:
+    async def _take(self, session_uid: str) -> AuthSessionRecord:
         session = self._find_open(session_uid)
-        self._sessions[session_uid] = dataclasses.replace(
-            session, closed_at=closed_at, close_reason=reason
-        )
+        del self._sessions[session_uid]
+        return session
 
     def _find_open(self, session_uid: str) -> AuthSessionRecord:
         """:raises AuthSessionNotFoundError: no session of the id is open."""

@@ -79,6 +79,7 @@ class AuthSessionsAdminsGroup(AuthGroup):
         sessions = self.parent.permissions
         attrs = self.parent.attrs.permissions
         presets = self.parent.presets.permissions
+        slices = self.parent.slices.permissions
         return (
             super()._get_permissions()
             | sessions(
@@ -100,4 +101,5 @@ class AuthSessionsAdminsGroup(AuthGroup):
                 presets.flags.CAN_BIND,
                 presets.flags.CAN_UNBIND,
             )
+            | slices(slices.flags.CAN_LIST)
         )

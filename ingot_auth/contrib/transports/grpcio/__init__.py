@@ -58,6 +58,7 @@ __all__ = (
     "AuthGrpcSessionAttrsBinding",
     "AuthGrpcSessionAttrsServicer",
     "AuthGrpcSessionRegistriesBinding",
+    "AuthGrpcSessionSlicesServicer",
     "AuthGrpcSessionsBinding",
     "AuthGrpcSessionsServicer",
     "AuthGrpcSessionPresetsBinding",
@@ -108,6 +109,7 @@ from .profiles import (
     AuthGrpcTagsServicer,
 )
 from .sessions import (
+    AuthGrpcSessionSlicesServicer,
     AuthGrpcSessionAttrsBinding,
     AuthGrpcSessionAttrsServicer,
     AuthGrpcSessionRegistriesBinding,

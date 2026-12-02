@@ -53,9 +53,9 @@ class SessionsScenario(GameMixin, ProjectTestCase):
             await self.get_own_profile(token)
         self.assertEqual(len(await self.list_own_sessions(kept[-1])), SESSIONS_MAX)
         rows = read_lines(
-            await self.operator.run("auth", "sessions", "list", uid, "--closed")
+            await self.operator.run("auth", "sessions", "list-closed", uid)
         )
-        self.assertEqual([row[-1] for row in rows if len(row) == 6], ["evicted"])
+        self.assertEqual([row[5] for row in rows], ["evicted"])
 
     async def test_a_session_of_another_player_is_not_found(self) -> None:
         (mine,) = await self.sign_up_and_in()

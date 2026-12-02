@@ -1,6 +1,7 @@
 """The storage of the sessions in MongoDB."""
 
 __all__ = (
+    "AuthMongoDbClosedSessionsStorage",
     "AuthMongoDbSessionAttrsStorage",
     "AuthMongoDbSessionPresetsStorage",
     "AuthMongoDbSessionsStorage",
@@ -12,15 +13,15 @@ import typing as t
 from ingots.puer import Slot
 
 from ingot_auth.storages import (
-    AuthSessionCloseReason,
     AuthSessionNotFoundError,
     AuthSessionRecord,
     AuthSessionsStorage,
 )
 
 from ..collection import AuthMongoDbCollectionMixin
-from ..values import build_bson_attr_values, build_attr_values
+from ..values import build_bson_attr_values
 from .attrs import AuthMongoDbSessionAttrsStorage
+from .closed import AuthMongoDbClosedSessionsStorage, build_session
 from .presets import AuthMongoDbSessionPresetsStorage
 
 if t.TYPE_CHECKING:
@@ -31,17 +32,21 @@ if t.TYPE_CHECKING:
 
 class AuthMongoDbSessionsStorage(AuthMongoDbCollectionMixin, AuthSessionsStorage):
     """
-    The storage of the sessions in MongoDB: a document a session, its id the
-    ``_id``, a unique index over the hashes of the tokens, which a request
-    finds an open one by, and one over the uids, which the open sessions of a
+    The storage of the sessions in MongoDB: a document an open session, its
+    id the ``_id``, a unique index over the hashes of the tokens, which a
+    request finds it by, and one over the uids, which the open sessions of a
     profile are found by, and one over the open ones by their ids, which a
-    sweep pages through; and the storages of its slots.
+    sweep pages through; a session closed moved to the archive of
+    :attr:`closed`, so that the collection stays as large as the sessions
+    open; and the storages of its slots. A closed session kept by a version
+    before stays, unread, no migration.
     """
 
     MONGODB_COLLECTION: t.ClassVar[str] = "auth_sessions"
 
     attrs = Slot(AuthMongoDbSessionAttrsStorage)
     presets = Slot(AuthMongoDbSessionPresetsStorage)
+    closed = Slot(AuthMongoDbClosedSessionsStorage)
 
     @t.override
     async def _open(self, session: AuthSessionRecord) -> None:
@@ -70,7 +75,7 @@ class AuthMongoDbSessionsStorage(AuthMongoDbCollectionMixin, AuthSessionsStorage
         )
         if document is None:
             raise AuthSessionNotFoundError.for_token()
-        return _build_session(document)
+        return build_session(document)
 
     @t.override
     async def _get_open(self, uid: str) -> tuple[AuthSessionRecord, ...]:
@@ -78,15 +83,7 @@ class AuthMongoDbSessionsStorage(AuthMongoDbCollectionMixin, AuthSessionsStorage
         documents = collection.find(
             {"profile_uid": uid, "closed_at": None}, session=self._mongodb_get_session()
         )
-        return tuple([_build_session(document) async for document in documents])
-
-    @t.override
-    async def _get_all(self, uid: str) -> tuple[AuthSessionRecord, ...]:
-        collection = await self._mongodb_get_collection()
-        documents = collection.find(
-            {"profile_uid": uid}, session=self._mongodb_get_session()
-        ).sort([("opened_at", 1), ("_id", 1)])
-        return tuple([_build_session(document) async for document in documents])
+        return tuple([build_session(document) async for document in documents])
 
     @t.override
     async def _get_all_open(
@@ -101,7 +98,7 @@ class AuthMongoDbSessionsStorage(AuthMongoDbCollectionMixin, AuthSessionsStorage
             .sort("_id", 1)
             .limit(limit)
         )
-        return tuple([_build_session(document) async for document in documents])
+        return tuple([build_session(document) async for document in documents])
 
     @t.override
     async def _touch(self, session_uid: str, seen_at: datetime.datetime) -> None:
@@ -115,21 +112,15 @@ class AuthMongoDbSessionsStorage(AuthMongoDbCollectionMixin, AuthSessionsStorage
             raise AuthSessionNotFoundError.for_uid(session_uid)
 
     @t.override
-    async def _close(
-        self,
-        session_uid: str,
-        reason: AuthSessionCloseReason,
-        closed_at: datetime.datetime,
-    ) -> None:
+    async def _take(self, session_uid: str) -> AuthSessionRecord:
         collection = await self._mongodb_get_collection()
-        changes = {"closed_at": closed_at, "close_reason": reason.value}
-        result = await collection.update_one(
+        document = await collection.find_one_and_delete(
             {"_id": session_uid, "closed_at": None},
-            {"$set": changes},
             session=self._mongodb_get_session(),
         )
-        if not result.matched_count:
+        if document is None:
             raise AuthSessionNotFoundError.for_uid(session_uid)
+        return build_session(document)
 
     @t.override
     async def _mongodb_create_indexes(
@@ -138,18 +129,3 @@ class AuthMongoDbSessionsStorage(AuthMongoDbCollectionMixin, AuthSessionsStorage
         await collection.create_index("token_hash", unique=True)
         await collection.create_index([("profile_uid", 1), ("closed_at", 1)])
         await collection.create_index([("closed_at", 1), ("_id", 1)])
-
-
-def _build_session(document: "Document") -> AuthSessionRecord:
-    close_reason = document.get("close_reason")
-    return AuthSessionRecord(
-        uid=document["_id"],
-        profile_uid=document["profile_uid"],
-        method=document["method"],
-        token_hash=document["token_hash"],
-        attr_values=build_attr_values(document["attr_values"]),
-        opened_at=document["opened_at"],
-        seen_at=document["seen_at"],
-        closed_at=document.get("closed_at"),
-        close_reason=close_reason and AuthSessionCloseReason(close_reason),
-    )

@@ -4,6 +4,7 @@ the items of the registries of their attributes and presets.
 """
 
 __all__ = (
+    "AuthClosedSessionQuery",
     "AuthSessionAttr",
     "AuthSessionAttrSource",
     "AuthSessionCloseReason",
@@ -104,3 +105,14 @@ class AuthSessionPresetBinding:
     preset_uid: int
     attr_uid: int
     required: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AuthClosedSessionQuery:
+    """
+    What the closed sessions of a slice found match: of a profile, or of
+    every one; the latest closed first, ``limit`` at most.
+    """
+
+    profile_uid: str | None = None
+    limit: int = 100

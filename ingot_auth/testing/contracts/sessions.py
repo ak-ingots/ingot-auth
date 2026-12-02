@@ -5,8 +5,12 @@ __all__ = ("AuthSessionsStorageContract", "create_session")
 import dataclasses
 import datetime
 import decimal
+import typing as t
+from unittest import mock
 
 from ingot_auth.storages import (
+    AuthClosedSessionQuery,
+    AuthMonthlySlicing,
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
     AuthSessionRecord,
@@ -14,6 +18,10 @@ from ingot_auth.storages import (
 
 from .base import BaseAuthContract
 from .profiles import NOW
+
+MINUTE: t.Final = datetime.timedelta(minutes=1)
+# the slice of NOW by the month
+NOVEMBER: t.Final = "202611010000"
 
 
 def create_session(
@@ -37,8 +45,15 @@ def create_session(
 class AuthSessionsStorageContract(BaseAuthContract):
     """
     The sessions of a storage: found open by the hash of the token, and by the
-    uid of their profile.
+    uid of their profile; closed, moved into the slice of their closing.
     """
+
+    @t.override
+    async def asyncSetUp(self) -> None:
+        await super().asyncSetUp()
+        # the slicing of the consumer is its own: the contract takes a month
+        closed = type(self.project.auth.storage.sessions.closed)
+        self.enterContext(mock.patch.object(closed, "slicing", AuthMonthlySlicing()))
 
     async def test_an_open_session_is_found_as_opened(self) -> None:
         sessions = self.project.auth.storage.sessions
@@ -74,7 +89,7 @@ class AuthSessionsStorageContract(BaseAuthContract):
         self.assertCountEqual(await sessions.get_open("a1"), (first, second))
         self.assertEqual(await sessions.get_open("c3"), ())
 
-    async def test_the_sessions_of_a_profile_come_closed_too(self) -> None:
+    async def test_a_closed_session_moves_to_the_slice_of_its_closing(self) -> None:
         sessions = self.project.auth.storage.sessions
         later = NOW + datetime.timedelta(hours=1)
         first = create_session("s3", "h3")
@@ -82,16 +97,40 @@ class AuthSessionsStorageContract(BaseAuthContract):
         for session in (second, create_session("s2", "h2", uid="b2"), first):
             await sessions.open(session)
         await sessions.close("s3", AuthSessionCloseReason.REVOKED, later)
-        await sessions.close("s1", AuthSessionCloseReason.EXPIRED_IDLE, later)
+        await sessions.close("s1", AuthSessionCloseReason.EXPIRED_IDLE, later + MINUTE)
         closed = dataclasses.replace(
             first, closed_at=later, close_reason=AuthSessionCloseReason.REVOKED
         )
         expired = dataclasses.replace(
-            second, closed_at=later, close_reason=AuthSessionCloseReason.EXPIRED_IDLE
+            second,
+            closed_at=later + MINUTE,
+            close_reason=AuthSessionCloseReason.EXPIRED_IDLE,
         )
-        self.assertEqual(await sessions.get_all("a1"), (closed, expired))
         self.assertEqual(await sessions.get_open("a1"), ())
-        self.assertEqual(await sessions.get_all("c3"), ())
+        for query, found in (
+            (AuthClosedSessionQuery(profile_uid="a1"), (expired, closed)),
+            (AuthClosedSessionQuery(profile_uid="a1", limit=1), (expired,)),
+            (AuthClosedSessionQuery(), (expired, closed)),
+            (AuthClosedSessionQuery(profile_uid="c3"), ()),
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(await sessions.closed.find(NOVEMBER, query), found)
+        (kept,) = [s for s in await sessions.closed.get_slices() if s.uid == NOVEMBER]
+        self.assertEqual(kept.count, 2)
+
+    async def test_a_closing_rolled_back_leaves_the_session_open(self) -> None:
+        storage = self.project.auth.storage
+        await storage.sessions.open(create_session())
+        await storage.sessions.closed.prepare(NOW)  # as begin() for now
+        with self.assertRaises(LookupError):
+            async with storage.transaction():
+                await storage.sessions.close(
+                    "s1", AuthSessionCloseReason.SIGNED_OUT, NOW
+                )
+                raise LookupError("rolled back")
+        self.assertEqual((await storage.sessions.find("h1")).uid, "s1")
+        query = AuthClosedSessionQuery()
+        self.assertEqual(await storage.sessions.closed.find(NOVEMBER, query), ())
 
     async def test_an_open_session_is_found_as_seen(self) -> None:
         sessions = self.project.auth.storage.sessions

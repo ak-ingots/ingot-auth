@@ -9,6 +9,8 @@ these registries. Their storage is in
 __all__ = (
     "AuthEvictOldestLimit",
     "AuthFixedLifetime",
+    "AuthListClosedSessionsOperation",
+    "AuthListClosedSessionsParameters",
     "AuthListOwnSessionsOperation",
     "AuthListSessionsOperation",
     "AuthListSessionsParameters",
@@ -31,6 +33,7 @@ __all__ = (
     "AuthSessionsManagersGroup",
     "AuthSlidingFixedLifetime",
     "AuthSlidingLifetime",
+    "AuthSessionSlicesUnit",
     "AuthSessionToken",
     "AuthSessionsUnit",
     "AuthSweepSessionsOperation",
@@ -94,6 +97,8 @@ from .limits import (
     BaseAuthSessionsLimit,
 )
 from .operations import (
+    AuthListClosedSessionsOperation,
+    AuthListClosedSessionsParameters,
     AuthListOwnSessionsOperation,
     AuthListSessionsOperation,
     AuthListSessionsParameters,
@@ -106,6 +111,7 @@ from .operations import (
     AuthSweepSessionsParameters,
 )
 from .presets import AuthSessionPresetsUnit
+from .slices import AuthSessionSlicesUnit
 
 if t.TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -167,11 +173,13 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
     op_revoke_own = Factory(AuthRevokeOwnSessionOperation)
     op_revoke_others = Factory(AuthRevokeOtherSessionsOperation)
     op_list = Factory(AuthListSessionsOperation)
+    op_list_closed = Factory(AuthListClosedSessionsOperation)
     op_revoke_all = Factory(AuthRevokeAllSessionsOperation)
     op_sweep = Factory(AuthSweepSessionsOperation)
 
     attrs = Slot(AuthSessionAttrsUnit)
     presets = Slot(AuthSessionPresetsUnit)
+    slices = Slot(AuthSessionSlicesUnit)
     lifetime = Slot(BaseAuthSessionLifetime)  # type: ignore[type-abstract]
     deriver = Slot(BaseAuthSessionAttrsDeriver)  # type: ignore[type-abstract]
     limit = Slot(BaseAuthSessionsLimit)  # type: ignore[type-abstract]

@@ -8,6 +8,7 @@ chooses: the client by a hook, the names of the database and the collection.
 __all__ = (
     "AuthMongoDbAccessStorage",
     "AuthMongoDbActivitiesStorage",
+    "AuthMongoDbClosedSessionsStorage",
     "AuthMongoDbAttrsStorage",
     "AuthMongoDbCollectionMixin",
     "AuthMongoDbIdentitiesStorage",
@@ -46,6 +47,7 @@ from .profiles import (
 )
 from .registry import AuthMongoDbRegistryStorage
 from .sessions import (
+    AuthMongoDbClosedSessionsStorage,
     AuthMongoDbSessionAttrsStorage,
     AuthMongoDbSessionPresetsStorage,
     AuthMongoDbSessionsStorage,

@@ -10,6 +10,7 @@ __all__ = (
 import typing as t
 
 from ingot_auth.sessions import (
+    AuthListClosedSessionsParameters,
     AuthListSessionsParameters,
     AuthOwnSession,
     AuthRevokeAllSessionsParameters,
@@ -81,12 +82,28 @@ class AuthSessionsRpc(AuthSessionRpc):
     async def rpc_list_sessions(
         self, request: sessions_pb2.ListSessionsRequest, context: "BaseAuthRpcContext"
     ) -> sessions_pb2.ListSessionsResponse:
-        parameters = AuthListSessionsParameters(
-            profile_uid=request.profile_uid, closed=request.closed
-        )
+        parameters = AuthListSessionsParameters(profile_uid=request.profile_uid)
         factory = self.project.auth.sessions.op_list
         sessions = await self.rpc_run_operation(factory, parameters, context)
         return sessions_pb2.ListSessionsResponse(
+            sessions=[build_session_record_message(session) for session in sessions]
+        )
+
+    @t.final
+    async def rpc_list_closed_sessions(
+        self,
+        request: sessions_pb2.ListClosedSessionsRequest,
+        context: "BaseAuthRpcContext",
+    ) -> sessions_pb2.ListClosedSessionsResponse:
+        has = request.HasField
+        parameters = AuthListClosedSessionsParameters(
+            slice_uid=request.slice_uid if has("slice_uid") else None,
+            profile_uid=request.profile_uid if has("profile_uid") else None,
+            limit=request.limit or 100,
+        )
+        factory = self.project.auth.sessions.op_list_closed
+        sessions = await self.rpc_run_operation(factory, parameters, context)
+        return sessions_pb2.ListClosedSessionsResponse(
             sessions=[build_session_record_message(session) for session in sessions]
         )
 

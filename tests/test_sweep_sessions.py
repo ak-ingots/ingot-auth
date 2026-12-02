@@ -88,7 +88,7 @@ class SweepTestCase(unittest.IsolatedAsyncioTestCase):
             mock.patch.object(AuthSessionsUnit, "_get_now", return_value=LATER),
             mock.patch.object(
                 type(storage),
-                "_close",
+                "_take",
                 mock.AsyncMock(side_effect=AuthSessionNotFoundError.for_uid("x")),
             ),
         ):

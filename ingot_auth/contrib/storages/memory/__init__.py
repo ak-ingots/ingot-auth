@@ -7,6 +7,7 @@ its auth: ``storage = Slot(AuthMemoryStorage)``.
 __all__ = (
     "AuthMemoryAccessStorage",
     "AuthMemoryActivitiesStorage",
+    "AuthMemoryClosedSessionsStorage",
     "AuthMemoryAttrsStorage",
     "AuthMemoryIdentitiesStorage",
     "AuthMemoryMembersStorage",
@@ -46,6 +47,7 @@ from .registry import AuthMemoryRegistryStorage
 from .sessions import (
     AuthMemorySessionAttrsStorage,
     AuthMemorySessionPresetsStorage,
+    AuthMemoryClosedSessionsStorage,
     AuthMemorySessionsStorage,
 )
 from .sign_up import AuthMemorySignUpRecordsStorage, AuthMemorySignUpStorage

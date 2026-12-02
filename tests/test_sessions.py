@@ -149,7 +149,7 @@ class SessionsTestCase(unittest.IsolatedAsyncioTestCase):
         self.travel(31 * DAY)
         storage = type(self.project.auth.storage.sessions)
         closed = AuthSessionNotFoundError.for_uid("s1")
-        with mock.patch.object(storage, "_close", side_effect=closed):
+        with mock.patch.object(storage, "_take", side_effect=closed):
             with self.assertRaises(AuthSessionExpiredError):
                 await self.sessions.authenticate(token)
 

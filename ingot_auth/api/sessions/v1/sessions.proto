@@ -8,8 +8,8 @@ import "ingot_auth/api/attrs/v1/attrs.proto";
 
 // The sessions of the caller of the token of a call, its own: those open,
 // the current one marked, revoked one by one or all but the current one;
-// those of a profile, the record of its sign-ins, revoked all, for an
-// operator.
+// those of a profile open, revoked all, and the closed ones, the record of
+// the sign-ins, a slice at a time, for an operator.
 service Sessions {
   // Requires PERMISSION_CAN_LIST_OWN.
   rpc ListOwnSessions(ListOwnSessionsRequest) returns (ListOwnSessionsResponse) {
@@ -26,6 +26,9 @@ service Sessions {
   }
   // Requires PERMISSION_CAN_LIST.
   rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  // Requires PERMISSION_CAN_LIST. A slice of the service Slices at a time.
+  rpc ListClosedSessions(ListClosedSessionsRequest)
+      returns (ListClosedSessionsResponse);
   // Requires PERMISSION_CAN_REVOKE.
   rpc RevokeSessions(RevokeSessionsRequest) returns (RevokeSessionsResponse);
   // Requires PERMISSION_CAN_SWEEP.
@@ -103,12 +106,27 @@ message SessionRecord {
 
 message ListSessionsRequest {
   string profile_uid = 1;
-  // the closed ones too, the record of the sign-ins
-  bool closed = 2;
+  // the closed ones are of ListClosedSessions, a slice at a time
+  reserved 2;
+  reserved "closed";
 }
 
 message ListSessionsResponse {
-  // by the time they opened
+  // the open ones, by the time they opened
+  repeated SessionRecord sessions = 1;
+}
+
+message ListClosedSessionsRequest {
+  // the slice, of the service Slices; the newest that began if none
+  optional string slice_uid = 1;
+  // of a profile, of every one if none
+  optional string profile_uid = 2;
+  // 100 by default
+  uint32 limit = 3;
+}
+
+message ListClosedSessionsResponse {
+  // the latest closed first
   repeated SessionRecord sessions = 1;
 }
 

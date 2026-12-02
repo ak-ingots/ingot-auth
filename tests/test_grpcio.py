@@ -113,6 +113,7 @@ from ingot_auth.api.sessions.presets.v1 import (
 )
 from ingot_auth.api.sign_in.v1 import sign_in_pb2
 from ingot_auth.api.sign_out.v1 import sign_out_pb2
+from ingot_auth.api.sessions.slices.v1 import slices_pb2 as sessions_slices_pb2
 from ingot_auth.api.sessions.v1 import sessions_pb2
 from ingot_auth.activities import (
     AuthActivitiesUnit,
@@ -825,6 +826,7 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
                         "auth.sessions": 28,
                         "auth.sessions.attrs": 15,
                         "auth.sessions.presets": 63,
+                        "auth.sessions.slices": 1,
                     },
                 ),
                 groups_pb2.Group(
@@ -1290,8 +1292,8 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
             AuthMembership(group="auth.sessions.grp_admins", profile_uid=eve)
         )
         record = (
-            await client.auth_sessions.ListSessions(
-                sessions_pb2.ListSessionsRequest(profile_uid=alice, closed=True),
+            await client.auth_sessions.ListClosedSessions(
+                sessions_pb2.ListClosedSessionsRequest(profile_uid=alice),
                 metadata=[("authorization", f"Bearer {tokens[1]}")],
             )
         ).sessions
@@ -1300,6 +1302,15 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
             [(alice, "nickname", sessions_pb2.CLOSE_REASON_SIGNED_OUT)],
         )
         self.assertTrue(record[0].HasField("closed_at"))
+        slices = (
+            await client.auth_session_slices.ListSlices(
+                sessions_slices_pb2.ListSlicesRequest(),
+                metadata=[("authorization", f"Bearer {tokens[1]}")],
+            )
+        ).slices
+        (current,) = slices
+        self.assertEqual(current.count, 1)
+        self.assertTrue(current.HasField("since") and current.HasField("until"))
         # an open one has no time, reason nor closer
         open_only = (
             await client.auth_sessions.ListSessions(

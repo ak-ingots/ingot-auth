@@ -119,14 +119,22 @@ class OperatorScenario(GameMixin, ProjectTestCase):
     async def test_the_operator_reads_when_a_player_signed_in(self) -> None:
         uid, (kept, signed_out) = await self.new_player(times=2)
         await self.sign_out_of(signed_out)
-        rows = read_lines(
-            await self.operator.run("auth", "sessions", "list", uid, "--closed")
-        )
-        self.assertEqual(len(rows), 2)
-        self.assertEqual({row[1] for row in rows}, {"nickname"})
-        self.assertEqual([row[-1] for row in rows if len(row) == 6], ["signed_out"])
         open_rows = read_lines(await self.operator.run("auth", "sessions", "list", uid))
         self.assertEqual(len(open_rows), 1)
+        # none live of the other: the archive, a slice at a time
+        month = datetime.datetime.now(datetime.UTC).strftime("%Y%m010000")
+        slices = read_lines(
+            await self.operator.run("auth", "sessions", "slices", "list")
+        )
+        self.assertIn(month, [row[0] for row in slices])
+        rows = read_lines(
+            await self.operator.run(
+                "auth", "sessions", "list-closed", uid, "--slice", month
+            )
+        )
+        self.assertEqual(
+            [(row[1], row[5]) for row in rows], [("nickname", "signed_out")]
+        )
         await self.get_own_profile(kept)
 
     async def test_the_operator_sweeps_the_expired_sessions(self) -> None:

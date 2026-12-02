@@ -34,7 +34,8 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
 
   A user lists and revokes its own by the flags `auth.grp_signed_in`
   grants; a closed session is kept, the record of the sign-ins an operator
-  reads. `authenticate()` turns a token into an `AuthCaller`; the session
+  reads, moved into the archive of the closed sessions, a slice at a time,
+  `slices.py`, `auth.sessions.slices`. `authenticate()` turns a token into an `AuthCaller`; the session
   and the caller are cached apart, the caller by the digest of the groups
   too, forgotten by `forget_callers()` on a change of the memberships or of
   the values of the profile. A caller carries `profile_hash`, which the

@@ -1,6 +1,8 @@
 """The operations of the sessions: of the caller's own, of a profile."""
 
 __all__ = (
+    "AuthListClosedSessionsOperation",
+    "AuthListClosedSessionsParameters",
     "AuthListOwnSessionsOperation",
     "AuthListSessionsOperation",
     "AuthListSessionsParameters",
@@ -21,6 +23,7 @@ from ingots.defaults.operations import BaseOperation, OperationMetadata, Permiss
 from ingot_auth.caches import AuthCaller
 from ingot_auth.storages import (
     AuthActivityAction,
+    AuthClosedSessionQuery,
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
@@ -268,19 +271,18 @@ class AuthSweepSessionsOperation(BaseOperation[AuthSweepSessionsParameters, int]
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthListSessionsParameters:
-    """The uid of a profile; its closed sessions too, the record, if told."""
+    """The uid of a profile."""
 
     profile_uid: str
-    closed: bool = False
 
 
 class AuthListSessionsOperation(
     BaseOperation[AuthListSessionsParameters, tuple[AuthSessionInfo, ...]]
 ):
     """
-    The sessions of a profile, by the time they opened: those open, or all of
-    them, the closed ones with when and why, the record of its sign-ins. An
-    operator reads it, not the user.
+    The open sessions of a profile, by the time they opened, the live ones:
+    the closed ones are in the slices of their archive. An operator reads
+    them, not the user.
     """
 
     project: "AuthProject"
@@ -296,23 +298,67 @@ class AuthListSessionsOperation(
         self, parameters: AuthListSessionsParameters, metadata: OperationMetadata
     ) -> tuple[AuthSessionInfo, ...]:
         storage = self.project.auth.storage.sessions
-        if parameters.closed:
-            sessions = await storage.get_all(parameters.profile_uid)
-        else:
-            sessions = _by_opening(await storage.get_open(parameters.profile_uid))
-        return tuple(
-            AuthSessionInfo(
-                uid=session.uid,
-                profile_uid=session.profile_uid,
-                method=session.method,
-                attr_values=session.attr_values,
-                opened_at=session.opened_at,
-                seen_at=session.seen_at,
-                closed_at=session.closed_at,
-                close_reason=session.close_reason,
-            )
-            for session in sessions
-        )
+        sessions = _by_opening(await storage.get_open(parameters.profile_uid))
+        return tuple(_build_info(session) for session in sessions)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AuthListClosedSessionsParameters(AuthClosedSessionQuery):
+    """
+    What the closed sessions read match, as :class:`AuthClosedSessionQuery`
+    tells, in the slice ``slice_uid``, the newest that began if none.
+    """
+
+    slice_uid: str | None = None
+
+
+class AuthListClosedSessionsOperation(
+    BaseOperation[AuthListClosedSessionsParameters, tuple[AuthSessionInfo, ...]]
+):
+    """
+    The closed sessions of a slice, of a profile or of every one, the latest
+    closed first, with when and why: the record of the sign-ins, a slice at
+    a time; none of an empty archive. An operator reads it.
+
+    :raises AuthSliceNotFoundError: no slice has the uid.
+    """
+
+    project: "AuthProject"
+    parent: "AuthSessionsUnit"
+
+    @t.override
+    def _get_permissions(self) -> Permissions:
+        permissions = self.parent.permissions
+        return permissions(permissions.flags.CAN_LIST)
+
+    @t.override
+    async def _run(
+        self,
+        parameters: AuthListClosedSessionsParameters,
+        metadata: OperationMetadata,
+    ) -> tuple[AuthSessionInfo, ...]:
+        slices = self.parent.slices
+        slice_uid = parameters.slice_uid
+        if slice_uid is None:
+            if (current := await slices.get_current()) is None:
+                return ()
+            slice_uid = current.uid
+        query: AuthClosedSessionQuery = parameters
+        sessions = await slices.get_archive().find(slice_uid, query)
+        return tuple(_build_info(session) for session in sessions)
+
+
+def _build_info(session: "AuthSessionRecord") -> AuthSessionInfo:
+    return AuthSessionInfo(
+        uid=session.uid,
+        profile_uid=session.profile_uid,
+        method=session.method,
+        attr_values=session.attr_values,
+        opened_at=session.opened_at,
+        seen_at=session.seen_at,
+        closed_at=session.closed_at,
+        close_reason=session.close_reason,
+    )
 
 
 def _by_opening(
