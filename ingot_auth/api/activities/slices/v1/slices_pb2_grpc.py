@@ -41,6 +41,11 @@ class SlicesStub:
                 request_serializer=ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.ListSlicesRequest.SerializeToString,
                 response_deserializer=ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.ListSlicesResponse.FromString,
                 _registered_method=True)
+        self.DeleteSlice = channel.unary_unary(
+                '/ingot_auth.api.activities.slices.v1.Slices/DeleteSlice',
+                request_serializer=ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.DeleteSliceRequest.SerializeToString,
+                response_deserializer=ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.DeleteSliceResponse.FromString,
+                _registered_method=True)
 
 
 class SlicesServicer:
@@ -55,6 +60,15 @@ class SlicesServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def DeleteSlice(self, request, context):
+        """Requires PERMISSION_CAN_DELETE, which no group of the core grants. The
+        oldest slice alone, ended: else FAILED_PRECONDITION,
+        SLICE_NOT_DELETABLE.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_SlicesServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -62,6 +76,11 @@ def add_SlicesServicer_to_server(servicer, server):
                     servicer.ListSlices,
                     request_deserializer=ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.ListSlicesRequest.FromString,
                     response_serializer=ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.ListSlicesResponse.SerializeToString,
+            ),
+            'DeleteSlice': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteSlice,
+                    request_deserializer=ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.DeleteSliceRequest.FromString,
+                    response_serializer=ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.DeleteSliceResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -93,6 +112,33 @@ class Slices:
             '/ingot_auth.api.activities.slices.v1.Slices/ListSlices',
             ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.ListSlicesRequest.SerializeToString,
             ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.ListSlicesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteSlice(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ingot_auth.api.activities.slices.v1.Slices/DeleteSlice',
+            ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.DeleteSliceRequest.SerializeToString,
+            ingot__auth_dot_api_dot_activities_dot_slices_dot_v1_dot_slices__pb2.DeleteSliceResponse.FromString,
             options,
             channel_credentials,
             insecure,

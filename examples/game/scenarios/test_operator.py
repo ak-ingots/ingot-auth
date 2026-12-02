@@ -183,6 +183,16 @@ class OperatorScenario(GameMixin, ProjectTestCase):
         )
         self.assertEqual(len(rows), 1)
 
+    async def test_the_slice_of_now_is_never_deleted(self) -> None:
+        await self.new_player()  # a sign-up, in the slice of this month
+        month = datetime.datetime.now(datetime.UTC).strftime("%Y%m010000")
+        for archive in ("activities", "sessions"):
+            with self.subTest(archive=archive):
+                told = await self.operator.run_refused(
+                    "auth", archive, "slices", "delete", month
+                )
+                self.assertIn(f"the slice '{month}' is not the oldest ended", told)
+
     async def test_a_profile_of_nobody_is_refused_by_its_error(self) -> None:
         told = await self.operator.run_refused(
             "auth", "access", "members", "list-groups", "nobody"

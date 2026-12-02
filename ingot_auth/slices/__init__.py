@@ -9,9 +9,12 @@ the code takes the next slice, the old ones keep their bounds.
 
 __all__ = (
     "AuthDailySlicing",
+    "AuthDeleteSliceOperation",
+    "AuthDeleteSliceParameters",
     "AuthListSlicesOperation",
     "AuthListSlicesParameters",
     "AuthMonthlySlicing",
+    "AuthSliceDeleted",
     "AuthWeeklySlicing",
     "AuthYearlySlicing",
     "BaseAuthSlicesUnit",
@@ -35,13 +38,21 @@ from ingot_auth.storages import (
     BaseAuthSlicing,
 )
 
-from .operations import AuthListSlicesOperation, AuthListSlicesParameters
+from .data import AuthSliceDeleted
+from .operations import (
+    AuthDeleteSliceOperation,
+    AuthDeleteSliceParameters,
+    AuthListSlicesOperation,
+    AuthListSlicesParameters,
+)
 
 
 class BaseAuthSlicesUnit(OperationsOwner, Unit):
     """
-    The slices of an archive: :meth:`get_archive` the storage of the
-    archive, of the unit that extends it.
+    The slices of an archive: their list, by ``CAN_LIST``, and the deletion
+    of the oldest ended, by ``CAN_DELETE``, which no group of the core grants,
+    so that an auditor never erases the trace it reads; :meth:`get_archive`
+    the storage of the archive, of the unit that extends it.
     """
 
     class Flags(PermissionFlags):
@@ -51,10 +62,12 @@ class BaseAuthSlicesUnit(OperationsOwner, Unit):
         """
 
         CAN_LIST = 1 << 0
+        CAN_DELETE = 1 << 1  # granted by no group of the core
 
     permissions = PermissionsSlot(Flags)
 
     op_list = Factory(AuthListSlicesOperation)
+    op_delete = Factory(AuthDeleteSliceOperation)
 
     @abc.abstractmethod
     def get_archive(self) -> BaseAuthArchiveStorage[t.Any, t.Any]:

@@ -37,6 +37,11 @@ class SlicesStub:
     def __new__(cls, channel: _aio.Channel) -> SlicesAsyncStub: ...
     ListSlices: _grpc.UnaryUnaryMultiCallable[_slices_pb2.ListSlicesRequest, _slices_pb2.ListSlicesResponse]
     """Requires PERMISSION_CAN_LIST."""
+    DeleteSlice: _grpc.UnaryUnaryMultiCallable[_slices_pb2.DeleteSliceRequest, _slices_pb2.DeleteSliceResponse]
+    """Requires PERMISSION_CAN_DELETE, which no group of the core grants. The
+    oldest slice alone, ended: else FAILED_PRECONDITION,
+    SLICE_NOT_DELETABLE.
+    """
 
 @_typing.type_check_only
 class SlicesAsyncStub(SlicesStub):
@@ -47,6 +52,11 @@ class SlicesAsyncStub(SlicesStub):
     def __init__(self, channel: _aio.Channel) -> None: ...
     ListSlices: _aio.UnaryUnaryMultiCallable[_slices_pb2.ListSlicesRequest, _slices_pb2.ListSlicesResponse]  # type: ignore[assignment]
     """Requires PERMISSION_CAN_LIST."""
+    DeleteSlice: _aio.UnaryUnaryMultiCallable[_slices_pb2.DeleteSliceRequest, _slices_pb2.DeleteSliceResponse]  # type: ignore[assignment]
+    """Requires PERMISSION_CAN_DELETE, which no group of the core grants. The
+    oldest slice alone, ended: else FAILED_PRECONDITION,
+    SLICE_NOT_DELETABLE.
+    """
 
 class SlicesServicer(metaclass=_abc_1.ABCMeta):
     """The slices of the closed sessions, the record of the sign-ins: kept by
@@ -60,5 +70,16 @@ class SlicesServicer(metaclass=_abc_1.ABCMeta):
         context: _ServicerContext,
     ) -> _typing.Union[_slices_pb2.ListSlicesResponse, _abc.Awaitable[_slices_pb2.ListSlicesResponse]]:
         """Requires PERMISSION_CAN_LIST."""
+
+    @_abc_1.abstractmethod
+    def DeleteSlice(
+        self,
+        request: _slices_pb2.DeleteSliceRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_slices_pb2.DeleteSliceResponse, _abc.Awaitable[_slices_pb2.DeleteSliceResponse]]:
+        """Requires PERMISSION_CAN_DELETE, which no group of the core grants. The
+        oldest slice alone, ended: else FAILED_PRECONDITION,
+        SLICE_NOT_DELETABLE.
+        """
 
 def add_SlicesServicer_to_server(servicer: SlicesServicer, server: _typing.Union[_grpc.Server, _aio.Server]) -> None: ...

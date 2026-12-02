@@ -37,6 +37,10 @@ class AuthMemoryArchiveMixin[RecordType, QueryType](AuthMemoryStateMixin):
             uid, AuthSlice(uid=uid, since=since, until=until, count=0, location=uid)
         )
 
+    async def _delete(self, kept: AuthSlice) -> None:
+        del self._slices[kept.uid]
+        self._records.pop(kept.uid, None)
+
     async def _append(self, kept: AuthSlice, record: RecordType) -> None:
         self._records.setdefault(kept.uid, []).append(record)
 

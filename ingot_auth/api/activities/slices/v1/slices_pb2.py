@@ -25,21 +25,25 @@ _sym_db = _symbol_database.Default()
 from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n0ingot_auth/api/activities/slices/v1/slices.proto\x12#ingot_auth.api.activities.slices.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8b\x01\n\x05Slice\x12\x0b\n\x03uid\x18\x01 \x01(\t\x12)\n\x05since\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12)\n\x05until\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\r\n\x05\x63ount\x18\x04 \x01(\x04\x12\x10\n\x08location\x18\x05 \x01(\t\"\x13\n\x11ListSlicesRequest\"P\n\x12ListSlicesResponse\x12:\n\x06slices\x18\x01 \x03(\x0b\x32*.ingot_auth.api.activities.slices.v1.Slice*A\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x17\n\x13PERMISSION_CAN_LIST\x10\x01\x32\x87\x01\n\x06Slices\x12}\n\nListSlices\x12\x36.ingot_auth.api.activities.slices.v1.ListSlicesRequest\x1a\x37.ingot_auth.api.activities.slices.v1.ListSlicesResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n0ingot_auth/api/activities/slices/v1/slices.proto\x12#ingot_auth.api.activities.slices.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8b\x01\n\x05Slice\x12\x0b\n\x03uid\x18\x01 \x01(\t\x12)\n\x05since\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12)\n\x05until\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\r\n\x05\x63ount\x18\x04 \x01(\x04\x12\x10\n\x08location\x18\x05 \x01(\t\"\x13\n\x11ListSlicesRequest\"P\n\x12ListSlicesResponse\x12:\n\x06slices\x18\x01 \x03(\x0b\x32*.ingot_auth.api.activities.slices.v1.Slice\"\'\n\x12\x44\x65leteSliceRequest\x12\x11\n\tslice_uid\x18\x01 \x01(\t\"P\n\x13\x44\x65leteSliceResponse\x12\x39\n\x05slice\x18\x01 \x01(\x0b\x32*.ingot_auth.api.activities.slices.v1.Slice*\\\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x17\n\x13PERMISSION_CAN_LIST\x10\x01\x12\x19\n\x15PERMISSION_CAN_DELETE\x10\x02\x32\x8a\x02\n\x06Slices\x12}\n\nListSlices\x12\x36.ingot_auth.api.activities.slices.v1.ListSlicesRequest\x1a\x37.ingot_auth.api.activities.slices.v1.ListSlicesResponse\x12\x80\x01\n\x0b\x44\x65leteSlice\x12\x37.ingot_auth.api.activities.slices.v1.DeleteSliceRequest\x1a\x38.ingot_auth.api.activities.slices.v1.DeleteSliceResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'ingot_auth.api.activities.slices.v1.slices_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_PERMISSION']._serialized_start=367
-  _globals['_PERMISSION']._serialized_end=432
+  _globals['_PERMISSION']._serialized_start=490
+  _globals['_PERMISSION']._serialized_end=582
   _globals['_SLICE']._serialized_start=123
   _globals['_SLICE']._serialized_end=262
   _globals['_LISTSLICESREQUEST']._serialized_start=264
   _globals['_LISTSLICESREQUEST']._serialized_end=283
   _globals['_LISTSLICESRESPONSE']._serialized_start=285
   _globals['_LISTSLICESRESPONSE']._serialized_end=365
-  _globals['_SLICES']._serialized_start=435
-  _globals['_SLICES']._serialized_end=570
+  _globals['_DELETESLICEREQUEST']._serialized_start=367
+  _globals['_DELETESLICEREQUEST']._serialized_end=406
+  _globals['_DELETESLICERESPONSE']._serialized_start=408
+  _globals['_DELETESLICERESPONSE']._serialized_end=488
+  _globals['_SLICES']._serialized_start=585
+  _globals['_SLICES']._serialized_end=851
 # @@protoc_insertion_point(module_scope)

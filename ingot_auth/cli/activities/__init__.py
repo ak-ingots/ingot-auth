@@ -3,6 +3,7 @@
 __all__ = (
     "AuthActivitiesCommandsUnit",
     "AuthActivitySlicesCommandsUnit",
+    "AuthDeleteActivitySliceCommand",
     "AuthListActivitiesCommand",
     "AuthListActivitySlicesCommand",
 )
@@ -19,7 +20,11 @@ from ingots.puer import Slot
 from ingot_auth.activities.operations import AuthListActivitiesParameters
 from ingot_auth.storages import AuthActivityAction, AuthActivityRecord
 
-from .slices import AuthActivitySlicesCommandsUnit, AuthListActivitySlicesCommand
+from .slices import (
+    AuthActivitySlicesCommandsUnit,
+    AuthDeleteActivitySliceCommand,
+    AuthListActivitySlicesCommand,
+)
 
 if t.TYPE_CHECKING:
     from ingots.puer import BoundFactory

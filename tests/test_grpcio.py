@@ -205,6 +205,7 @@ from ingot_auth.storages import (
     AuthSessionAttr,
     AuthSessionAttrSource,
     AuthSessionCloseReason,
+    AuthSessionRecord,
     AuthSessionNotFoundError,
     AuthTag,
 )
@@ -311,8 +312,19 @@ class AdminsGroup(AuthGroup):
         return super()._get_permissions() | masks(*AuthMembersUnit.Flags)
 
 
+class ArchivistsGroup(AuthGroup):
+    """Who deletes the old slices: no group of the core grants it."""
+
+    @t.override
+    def _get_permissions(self) -> Permissions:
+        return super()._get_permissions() | masks(
+            {"auth.activities.slices": 2, "auth.sessions.slices": 2}
+        )
+
+
 class TstAppUnit(AuthGroupsOwner):
     grp_admins = Slot(AdminsGroup)
+    grp_archivists = Slot(ArchivistsGroup)
 
 
 class TstAuthUnit(AuthUnit):
@@ -835,6 +847,13 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
                 ),
                 groups_pb2.Group(
                     name="app.grp_admins", permissions={"auth.access.members": 7}
+                ),
+                groups_pb2.Group(
+                    name="app.grp_archivists",
+                    permissions={
+                        "auth.activities.slices": 2,
+                        "auth.sessions.slices": 2,
+                    },
                 ),
             ],
         )
@@ -1789,6 +1808,47 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
             (november.since.ToDatetime(tzinfo=datetime.UTC), november.count),
             (datetime.datetime(2026, 11, 1, tzinfo=datetime.UTC), 2),
         )
+        with self.assertRaises(GrpcError) as error:
+            await client.auth_activity_slices.DeleteSlice(
+                slices_pb2.DeleteSliceRequest(slice_uid=NOVEMBER), metadata=bearer
+            )
+        self.assertEqual(error.exception.reason, "PERMISSION_DENIED")
+        await storage.access.members.add(
+            AuthMembership(group="app.grp_archivists", profile_uid=signed_up.uid)
+        )
+        await self.project.auth.sessions.forget_callers(signed_up.uid)
+        # the slice of the sign-up is of now, later than November
+        deleted = await client.auth_activity_slices.DeleteSlice(
+            slices_pb2.DeleteSliceRequest(slice_uid=NOVEMBER), metadata=bearer
+        )
+        self.assertEqual((deleted.slice.uid, deleted.slice.count), (NOVEMBER, 2))
+        with self.assertRaises(GrpcError) as error:
+            await client.auth_activity_slices.DeleteSlice(
+                slices_pb2.DeleteSliceRequest(slice_uid=slices.slices[0].uid),
+                metadata=bearer,
+            )
+        self.assertEqual(
+            (error.exception.code, error.exception.reason),
+            (grpc.StatusCode.FAILED_PRECONDITION, "SLICE_NOT_DELETABLE"),
+        )
+        # the closed sessions alike: one closed in November
+        closed = AuthSessionRecord(
+            uid="s0",
+            profile_uid="a0",
+            method="nickname",
+            token_hash="h0",
+            attr_values={},
+            opened_at=NOW,
+            seen_at=NOW,
+            closed_at=NOW,
+            close_reason=AuthSessionCloseReason.SIGNED_OUT,
+        )
+        await storage.sessions.closed.append(NOW, closed)
+        closing = await client.auth_session_slices.DeleteSlice(
+            sessions_slices_pb2.DeleteSliceRequest(slice_uid=NOVEMBER),
+            metadata=bearer,
+        )
+        self.assertEqual((closing.slice.uid, closing.slice.count), (NOVEMBER, 1))
         with self.assertRaises(GrpcError) as error:
             await client.auth_activities.ListActivities(
                 activities_pb2.ListActivitiesRequest(slice_uid="202001010000"),

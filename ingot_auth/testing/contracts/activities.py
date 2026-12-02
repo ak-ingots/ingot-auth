@@ -14,6 +14,7 @@ from ingot_auth.storages import (
     AuthActivityRecord,
     AuthDailySlicing,
     AuthMonthlySlicing,
+    AuthSliceNotDeletableError,
     AuthSliceNotFoundError,
     AuthWeeklySlicing,
 )
@@ -184,6 +185,35 @@ class AuthActivitiesStorageContract(BaseAuthContract):
         for _ in range(2):  # by two processes at once
             await activities._add_slice(NOVEMBER, since, until)
         self.assertEqual(len(await activities.get_slices()), 1)
+
+    async def test_the_oldest_slice_ended_is_deleted_with_its_records(self) -> None:
+        activities = self.project.auth.storage.activities
+        for when in (NOW, _at(2026, 12, 15), _at(2027, 1, 15)):
+            await activities.append(when, create_record(when=when))
+        # the oldest, not ended yet
+        with self.assertRaises(AuthSliceNotDeletableError) as caught:
+            await activities.delete(NOVEMBER, _at(2026, 11, 30))
+        self.assertEqual(caught.exception.uid, NOVEMBER)
+        # ended, not the oldest
+        with self.assertRaises(AuthSliceNotDeletableError):
+            await activities.delete("202612010000", _at(2027, 2, 1))
+        with self.assertRaises(AuthSliceNotFoundError):
+            await activities.delete("202001010000", _at(2027, 2, 1))
+        deleted = await activities.delete(NOVEMBER, _at(2026, 12, 1))
+        self.assertEqual(
+            (deleted.uid, deleted.since, deleted.until, deleted.count),
+            (NOVEMBER, _at(2026, 11, 1), _at(2026, 12, 1), 1),
+        )
+        self.assertEqual(
+            [kept.uid for kept in await activities.get_slices()],
+            ["202701010000", "202612010000"],
+        )
+        with self.assertRaises(AuthSliceNotFoundError):
+            await activities.find(NOVEMBER, AuthActivityQuery())
+        # the next oldest goes then
+        await activities.delete("202612010000", _at(2027, 1, 1))
+        query = AuthActivityQuery()
+        self.assertEqual(len(await activities.find("202701010000", query)), 1)
 
     async def test_a_slice_of_nothing_is_not_found(self) -> None:
         activities = self.project.auth.storage.activities

@@ -33,8 +33,11 @@ from ingot_auth.registry.operations import (
     AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
 )
-from ingot_auth.slices import AuthListSlicesParameters
+from ingot_auth.slices import AuthDeleteSliceParameters, AuthListSlicesParameters
 from ingot_auth.storages import (
+    AuthActivityQuery,
+    AuthSliceNotDeletableError,
+    BaseAuthArchiveStorage,
     AuthDailySlicing,
     AuthMonthlySlicing,
     AuthWeeklySlicing,
@@ -240,6 +243,61 @@ class ActivitiesTestCase(unittest.IsolatedAsyncioTestCase):
             )
 
 
+class DeleteSliceTestCase(unittest.IsolatedAsyncioTestCase):
+    @t.override
+    async def asyncSetUp(self) -> None:
+        await super().asyncSetUp()
+        self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
+        self.project: AuthProject = AuthMemoryProject()
+        archive = self.project.auth.storage.activities
+        for when in (_at(2026, 10, 5), _at(2026, 11, 5)):
+            await archive.append(when, create_record(when=when))
+
+    async def run_operation(
+        self, factory: t.Any, parameters: t.Any, caller: Caller = ROOT
+    ) -> t.Any:
+        operations = self.project.operations
+        metadata = operations.create_metadata(caller, run_uid="r1")
+        return await operations.runner.run(factory, parameters, metadata)
+
+    async def test_root_deletes_the_oldest_slice_recorded(self) -> None:
+        slices = self.project.auth.activities.slices
+        october = AuthDeleteSliceParameters(slice_uid="202610010000")
+        deleted = await self.run_operation(slices.op_delete, october)
+        self.assertEqual((deleted.uid, deleted.count), ("202610010000", 1))
+        listed = await self.run_operation(slices.op_list, AuthListSlicesParameters())
+        self.assertNotIn("202610010000", [kept.uid for kept in listed])
+        (record,) = await find_activities(
+            self.project, AuthActivityQuery(entity_type="auth.activities.slices")
+        )
+        self.assertEqual(
+            (record.who, record.action, record.entity_uid, record.context),
+            (
+                "root",
+                AuthActivityAction.DELETE,
+                "202610010000",
+                {"since": _at(2026, 10, 1), "until": _at(2026, 11, 1), "count": 1},
+            ),
+        )
+
+    async def test_no_group_of_the_core_deletes_a_slice(self) -> None:
+        auth = self.project.auth
+        october = AuthDeleteSliceParameters(slice_uid="202610010000")
+        for group in (auth.activities.grp_auditors, auth.sessions.grp_admins):
+            caller = Caller(uid="op", permissions=group.get_permissions())
+            with self.subTest(group=group.get_name()):
+                with self.assertRaises(OperationPermissionsError):
+                    await self.run_operation(
+                        auth.activities.slices.op_delete, october, caller
+                    )
+
+    async def test_a_slice_not_the_oldest_is_kept(self) -> None:
+        slices = self.project.auth.activities.slices
+        november = AuthDeleteSliceParameters(slice_uid="202611010000")
+        with self.assertRaises(AuthSliceNotDeletableError):
+            await self.run_operation(slices.op_delete, november)
+
+
 class SlicingsTestCase(unittest.TestCase):
     def test_each_slicing_tells_the_period_of_a_moment(self) -> None:
         for slicing, when, period in (
@@ -361,6 +419,30 @@ class CommandsTestCase(unittest.TestCase):
                 "\t7\tauth_activities_202611010000\n",
             ),
         )
+
+    def test_a_slice_deleted_is_printed(self) -> None:
+        kept = AuthSlice(
+            uid="202611010000",
+            since=_at(2026, 11, 1),
+            until=_at(2026, 12, 1),
+            count=3,
+            location="202611010000",
+        )
+        with mock.patch.object(
+            BaseAuthArchiveStorage, "delete", autospec=True, return_value=kept
+        ) as delete:
+            code, out = self.run_project(
+                "auth", "activities", "slices", "delete", "202611010000"
+            )
+        self.assertEqual(
+            (code, out),
+            (
+                0,
+                "202611010000\t2026-11-01T00:00:00+00:00\t2026-12-01T00:00:00+00:00"
+                "\t3\t202611010000\n",
+            ),
+        )
+        self.assertEqual(delete.call_args.args[1], "202611010000")
 
     def test_a_time_with_no_offset_is_refused(self) -> None:
         code, _ = self.run_project(
