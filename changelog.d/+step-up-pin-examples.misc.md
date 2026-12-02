@@ -1,1 +1,0 @@
-The game and the site take the PIN: a manager of the game sets one and proves a deletion by it, the operator resets it on the command line; a user of the site, of no password, sets one right after its sign-in.

@@ -1,1 +1,0 @@
-A transaction of the storage is of an owner, `transaction(owner=uid)` or `owner=None` of the global data, `begin(owner=...)` too; the storages of the data of a profile refuse the write of another owner in it, `AuthTransactionError`; `AuthSessionsStorage.close()` takes the session read, not its uid; the sweep closes a session a transaction (ADR 0021 of the ecosystem).
