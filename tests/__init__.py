@@ -4,15 +4,19 @@ tells no domain since ingots 0.34, so :func:`masks` puts each in that of its
 unit in the projects of the tests, ``auth.sign_up`` for the sign-up.
 """
 
+import contextlib
+import io
 import typing as t
 from collections.abc import Mapping
 
+from ingots.defaults.cli import CommandRunner
 from ingots.defaults.operations import (
     Caller,
     CallersProvider,
     PermissionFlags,
     Permissions,
 )
+from ingots.defaults.project import Project
 
 from ingot_auth.access.groups import (
     AuthGroupsUnit,
@@ -161,3 +165,40 @@ async def get_sessions_of_all(project: AuthProject) -> tuple[AuthSessionRecord, 
             await sessions.closed.find(kept.uid, AuthClosedSessionQuery(limit=1000))
         )
     return tuple(found)
+
+
+class OperationsMixin:
+    """
+    The operations run on the project of a test case, as a transport runs
+    them: by the runner of ingots, for a caller, ``ROOT`` by default, in a run
+    of :attr:`RUN_UID`, one of its own each if ``None``.
+    """
+
+    RUN_UID: t.ClassVar[str | None] = None
+
+    project: AuthProject
+
+    async def run_operation(
+        self, factory: t.Any, parameters: t.Any, caller: Caller = ROOT
+    ) -> t.Any:
+        operations = self.project.operations
+        metadata = operations.create_metadata(caller, run_uid=self.RUN_UID)
+        return await operations.runner.run(factory, parameters, metadata)
+
+
+class CommandsMixin:
+    """
+    The command line of :attr:`PROJECT`, as an operator runs it: its code and
+    what it prints, what argparse refuses its code too.
+    """
+
+    PROJECT: t.ClassVar[type[Project]]
+
+    def run_project(self, *argv: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                code = CommandRunner(self.PROJECT, [*QUIET, *argv]).run()
+            except SystemExit as error:  # argparse refuses what it cannot read
+                code = int(error.code or 0)
+        return code, out.getvalue()

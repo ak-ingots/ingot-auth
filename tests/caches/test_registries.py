@@ -14,20 +14,17 @@ from ingot_auth.storages import (
     AuthSessionPresetBinding,
     AuthTag,
 )
-from tests import ROOT
+from tests import OperationsMixin
 
 
-class RegistryCacheTestCase(unittest.IsolatedAsyncioTestCase):
+class RegistryCacheTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
+    RUN_UID = "r1"
+
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project: AuthProject = AuthMemoryProject()
-
-    async def run_operation(self, factory: t.Any, parameters: t.Any) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(ROOT, run_uid="r1")
-        return await operations.runner.run(factory, parameters, metadata)
 
     async def test_a_registry_is_read_once_till_it_changes(self) -> None:
         tags = self.project.auth.profiles.tags

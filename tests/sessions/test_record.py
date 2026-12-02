@@ -1,6 +1,5 @@
 import contextlib
 import datetime
-import io
 import os
 import typing as t
 import unittest
@@ -8,7 +7,6 @@ from unittest import mock
 
 from ingots.defaults.operations import Caller, OperationPermissionsError
 from ingots.puer import Slot
-from ingots.defaults.cli import CommandRunner
 
 from ingot_auth.__main__ import (
     AuthMemoryProject,
@@ -28,13 +26,19 @@ from ingot_auth.storages import (
     AuthSessionRecord,
     AuthSlice,
 )
-from tests import QUIET, ROOT, find_activities, get_sessions
+from tests import (
+    CommandsMixin,
+    OperationsMixin,
+    ROOT,
+    find_activities,
+    get_sessions,
+)
 
 NOW = datetime.datetime(2026, 11, 15, 12, tzinfo=datetime.UTC)
 NOVEMBER = "202611010000"  # the slice of NOW
 
 
-class RecordTestCase(unittest.IsolatedAsyncioTestCase):
+class RecordTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
@@ -44,13 +48,6 @@ class RecordTestCase(unittest.IsolatedAsyncioTestCase):
         await self.project.auth.storage.access.members.add(
             AuthMembership(group="auth.sessions.grp_admins", profile_uid="op")
         )
-
-    async def run_operation(
-        self, factory: t.Any, parameters: t.Any, caller: Caller
-    ) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller)
-        return await operations.runner.run(factory, parameters, metadata)
 
     async def caller_of(self, uid: str) -> Caller:
         opened = await self.sessions.open(uid, "nickname", {})
@@ -191,16 +188,12 @@ class SeededProject(AuthMemoryProject):
     auth = Slot(SeededAuthUnit)
 
 
-class CommandsTestCase(unittest.TestCase):
+class CommandsTestCase(CommandsMixin, unittest.TestCase):
+    PROJECT = SeededProject
+
     @t.override
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(os.environ, clear=True))
-
-    def run_project(self, *argv: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            code = CommandRunner(SeededProject, [*QUIET, *argv]).run()
-        return code, out.getvalue()
 
     def test_the_record_of_a_profile_is_printed(self) -> None:
         self.assertEqual(

@@ -51,8 +51,8 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
 )
 from tests import ANONYMOUS, QUIET, ROOT, find_activities
-from tests.test_password import TstScryptHasher
-from tests.test_step_up import (
+from tests.methods.test_password import TstScryptHasher
+from tests.step_up.test_step_up import (
     PASSWORD,
     EveryCallAuthUnit,
     EveryCallProject,

@@ -1,7 +1,5 @@
 import asyncio
-import contextlib
 import datetime
-import io
 import os
 import typing as t
 import unittest
@@ -13,7 +11,6 @@ from ingots.defaults.operations import (
     Permissions,
 )
 from ingots.puer import Slot, Unit
-from ingots.defaults.cli import CommandRunner
 
 from ingot_auth.__main__ import (
     AuthMemoryProject,
@@ -70,7 +67,7 @@ from ingot_auth.testing.methods import (
     AuthTestingMethod,
 )
 
-from tests import ANONYMOUS, DOMAINS, OWN, QUIET, ROOT, masks
+from tests import ANONYMOUS, CommandsMixin, DOMAINS, OWN, ROOT, masks
 
 NOW: t.Final = datetime.datetime(2026, 11, 9, tzinfo=datetime.UTC)
 
@@ -510,16 +507,12 @@ class SeededProject(AppProject):
     auth = Slot(SeededAuthUnit)
 
 
-class CommandsTestCase(unittest.TestCase):
+class CommandsTestCase(CommandsMixin, unittest.TestCase):
+    PROJECT = SeededProject
+
     @t.override
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(os.environ, clear=True))
-
-    def run_project(self, *argv: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            code = CommandRunner(SeededProject, [*QUIET, *argv]).run()
-        return code, out.getvalue()
 
     def test_the_groups_are_printed_with_their_grants(self) -> None:
         self.assertEqual(

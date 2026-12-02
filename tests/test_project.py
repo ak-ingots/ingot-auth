@@ -12,24 +12,16 @@ from ingot_auth.logging import AuthLoggingUnit
 from ingot_auth.settings import AuthSettingsUnit
 from ingot_auth.settings import AuthConfigs
 from ingots.defaults import Project
-from ingots.defaults.cli import CommandRunner
 
-from tests import QUIET
+from tests import CommandsMixin
 
 
-class ProjectTestCase(unittest.TestCase):
+class ProjectTestCase(CommandsMixin, unittest.TestCase):
+    PROJECT = ingot_auth.AuthProject
+
     @t.override
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(os.environ, clear=True))
-
-    def run_project(self, *argv: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            code = CommandRunner(
-                ingot_auth.AuthProject,
-                [*QUIET, *argv],
-            ).run()
-        return code, out.getvalue()
 
     def test_the_project_extends_the_defaults(self) -> None:
         self.assertTrue(issubclass(ingot_auth.AuthProject, Project))
