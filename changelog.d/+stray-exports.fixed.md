@@ -1,0 +1,1 @@
+The packages `ingot_auth.activities`, `ingot_auth.access.groups`, `ingot_auth.access.members` and `ingot_auth.sessions` no longer export the names of the commands that moved to `ingot_auth.cli`, which they did not define: `import *` of them works.
