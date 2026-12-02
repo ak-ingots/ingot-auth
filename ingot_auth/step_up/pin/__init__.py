@@ -208,7 +208,7 @@ class AuthPinUnit(BaseAuthProofVerifier[AuthPinProof], OperationsOwner, Unit):
         is_new = not await self.is_configured(uid)
         auth = self.project.auth
         action = AuthActivityAction.CREATE if is_new else AuthActivityAction.UPDATE
-        async with auth.storage.transaction():
+        async with auth.storage.transaction(owner=uid):
             await auth.storage.profiles.pins.put(uid, secret)
             await auth.activities.record(self, uid, action, metadata)
         await auth.sessions.forget_callers(uid)
@@ -217,7 +217,7 @@ class AuthPinUnit(BaseAuthProofVerifier[AuthPinProof], OperationsOwner, Unit):
     async def _drop(self, uid: str, metadata: OperationMetadata) -> None:
         """Drops the PIN of a profile, recorded, its callers forgotten."""
         auth = self.project.auth
-        async with auth.storage.transaction():
+        async with auth.storage.transaction(owner=uid):
             await auth.storage.profiles.pins.delete(uid)
             await auth.activities.record(self, uid, AuthActivityAction.DELETE, metadata)
         await auth.sessions.forget_callers(uid)

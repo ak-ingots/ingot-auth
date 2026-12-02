@@ -73,6 +73,7 @@ __all__ = (
     "BaseAuthSignUpRecordsStorage",
     "BaseAuthSlicing",
     "BaseAuthTagsStorage",
+    "check_owner",
 )
 
 import abc
@@ -85,6 +86,7 @@ import typing as t
 from ingots.puer import Slot, Unit
 
 from .access import AuthAccessStorage, AuthMembership, BaseAuthMembersStorage
+from .owners import check_owner, get_owner, set_owner
 from .errors import (
     AuthItemConflictError,
     AuthItemNotFoundError,
@@ -204,10 +206,15 @@ class AuthStorage(Unit):
         return _transactions.get().get(self)
 
     @t.final
-    async def begin(self) -> None:
+    async def begin(self, *, owner: str | None) -> None:
         """
-        Begins a transaction in the current context, the slices of the
-        archives cut before it.
+        Begins a transaction of an owner in the current context, the uid of
+        a profile, or ``None`` of the global data (ADR 0021): a storage of
+        the data of an owner refuses the write of another in it. The global
+        data, an identity, an item of a registry, it takes whatever its
+        owner: the sign-up writes an identity and its profile in one, a debt
+        till the data of the owners lives in regions. The slices of the
+        archives are cut before it.
 
         :raises AuthTransactionError: one is begun already.
         """
@@ -218,6 +225,7 @@ class AuthStorage(Unit):
             await archive.prepare(now)
         transaction = await self._begin()
         _transactions.set({**_transactions.get(), self: transaction})
+        set_owner((owner,))
 
     @t.final
     async def commit(self) -> None:
@@ -241,19 +249,24 @@ class AuthStorage(Unit):
 
     @t.final
     @contextlib.asynccontextmanager
-    async def transaction(self) -> "AsyncIterator[None]":
+    async def transaction(self, *, owner: str | None) -> "AsyncIterator[None]":
         """
-        A transaction around a block: committed when the block ends, rolled
-        back when it raises. Inside another, it is that one. It holds the
-        events published in its block, ``project.events`` of ingots: they go
-        once it commits, when the outermost hold ends, and are dropped when
-        it rolls back or fails to commit.
+        A transaction of an owner around a block, as :meth:`begin` tells:
+        committed when the block ends, rolled back when it raises. Inside
+        another, it is that one, of the same owner. It holds the events
+        published in its block, ``project.events`` of ingots: they go once it
+        commits, when the outermost hold ends, and are dropped when it rolls
+        back or fails to commit.
+
+        :raises AuthTransactionError: inside one of another owner.
         """
         if self.get_transaction() is not None:
+            if (begun := get_owner()) is not None and begun[0] != owner:
+                raise AuthTransactionError.for_owner(begun[0], str(owner))
             yield
             return
         async with self.project.events.hold() as held:
-            await self.begin()
+            await self.begin(owner=owner)
             try:
                 yield
             except BaseException:
@@ -288,4 +301,5 @@ class AuthStorage(Unit):
         if transaction is None:
             raise AuthTransactionError.for_not_begun()
         _transactions.set(transactions)
+        set_owner(None)
         return transaction

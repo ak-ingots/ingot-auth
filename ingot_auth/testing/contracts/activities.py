@@ -126,7 +126,7 @@ class AuthActivitiesStorageContract(BaseAuthContract):
 
     async def test_a_transaction_begins_with_the_slice_of_now(self) -> None:
         storage = self.project.auth.storage
-        async with storage.transaction():
+        async with storage.transaction(owner=None):
             pass
         now = datetime.datetime.now(UTC)
         self.assertTrue(
@@ -167,7 +167,7 @@ class AuthActivitiesStorageContract(BaseAuthContract):
     async def test_a_slice_outlives_the_transaction_that_cut_it(self) -> None:
         storage = self.project.auth.storage
         with self.assertRaises(LookupError):
-            async with storage.transaction():
+            async with storage.transaction(owner=None):
                 record = create_record()
                 await storage.activities.append(NOW, record)
                 raise LookupError("rolled back")

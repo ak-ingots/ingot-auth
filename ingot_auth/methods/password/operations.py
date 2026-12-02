@@ -126,7 +126,7 @@ class AuthChangePasswordOperation(
         revoked = 0
         attr_values: "Mapping[int, AuthAttrValue]" = {}
         try:
-            async with storage.transaction():
+            async with storage.transaction(owner=caller.uid):
                 await storage.profiles.secrets.replace(caller.uid, secret, hashed)
                 await auth.activities.record(
                     password, caller.uid, AuthActivityAction.UPDATE, metadata

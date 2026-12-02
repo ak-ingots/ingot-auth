@@ -11,6 +11,7 @@ import typing as t
 
 from ingots.puer import Entity
 
+from ..owners import check_owner
 from .data import AuthPin
 
 
@@ -20,6 +21,7 @@ class BaseAuthPinsStorage(Entity):
     @t.final
     async def put(self, uid: str, secret: str) -> None:
         """Keeps the hash of the PIN of a profile, in place of one, no failure."""
+        check_owner(uid)
         await self._put(uid, secret)
 
     @t.final
@@ -34,6 +36,7 @@ class BaseAuthPinsStorage(Entity):
     @t.final
     async def delete(self, uid: str) -> None:
         """Drops the PIN of a profile; none is no error."""
+        check_owner(uid)
         await self._delete(uid)
 
     @t.final
@@ -44,11 +47,13 @@ class BaseAuthPinsStorage(Entity):
 
         :raises AuthPinNotFoundError: it has none.
         """
+        check_owner(uid)
         return await self._add_failure(uid)
 
     @t.final
     async def reset_failures(self, uid: str) -> None:
         """Its failures back to none; a profile of no PIN, nothing."""
+        check_owner(uid)
         await self._reset_failures(uid)
 
     @abc.abstractmethod

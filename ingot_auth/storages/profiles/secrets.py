@@ -12,6 +12,8 @@ import typing as t
 
 from ingots.puer import Entity
 
+from ..owners import check_owner
+
 
 class BaseAuthSecretsStorage(Entity):
     """
@@ -22,6 +24,7 @@ class BaseAuthSecretsStorage(Entity):
     @t.final
     async def put(self, uid: str, secret: str) -> None:
         """Keeps the secret of a profile, in place of one there was."""
+        check_owner(uid)
         await self._put(uid, secret)
 
     @t.final
@@ -34,6 +37,7 @@ class BaseAuthSecretsStorage(Entity):
         :raises AuthSecretChangedError: it is not ``old`` any more, or the
             profile has none.
         """
+        check_owner(uid)
         await self._replace(uid, old, new)
 
     @t.final

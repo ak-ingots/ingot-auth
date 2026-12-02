@@ -181,7 +181,7 @@ class EvictOldestTestCase(BaseLimitTestCase):
         storage = self.project.auth.storage.sessions
         open_ = await storage.get_open(self.uid)
         get_open = mock.AsyncMock(return_value=open_)
-        await storage.close(open_[0].uid, AuthSessionCloseReason.REVOKED, self.now)
+        await storage.close(open_[0], AuthSessionCloseReason.REVOKED, self.now)
         with mock.patch.object(type(storage), "get_open", get_open):
             await self.sign_in()
         self.assertEqual(

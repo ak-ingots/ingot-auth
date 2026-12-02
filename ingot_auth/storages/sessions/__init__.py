@@ -26,6 +26,7 @@ from ingots.puer import Slot, Unit
 if t.TYPE_CHECKING:
     from .. import AuthStorage
 
+from ..owners import check_owner
 from .attrs import BaseAuthSessionAttrsStorage
 from .closed import BaseAuthClosedSessionsStorage
 from .errors import AuthSessionError, AuthSessionNotFoundError
@@ -57,6 +58,7 @@ class AuthSessionsStorage(Unit):
     @t.final
     async def open(self, session: AuthSessionRecord) -> None:
         """Keeps a new session, open: its uid and the hash of its token are new."""
+        check_owner(session.profile_uid)
         await self._open(session)
 
     @t.final
@@ -99,24 +101,26 @@ class AuthSessionsStorage(Unit):
     @t.final
     async def close(
         self,
-        session_uid: str,
+        session: AuthSessionRecord,
         reason: AuthSessionCloseReason,
         closed_at: datetime.datetime,
     ) -> None:
         """
         Closes an open session for a reason, at a time: moves it from the open
         ones into the slice of its ``closed_at`` of :attr:`closed`, in the
-        transaction open or in one of its own; who closed it told by the
-        activity log.
+        transaction open, of its profile, or in one of its own; who closed it
+        told by the activity log. The session as read: the open one is taken
+        by its uid.
 
         :raises AuthSessionNotFoundError: no session of the uid is open.
         """
+        check_owner(session.profile_uid)
         if self.parent.get_transaction() is None:
             # the slice of its closing, before the transaction, as begin()
             # prepares the one of now alone
             await self.closed.prepare(closed_at)
-        async with self.parent.transaction():
-            session = await self._take(session_uid)
+        async with self.parent.transaction(owner=session.profile_uid):
+            session = await self._take(session.uid)
             closed = dataclasses.replace(
                 session, closed_at=closed_at, close_reason=reason
             )

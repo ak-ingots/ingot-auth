@@ -156,11 +156,11 @@ class SessionsTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_cached_session_past_its_lifetime_is_found_again(self) -> None:
         token = (await self.sessions.open("a1", "nickname", {})).token
-        caller = await self.sessions.authenticate(token)
+        await self.sessions.authenticate(token)  # cached now
         now = datetime.datetime.now(datetime.UTC)
-        await self.project.auth.storage.sessions.close(
-            caller.session_uid, AuthSessionCloseReason.SIGNED_OUT, now
-        )
+        storage = self.project.auth.storage.sessions
+        (session,) = await storage.get_open("a1")
+        await storage.close(session, AuthSessionCloseReason.SIGNED_OUT, now)
         expired = AuthSessionCloseReason.EXPIRED_ABSOLUTE
         lifetime = type(self.sessions.lifetime)
         with mock.patch.object(lifetime, "_expire", return_value=expired):
@@ -240,9 +240,11 @@ class SessionsTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_session_closed_in_the_storage_ends_past_the_cache(self) -> None:
         token = (await self.sessions.open("a1", "nickname", {})).token
-        caller = await self.sessions.authenticate(token)
-        await self.project.auth.storage.sessions.close(
-            caller.session_uid,
+        await self.sessions.authenticate(token)  # cached now
+        storage = self.project.auth.storage.sessions
+        (session,) = await storage.get_open("a1")
+        await storage.close(
+            session,
             AuthSessionCloseReason.REVOKED,
             datetime.datetime.now(datetime.UTC),
         )
@@ -354,8 +356,9 @@ class SlidingTestCase(unittest.IsolatedAsyncioTestCase):
         self.project.settings.configs.apply({"AUTH_SESSION_CACHE_TTL": 86400})
         token = await self.open()
         caller = await self.sessions.authenticate(token)
+        (session,) = await self.storage.get_open(caller.uid)
         await self.storage.close(
-            caller.session_uid, AuthSessionCloseReason.REVOKED, self.opened_at
+            session, AuthSessionCloseReason.REVOKED, self.opened_at
         )
         self.travel(10 * MINUTE)
         with self.assertRaises(AuthSessionNotFoundError):

@@ -117,7 +117,7 @@ class BaseAuthCreateItemOperation[ItemType: AuthItem](
         if parameters.uid < 1:
             raise AuthItemInvalidError.for_uid(storage.REGISTRY, parameters.uid)
         self._check_name(parameters.name)
-        async with self.project.auth.storage.transaction():
+        async with self.project.auth.storage.transaction(owner=None):
             await storage.create(parameters)
             await self._record(
                 parameters.uid,
@@ -155,7 +155,7 @@ class BaseAuthRenameItemOperation[ItemType: AuthItem](
         self, parameters: AuthRenameItemParameters, metadata: OperationMetadata
     ) -> ItemType:
         self._check_name(parameters.name)
-        async with self.project.auth.storage.transaction():
+        async with self.project.auth.storage.transaction(owner=None):
             renamed = await self._get_storage().rename(parameters.uid, parameters.name)
             await self._record(
                 parameters.uid,
@@ -179,7 +179,7 @@ class BaseAuthDeleteItemOperation[ItemType: AuthItem](
     async def _run(
         self, parameters: AuthDeleteItemParameters, metadata: OperationMetadata
     ) -> None:
-        async with self.project.auth.storage.transaction():
+        async with self.project.auth.storage.transaction(owner=None):
             await self._get_storage().delete(parameters.uid)
             await self._record(parameters.uid, AuthActivityAction.DELETE, metadata)
         await self._forget()
