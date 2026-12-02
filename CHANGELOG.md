@@ -2,6 +2,53 @@
 
 <!-- towncrier release notes start -->
 
+## [0.13.0] - 2026-12-02
+### Added
+- An operator deletes the oldest slice of the log or of the closed sessions, once it ended, its records with it, recorded in the log: `op_delete` of `auth.activities.slices` and `auth.sessions.slices` by their flag `CAN_DELETE`, which no group of the core grants, `auth activities slices delete`, `auth sessions slices delete`, `DeleteSlice` of each service `Slices`; `SLICE_NOT_DELETABLE` of a slice not the oldest, or not ended.
+- The PIN of the step-up, `ingot_auth.step_up.pin.AuthPinUnit`, a kind of a
+  proof a project takes in a slot of its step-up: digits alone, 4 to 8,
+  hashed by scrypt, set by a fresh sign-in or a proof the profile has,
+  `auth.step_up.setup`, changed by the old one, deleted by itself, locked
+  after `AUTH_STEP_UP_PIN_MAX_FAILURES` wrong in a row, reset by an operator,
+  also on the command line, `auth step-up pin reset`; its storage `pins` of
+  the profiles, in memory and MongoDB.
+- The PIN over the transports: `PinProof`, the field `pin` of `Proof`; the
+  service `Pin` of `ingot_auth.api.step_up.pin.v1`, `SetOwnPin`,
+  `ChangeOwnPin`, `DeleteOwnPin`, `ResetPin`, bound by `AuthGrpcPinBinding`,
+  served over HTTP by `AuthStarletteOwnPinEndpoint`, `/v1/ownPin:set`,
+  `:change`, `:delete`; the lengths of the PIN in the metadata, a kind locked
+  in the own profile and its hash; the statuses `PROOF_LOCKED`,
+  `SIGN_IN_REQUIRED` and `PIN_INVALID` in both transports.
+- The activity log is an archive: its records in slices of time, a collection of MongoDB a slice, cut by the storage before a transaction, of the slicing of its slot `slicing`, `AuthDailySlicing`, `AuthWeeklySlicing`, `AuthMonthlySlicing`, `AuthYearlySlicing` or its own, which the application declares in the class of its storage of the log; the auditors list the slices, `auth.activities.slices`, by its flag `CAN_LIST`, `auth activities slices list`, `ListSlices` of `ingot_auth.api.activities.slices.v1`, and read the log a slice at a time, `slice_uid`, `--slice`, the newest that began if none, `SLICE_NOT_FOUND` of a slice of nothing.
+- The closed sessions are an archive: closing moves a session from the open ones into the slice of its `closed_at`, a collection of MongoDB a slice, of the slicing of the slot `slicing` of the storage of the closed sessions, `closed` of the storage of the sessions; the admins list the slices, `auth.sessions.slices`, `auth sessions slices list`, `ListSlices` of `ingot_auth.api.sessions.slices.v1`, and read the closed sessions a slice at a time, `auth.sessions.op_list_closed`, `auth sessions list-closed`, `ListClosedSessions`.
+- The registries, the tags and the attributes of the profiles, the attributes and the presets of the sessions with their bindings, are read through the cache of the auth, `auth.cache.registries`, `AuthMemoryRegistriesCache` and `AuthRedisRegistriesCache`, by `get_all()` of their units and `get_bindings()` of the presets, kept ten minutes at most and dropped when a change of them commits; the metadata and the start of a sign-in read the storage no more.
+- The step-up of a protected operation, as RFC 9470 names it:
+  `BaseAuthProvedOperation`, a wrapper of an operation as it is, its parameters
+  extended by a `proof`, proved by its guard of `auth.step_up` before the
+  wrapped runs; `auth.step_up` with the guards `AuthOpenGuard`, the
+  default, and `AuthEveryCallGuard`, and the kinds of the project, its slots
+  of verifiers; the password a kind, `AuthPasswordProof` and
+  `AuthPasswordVerifier`.
+- The step-up over the transports: `ingot_auth.api.step_up.v1.Proof`, a field
+  of the request of a protected operation, the password its first kind; the
+  part `step_up` of the metadata, the kinds of the project, and of the own
+  profile, those the user has set up, part of its hash; the statuses
+  `PROOF_REQUIRED`, `PROOF_NOT_CONFIGURED`, `PROOF_REFUSED` of
+  `PERMISSION_DENIED`, 403 over HTTP. The deletions of the registries are
+  protected, nothing asked unless the guard of the project asks it.
+
+### Changed
+- A token of a session and a uid of an attempt of a flow are `<version>.<region>.<secret>`, `1.0.` and 256 random bits by default, the region of the process the config `AUTH_REGION`, read back by `ingot_auth.tokens.get_token_region()` for a gateway (ADR 0021 of the ecosystem); a token given before signs in no more.
+- A transaction of the storage is of an owner, `transaction(owner=uid)` or `owner=None` of the global data, `begin(owner=...)` too; the storages of the data of a profile refuse the write of another owner in it, `AuthTransactionError`; `AuthSessionsStorage.close()` takes the session read, not its uid; the sweep closes a session a transaction (ADR 0021 of the ecosystem).
+- A unit of a registry extends `BaseAuthRegistryUnit`, which gives it `get_all()` and `forget()` by its hooks `_get_storage()` and `_get_codec()`; the cache of the auth has the slot `registries`, abstract, which a backend of the cache fills.
+- The classes of `ingot_auth.api` lost their suffix `Mixin`: the RPCs of a service are `Auth*Rpc`, `AuthSessionsRpc` of `AuthSessionsRpcMixin`, and their base `AuthRpc`; the statuses of the errors are `Auth*Status`, `AuthPasswordRefusedStatus` of `AuthPasswordRefusedErrorMixin`, their base `BaseAuthStatus`.
+- The listing of the sessions of a profile gives the open ones alone: its `closed` is gone, `--closed` and the field `closed` of `ListSessionsRequest` too, and the storage of the sessions has no `get_all()`, its `_close()` a `_take()`; the storage of the closed sessions has no default slicing, so a project declares one; the closed sessions kept by MongoDB before stay unread, no migration.
+- The storage in MongoDB keeps the values of a profile in its document, `auth_profiles`, and its password and its PIN in one document of its secrets, `auth_profiles_secrets`, in place of `auth_profiles_values` and `auth_profiles_pins`; no migration of the collections of before. A kind of a proof tells its state, set up or locked, by one read, `get_state()`, in place of `is_locked()`, and `auth.step_up.get_states()` the states of a profile, in place of `get_configured()` and `get_locked()`.
+- The storage of the activity log takes `append(when, record)` and `find(slice_uid, query)`; its slicing has no default, so a project declares one; the collection `auth_activities` of MongoDB is left behind, unread, no migration.
+
+### Fixed
+- The packages `ingot_auth.activities`, `ingot_auth.access.groups`, `ingot_auth.access.members` and `ingot_auth.sessions` no longer export the names of the commands that moved to `ingot_auth.cli`, which they did not define: `import *` of them works.
+
 ## [0.12.1] - 2026-11-27
 ### Changed
 - On ingot-grpcio 0.18, its commands in `ingot_grpcio.cli`: the extra
