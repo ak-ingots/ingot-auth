@@ -8,6 +8,7 @@ __all__ = (
     "AuthMemoryAttemptsCache",
     "AuthMemoryCache",
     "AuthMemoryCallersCache",
+    "AuthMemoryRegistriesCache",
     "AuthMemorySessionsCache",
 )
 
@@ -17,6 +18,7 @@ from ingot_auth.caches import AuthCache
 
 from .attempts import AuthMemoryAttemptsCache
 from .callers import AuthMemoryCallersCache
+from .registries import AuthMemoryRegistriesCache
 from .sessions import AuthMemorySessionsCache
 
 
@@ -26,3 +28,4 @@ class AuthMemoryCache(AuthCache):
     attempts = Slot(AuthMemoryAttemptsCache)
     sessions = Slot(AuthMemorySessionsCache)
     callers = Slot(AuthMemoryCallersCache)
+    registries = Slot(AuthMemoryRegistriesCache)

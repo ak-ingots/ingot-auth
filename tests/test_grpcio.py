@@ -329,6 +329,7 @@ class TstAppUnit(AuthGroupsOwner):
 
 class TstAuthUnit(AuthUnit):
     storage = Slot(AuthMonthlyMemoryStorage)
+    cache = Slot(AuthMemoryCache)
 
 
 class TstClientsUnit(GrpcClientsUnit):

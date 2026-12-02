@@ -2,9 +2,18 @@
 
 The cache keeps what lives minutes, not years: the attempts of a sign-up,
 a sign-in waiting for an answer, the open sessions a request finds before
-the storage, and their callers. `AuthCache` is the facade, its slots
-`attempts`, `sessions` and `callers` each abstract; a backend fills them
+the storage, their callers, and the registries, the tags, the attributes,
+the presets and their bindings, each read whole by the metadata and the
+start of a sign-in. `AuthCache` is the facade, its slots `attempts`,
+`sessions`, `callers` and `registries` each abstract; a backend fills them
 all.
+
+A registry is read through its unit, `auth.profiles.tags.get_all()`, from
+the cache, or from the storage and kept ten minutes at most
+(`CACHE_TTL` of the unit); a change of it, an item created, renamed,
+deleted, an attribute bound to a preset or unbound, drops it once its
+transaction commits, in every process sharing the cache, so that the next
+read is the storage's.
 
 ## In memory
 

@@ -39,6 +39,10 @@ class BaseAuthTagsOperation[ParametersType, ResultType](
     project: "AuthProject"
 
     @t.override
+    def _get_registry(self) -> "AuthTagsUnit":
+        return self.project.auth.profiles.tags
+
+    @t.override
     def _get_storage(self) -> BaseAuthTagsStorage:
         return self.project.auth.storage.profiles.tags
 

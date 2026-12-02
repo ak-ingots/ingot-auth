@@ -3,6 +3,7 @@
 __all__ = (
     "AuthAttemptsCacheContract",
     "AuthCallersCacheContract",
+    "AuthRegistriesCacheContract",
     "AuthSessionsCacheContract",
 )
 
@@ -15,7 +16,25 @@ from ingots.defaults.operations import Permissions
 from ingot_auth.access.groups import (
     AuthGroupsUnit,
 )
-from ingot_auth.caches import AuthAttempt, AuthAttemptNotFoundError, AuthCaller
+from ingot_auth.caches import (
+    AuthAttempt,
+    AuthAttemptNotFoundError,
+    AuthAttrCodec,
+    AuthCaller,
+    AuthSessionAttrCodec,
+    AuthSessionPresetBindingCodec,
+    AuthSessionPresetCodec,
+    AuthTagCodec,
+)
+from ingot_auth.storages import (
+    AuthAttr,
+    AuthAttrType,
+    AuthSessionAttr,
+    AuthSessionAttrSource,
+    AuthSessionPreset,
+    AuthSessionPresetBinding,
+    AuthTag,
+)
 from ingot_auth.testing.methods import AuthTestingState
 
 from .base import BaseAuthContract
@@ -158,3 +177,69 @@ class AuthCallersCacheContract(BaseAuthContract):
 def in_seconds(seconds: float) -> datetime.datetime:
     """The time in that many seconds."""
     return datetime.datetime.now(datetime.UTC) + datetime.timedelta(seconds=seconds)
+
+
+class AuthRegistriesCacheContract(BaseAuthContract):
+    """
+    The registries of a cache, each whole by its key: got as put, every kind
+    of item by its codec; none missed, expired or forgotten.
+    """
+
+    async def test_each_registry_is_got_as_put(self) -> None:
+        registries = self.project.auth.cache.registries
+        tags = (AuthTag(uid=1, name="beta"), AuthTag(uid=2, name="vip"))
+        attrs = (AuthAttr(uid=1, name="level", type=AuthAttrType.INT),)
+        session_attrs = (
+            AuthSessionAttr(
+                uid=1,
+                name="device",
+                type=AuthAttrType.STR,
+                source=AuthSessionAttrSource.CLIENT,
+            ),
+        )
+        presets = (AuthSessionPreset(uid=1, name="sign_in"),)
+        bindings = (AuthSessionPresetBinding(preset_uid=1, attr_uid=1, required=True),)
+        await registries.put("tags", AuthTagCodec, tags, in_seconds(60))
+        await registries.put("attrs", AuthAttrCodec, attrs, in_seconds(60))
+        await registries.put(
+            "session_attrs", AuthSessionAttrCodec, session_attrs, in_seconds(60)
+        )
+        await registries.put("presets", AuthSessionPresetCodec, presets, in_seconds(60))
+        await registries.put(
+            "bindings", AuthSessionPresetBindingCodec, bindings, in_seconds(60)
+        )
+        self.assertEqual(await registries.get("tags", AuthTagCodec), tags)
+        self.assertEqual(await registries.get("attrs", AuthAttrCodec), attrs)
+        self.assertEqual(
+            await registries.get("session_attrs", AuthSessionAttrCodec),
+            session_attrs,
+        )
+        self.assertEqual(
+            await registries.get("presets", AuthSessionPresetCodec), presets
+        )
+        self.assertEqual(
+            await registries.get("bindings", AuthSessionPresetBindingCodec), bindings
+        )
+
+    async def test_an_empty_registry_is_kept_empty(self) -> None:
+        registries = self.project.auth.cache.registries
+        await registries.put("tags", AuthTagCodec, (), in_seconds(60))
+        self.assertEqual(await registries.get("tags", AuthTagCodec), ())
+
+    async def test_a_registry_missed_is_none(self) -> None:
+        registries = self.project.auth.cache.registries
+        self.assertIsNone(await registries.get("tags", AuthTagCodec))
+
+    async def test_an_expired_registry_is_none(self) -> None:
+        registries = self.project.auth.cache.registries
+        tags = (AuthTag(uid=1, name="beta"),)
+        await registries.put("tags", AuthTagCodec, tags, in_seconds(-1))
+        self.assertIsNone(await registries.get("tags", AuthTagCodec))
+
+    async def test_a_forgotten_registry_is_none(self) -> None:
+        registries = self.project.auth.cache.registries
+        tags = (AuthTag(uid=1, name="beta"),)
+        await registries.put("tags", AuthTagCodec, tags, in_seconds(60))
+        await registries.forget("tags")
+        await registries.forget("attrs")
+        self.assertIsNone(await registries.get("tags", AuthTagCodec))

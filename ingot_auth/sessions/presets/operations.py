@@ -72,12 +72,16 @@ class BaseAuthSessionPresetsOperation[ParametersType, ResultType](
     project: "AuthProject"
 
     @t.override
+    def _get_registry(self) -> "AuthSessionPresetsUnit":
+        return self.project.auth.sessions.presets
+
+    @t.override
     def _get_storage(self) -> BaseAuthSessionPresetsStorage:
         return self.project.auth.storage.sessions.presets
 
     async def _get_attr_ids(self) -> set[int]:
         """The ids of the attributes of the sessions there are."""
-        attrs = await self.project.auth.storage.sessions.attrs.get_all()
+        attrs = await self.project.auth.sessions.attrs.get_all()
         return {attr.uid for attr in attrs}
 
 
@@ -163,6 +167,7 @@ class AuthBindSessionAttrOperation(
                     attr_uid=parameters.attr_uid, required=parameters.required
                 ),
             )
+        await self._forget()
         return parameters
 
 
@@ -190,6 +195,7 @@ class AuthUnbindSessionAttrOperation(
                 metadata,
                 AuthSessionAttrUnbound(attr_uid=parameters.attr_uid),
             )
+        await self._forget()
 
 
 class AuthListSessionPresetBindingsOperation(
@@ -212,7 +218,7 @@ class AuthListSessionPresetBindingsOperation(
         self, parameters: None, metadata: OperationMetadata
     ) -> tuple[AuthSessionPresetBinding, ...]:
         attr_uids = await self._get_attr_ids()
-        bindings = await self._get_storage().get_bindings()
+        bindings = await self.parent.get_bindings()
         return tuple(binding for binding in bindings if binding.attr_uid in attr_uids)
 
 

@@ -23,6 +23,7 @@ from ingot_auth.activities import AuthActivityContext
 from ingot_auth.step_up import AuthProof
 from ingot_auth.storages import AuthActivityAction, AuthItem, BaseAuthRegistryStorage
 
+from . import BaseAuthRegistryUnit
 from .errors import AuthItemInvalidError
 
 if t.TYPE_CHECKING:
@@ -71,12 +72,22 @@ class BaseAuthRegistryOperation[ItemType: AuthItem, ParametersType, ResultType](
     project: "AuthProject"
 
     @abc.abstractmethod
+    def _get_registry(self) -> BaseAuthRegistryUnit[ItemType]:
+        """The unit of the registry, which reads it through the cache."""
+        raise NotImplementedError(f"{type(self).__qualname__}._get_registry")
+
+    @abc.abstractmethod
     def _get_storage(self) -> BaseAuthRegistryStorage[ItemType]:
         raise NotImplementedError(f"{type(self).__qualname__}._get_storage")
 
     def _check_name(self, name: str) -> None:
         if not self.NAME_PATTERN.fullmatch(name):
             raise AuthItemInvalidError.for_name(self._get_storage().REGISTRY, name)
+
+    @t.final
+    async def _forget(self) -> None:
+        """Forgets what the cache keeps of the registry, the change committed."""
+        await self._get_registry().forget()
 
     @t.final
     async def _record(
@@ -114,6 +125,7 @@ class BaseAuthCreateItemOperation[ItemType: AuthItem](
                 metadata,
                 self._get_created_context(parameters),
             )
+        await self._forget()
         return parameters
 
     def _get_created_context(self, item: ItemType) -> AuthActivityContext | None:
@@ -130,7 +142,7 @@ class BaseAuthListItemsOperation[ItemType: AuthItem](
     async def _run(
         self, parameters: None, metadata: OperationMetadata
     ) -> tuple[ItemType, ...]:
-        return await self._get_storage().get_all()
+        return await self._get_registry().get_all()
 
 
 class BaseAuthRenameItemOperation[ItemType: AuthItem](
@@ -151,6 +163,7 @@ class BaseAuthRenameItemOperation[ItemType: AuthItem](
                 metadata,
                 AuthItemRenamed(name=parameters.name),
             )
+        await self._forget()
         return renamed
 
 
@@ -169,3 +182,4 @@ class BaseAuthDeleteItemOperation[ItemType: AuthItem](
         async with self.project.auth.storage.transaction():
             await self._get_storage().delete(parameters.uid)
             await self._record(parameters.uid, AuthActivityAction.DELETE, metadata)
+        await self._forget()

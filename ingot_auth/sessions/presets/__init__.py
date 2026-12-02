@@ -7,12 +7,21 @@ requires the attribute.
 
 __all__ = ("AuthSessionPresetsUnit",)
 
+import typing as t
+
 from ingots.defaults.operations import (
-    OperationsOwner,
     PermissionFlags,
     PermissionsSlot,
 )
-from ingots.puer import Factory, Unit
+from ingots.puer import Factory
+
+from ingot_auth.caches import AuthSessionPresetBindingCodec, AuthSessionPresetCodec
+from ingot_auth.registry import BaseAuthRegistryUnit
+from ingot_auth.storages import (
+    AuthSessionPreset,
+    AuthSessionPresetBinding,
+    BaseAuthSessionPresetsStorage,
+)
 
 from .operations import (
     AuthBindSessionAttrOperation,
@@ -25,7 +34,7 @@ from .operations import (
 )
 
 
-class AuthSessionPresetsUnit(OperationsOwner, Unit):
+class AuthSessionPresetsUnit(BaseAuthRegistryUnit[AuthSessionPreset]):
     """
     The registry of the presets of the sessions with their bindings: its
     operations, ``op_*``, which the commands of ``cli.auth.sessions.presets``
@@ -42,6 +51,9 @@ class AuthSessionPresetsUnit(OperationsOwner, Unit):
         CAN_BIND = 1 << 4
         CAN_UNBIND = 1 << 5
 
+    # the key of the bindings in the cache of the registries, dropped with it
+    BINDINGS_KEY: t.ClassVar[str] = "sessions.presets.bindings"
+
     permissions = PermissionsSlot(Flags)
 
     op_create = Factory(AuthCreateSessionPresetOperation)
@@ -51,3 +63,23 @@ class AuthSessionPresetsUnit(OperationsOwner, Unit):
     op_bind = Factory(AuthBindSessionAttrOperation)
     op_unbind = Factory(AuthUnbindSessionAttrOperation)
     op_list_bindings = Factory(AuthListSessionPresetBindingsOperation)
+
+    @t.final
+    async def get_bindings(self) -> tuple[AuthSessionPresetBinding, ...]:
+        """The bindings of the presets, from the cache, or the storage and kept."""
+        storage = self._get_storage()
+        return await self._get_cached(
+            self.BINDINGS_KEY, AuthSessionPresetBindingCodec, storage.get_bindings
+        )
+
+    @t.override
+    def _get_storage(self) -> BaseAuthSessionPresetsStorage:
+        return self.project.auth.storage.sessions.presets
+
+    @t.override
+    def _get_codec(self) -> type[AuthSessionPresetCodec]:
+        return AuthSessionPresetCodec
+
+    @t.override
+    def _get_cache_keys(self) -> tuple[str, ...]:
+        return (*super()._get_cache_keys(), self.BINDINGS_KEY)
