@@ -29,8 +29,8 @@ GRPC_VERSION: str
 class SessionsStub:
     """The sessions of the caller of the token of a call, its own: those open,
     the current one marked, revoked one by one or all but the current one;
-    those of a profile, the record of its sign-ins, revoked all, for an
-    operator.
+    those of a profile open, revoked all, and the closed ones, the record of
+    the sign-ins, a slice at a time, for an operator.
     """
 
     @_typing.overload
@@ -45,6 +45,8 @@ class SessionsStub:
     """Requires PERMISSION_CAN_REVOKE_OWN."""
     ListSessions: _grpc.UnaryUnaryMultiCallable[_sessions_pb2.ListSessionsRequest, _sessions_pb2.ListSessionsResponse]
     """Requires PERMISSION_CAN_LIST."""
+    ListClosedSessions: _grpc.UnaryUnaryMultiCallable[_sessions_pb2.ListClosedSessionsRequest, _sessions_pb2.ListClosedSessionsResponse]
+    """Requires PERMISSION_CAN_LIST. A slice of the service Slices at a time."""
     RevokeSessions: _grpc.UnaryUnaryMultiCallable[_sessions_pb2.RevokeSessionsRequest, _sessions_pb2.RevokeSessionsResponse]
     """Requires PERMISSION_CAN_REVOKE."""
     SweepSessions: _grpc.UnaryUnaryMultiCallable[_sessions_pb2.SweepSessionsRequest, _sessions_pb2.SweepSessionsResponse]
@@ -54,8 +56,8 @@ class SessionsStub:
 class SessionsAsyncStub(SessionsStub):
     """The sessions of the caller of the token of a call, its own: those open,
     the current one marked, revoked one by one or all but the current one;
-    those of a profile, the record of its sign-ins, revoked all, for an
-    operator.
+    those of a profile open, revoked all, and the closed ones, the record of
+    the sign-ins, a slice at a time, for an operator.
     """
 
     def __init__(self, channel: _aio.Channel) -> None: ...
@@ -67,6 +69,8 @@ class SessionsAsyncStub(SessionsStub):
     """Requires PERMISSION_CAN_REVOKE_OWN."""
     ListSessions: _aio.UnaryUnaryMultiCallable[_sessions_pb2.ListSessionsRequest, _sessions_pb2.ListSessionsResponse]  # type: ignore[assignment]
     """Requires PERMISSION_CAN_LIST."""
+    ListClosedSessions: _aio.UnaryUnaryMultiCallable[_sessions_pb2.ListClosedSessionsRequest, _sessions_pb2.ListClosedSessionsResponse]  # type: ignore[assignment]
+    """Requires PERMISSION_CAN_LIST. A slice of the service Slices at a time."""
     RevokeSessions: _aio.UnaryUnaryMultiCallable[_sessions_pb2.RevokeSessionsRequest, _sessions_pb2.RevokeSessionsResponse]  # type: ignore[assignment]
     """Requires PERMISSION_CAN_REVOKE."""
     SweepSessions: _aio.UnaryUnaryMultiCallable[_sessions_pb2.SweepSessionsRequest, _sessions_pb2.SweepSessionsResponse]  # type: ignore[assignment]
@@ -75,8 +79,8 @@ class SessionsAsyncStub(SessionsStub):
 class SessionsServicer(metaclass=_abc_1.ABCMeta):
     """The sessions of the caller of the token of a call, its own: those open,
     the current one marked, revoked one by one or all but the current one;
-    those of a profile, the record of its sign-ins, revoked all, for an
-    operator.
+    those of a profile open, revoked all, and the closed ones, the record of
+    the sign-ins, a slice at a time, for an operator.
     """
 
     @_abc_1.abstractmethod
@@ -110,6 +114,14 @@ class SessionsServicer(metaclass=_abc_1.ABCMeta):
         context: _ServicerContext,
     ) -> _typing.Union[_sessions_pb2.ListSessionsResponse, _abc.Awaitable[_sessions_pb2.ListSessionsResponse]]:
         """Requires PERMISSION_CAN_LIST."""
+
+    @_abc_1.abstractmethod
+    def ListClosedSessions(
+        self,
+        request: _sessions_pb2.ListClosedSessionsRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_sessions_pb2.ListClosedSessionsResponse, _abc.Awaitable[_sessions_pb2.ListClosedSessionsResponse]]:
+        """Requires PERMISSION_CAN_LIST. A slice of the service Slices at a time."""
 
     @_abc_1.abstractmethod
     def RevokeSessions(

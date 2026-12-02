@@ -12,20 +12,26 @@ from ingots.defaults.cli import CommandRunner
 
 from ingot_auth.__main__ import (
     AuthMemoryProject,
+    AuthMonthlyMemoryClosedSessionsStorage,
+    AuthMonthlyMemorySessionsStorage,
     AuthMemoryUnit,
     AuthMonthlyMemoryStorage,
 )
-from ingot_auth.contrib.storages.memory.sessions import AuthMemorySessionsStorage
 from ingot_auth.activities import AuthListActivitiesParameters
-from ingot_auth.sessions import AuthListSessionsParameters
+from ingot_auth.sessions import (
+    AuthListClosedSessionsParameters,
+    AuthListSessionsParameters,
+)
 from ingot_auth.storages import (
     AuthMembership,
     AuthSessionCloseReason,
     AuthSessionRecord,
+    AuthSlice,
 )
-from tests import QUIET, ROOT, find_activities
+from tests import QUIET, ROOT, find_activities, get_sessions
 
 NOW = datetime.datetime(2026, 11, 15, 12, tzinfo=datetime.UTC)
+NOVEMBER = "202611010000"  # the slice of NOW
 
 
 class RecordTestCase(unittest.IsolatedAsyncioTestCase):
@@ -59,22 +65,23 @@ class RecordTestCase(unittest.IsolatedAsyncioTestCase):
         kept = await self.sessions.open("a1", "nickname", {})
         operator = await self.caller_of("op")
         record = await self.run_operation(
-            self.sessions.op_list,
-            AuthListSessionsParameters(profile_uid="a1", closed=True),
+            self.sessions.op_list_closed,
+            AuthListClosedSessionsParameters(profile_uid="a1"),
             operator,
         )
+        # the latest closed first: the sign-out, then the two revoked at once
+        self.assertEqual(record[0].close_reason, AuthSessionCloseReason.SIGNED_OUT)
         self.assertEqual(
-            [(s.uid, s.close_reason) for s in record],
-            [
+            {(s.uid, s.close_reason) for s in record[1:]},
+            {
                 (phone.session_uid, AuthSessionCloseReason.REVOKED),
                 (tablet.session_uid, AuthSessionCloseReason.REVOKED),
-                (record[2].uid, AuthSessionCloseReason.SIGNED_OUT),
-                (kept.session_uid, None),
-            ],
+            },
         )
-        self.assertEqual(record[0].attr_values, {1: "phone"})
+        (by_phone,) = [s for s in record if s.uid == phone.session_uid]
+        self.assertEqual(by_phone.attr_values, {1: "phone"})
         self.assertNotIn(phone.token, repr(record))
-        for session in record[:3]:
+        for session in record:
             query = AuthListActivitiesParameters(
                 entity_type="auth.sessions", entity_uid=session.uid
             )
@@ -87,20 +94,21 @@ class RecordTestCase(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual([s.uid for s in open_only], [kept.session_uid])
 
+    async def test_an_empty_archive_has_no_closed_session(self) -> None:
+        closed = await self.run_operation(
+            self.sessions.op_list_closed, AuthListClosedSessionsParameters(), ROOT
+        )
+        self.assertEqual(closed, ())
+
     async def test_an_expired_session_is_closed_by_the_server(self) -> None:
         opened = await self.sessions.open("a1", "nickname", {})
         later = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=31)
         with mock.patch.object(type(self.sessions), "_get_now", return_value=later):
             with contextlib.suppress(Exception):
                 await self.sessions.authenticate(opened.token)
-        record = await self.run_operation(
-            self.sessions.op_list,
-            AuthListSessionsParameters(profile_uid="a1", closed=True),
-            ROOT,
-        )
-        self.assertEqual(
-            record[0].close_reason, AuthSessionCloseReason.EXPIRED_ABSOLUTE
-        )
+        # closed in a month to come, in the slice of then
+        (record,) = await get_sessions(self.project, "a1")
+        self.assertEqual(record.close_reason, AuthSessionCloseReason.EXPIRED_ABSOLUTE)
         query = AuthListActivitiesParameters(entity_uid=opened.session_uid)
         (expired,) = await find_activities(self.project, query)
         self.assertEqual(expired.who, "auth.system")
@@ -115,11 +123,20 @@ class RecordTestCase(unittest.IsolatedAsyncioTestCase):
             )
 
 
-class SeededSessionsStorage(AuthMemorySessionsStorage):
+class SeededClosedSessionsStorage(AuthMonthlyMemoryClosedSessionsStorage):
+    """Two sessions of a1 closed in November, the slice of NOW."""
+
     def __init__(self) -> None:
         super().__init__()
         later = NOW + datetime.timedelta(hours=1)
-        for record in (
+        self._slices[NOVEMBER] = AuthSlice(
+            uid=NOVEMBER,
+            since=datetime.datetime(2026, 11, 1, tzinfo=datetime.UTC),
+            until=datetime.datetime(2026, 12, 1, tzinfo=datetime.UTC),
+            count=0,
+            location=NOVEMBER,
+        )
+        self._records[NOVEMBER] = [
             AuthSessionRecord(
                 uid="s1",
                 profile_uid="a1",
@@ -139,20 +156,27 @@ class SeededSessionsStorage(AuthMemorySessionsStorage):
                 attr_values={},
                 opened_at=later,
                 seen_at=later,
-                closed_at=later,
+                closed_at=later + datetime.timedelta(minutes=1),
                 close_reason=AuthSessionCloseReason.EXPIRED_IDLE,
             ),
-            AuthSessionRecord(
-                uid="s3",
-                profile_uid="a1",
-                method="nickname",
-                token_hash="h3",
-                attr_values={},
-                opened_at=later,
-                seen_at=later,
-            ),
-        ):
-            self._sessions[record.uid] = record
+        ]
+
+
+class SeededSessionsStorage(AuthMonthlyMemorySessionsStorage):
+    closed = Slot(SeededClosedSessionsStorage)
+
+    def __init__(self) -> None:
+        super().__init__()
+        later = NOW + datetime.timedelta(hours=1)
+        self._sessions["s3"] = AuthSessionRecord(
+            uid="s3",
+            profile_uid="a1",
+            method="nickname",
+            token_hash="h3",
+            attr_values={},
+            opened_at=later,
+            seen_at=later,
+        )
 
 
 class SeededStorage(AuthMonthlyMemoryStorage):
@@ -180,14 +204,23 @@ class CommandsTestCase(unittest.TestCase):
 
     def test_the_record_of_a_profile_is_printed(self) -> None:
         self.assertEqual(
-            self.run_project("auth", "sessions", "list", "a1", "--closed"),
+            self.run_project(
+                "auth", "sessions", "list-closed", "a1", "--slice", NOVEMBER
+            ),
             (
                 0,
-                "s1\tnickname\t2026-11-15T12:00:00+00:00\t2026-11-15T12:00:00+00:00"
-                "\t2026-11-15T13:00:00+00:00\trevoked\t1=iPhone\t2=PL\n"
                 "s2\temail_code\t2026-11-15T13:00:00+00:00\t2026-11-15T13:00:00+00:00"
-                "\t2026-11-15T13:00:00+00:00\texpired_idle\n"
-                "s3\tnickname\t2026-11-15T13:00:00+00:00\t2026-11-15T13:00:00+00:00\n",
+                "\t2026-11-15T13:01:00+00:00\texpired_idle\n"
+                "s1\tnickname\t2026-11-15T12:00:00+00:00\t2026-11-15T12:00:00+00:00"
+                "\t2026-11-15T13:00:00+00:00\trevoked\t1=iPhone\t2=PL\n",
+            ),
+        )
+        self.assertEqual(
+            self.run_project("auth", "sessions", "slices", "list"),
+            (
+                0,
+                f"{NOVEMBER}\t2026-11-01T00:00:00+00:00\t2026-12-01T00:00:00+00:00"
+                f"\t2\t{NOVEMBER}\n",
             ),
         )
         self.assertEqual(

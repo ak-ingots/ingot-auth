@@ -21,7 +21,7 @@ from ingot_auth.sign_in import AuthSignedIn
 from ingot_auth.storages import AuthSessionCloseReason, AuthSessionNotFoundError
 from ingot_auth.testing.methods import AuthTestingStart
 
-from tests import find_activities
+from tests import find_activities, get_sessions
 
 from tests.test_sign_in import BaseSignInTestCase, TstMethodsUnit
 
@@ -97,7 +97,7 @@ class BaseLimitTestCase(BaseSignInTestCase):
 
     async def get_reasons(self) -> list[AuthSessionCloseReason | None]:
         """The reason each session of the profile closed for, by its opening."""
-        sessions = await self.project.auth.storage.sessions.get_all(self.uid)
+        sessions = await get_sessions(self.project, self.uid)
         return [session.close_reason for session in sessions]
 
     async def get_actions(self) -> list[tuple[str, str]]:

@@ -16,6 +16,7 @@ __all__ = (
     "AuthAttr",
     "AuthAttrType",
     "AuthAttrValue",
+    "AuthClosedSessionQuery",
     "AuthDailySlicing",
     "AuthIdentity",
     "AuthIdentityConflictError",
@@ -59,6 +60,7 @@ __all__ = (
     "BaseAuthActivitiesStorage",
     "BaseAuthArchiveStorage",
     "BaseAuthAttrsStorage",
+    "BaseAuthClosedSessionsStorage",
     "BaseAuthIdentitiesStorage",
     "BaseAuthMembersStorage",
     "BaseAuthPinsStorage",
@@ -131,6 +133,8 @@ from .profiles import (
 )
 from .registry import BaseAuthRegistryStorage
 from .sessions import (
+    AuthClosedSessionQuery,
+    BaseAuthClosedSessionsStorage,
     AuthSessionAttr,
     AuthSessionAttrSource,
     AuthSessionCloseReason,
@@ -207,7 +211,9 @@ class AuthStorage(Unit):
         """
         if self.get_transaction() is not None:
             raise AuthTransactionError.for_begun()
-        await self.activities.prepare(self._get_now())
+        now = self._get_now()
+        for archive in (self.activities, self.sessions.closed):
+            await archive.prepare(now)
         transaction = await self._begin()
         _transactions.set({**_transactions.get(), self: transaction})
 

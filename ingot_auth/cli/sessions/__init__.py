@@ -1,8 +1,11 @@
 """The commands of the sessions."""
 
 __all__ = (
+    "AuthListClosedSessionsCommand",
     "AuthListSessionsCommand",
+    "AuthListSessionSlicesCommand",
     "AuthRevokeAllSessionsCommand",
+    "AuthSessionSlicesCommandsUnit",
     "AuthSessionsCommandsUnit",
     "AuthSweepSessionsCommand",
 )
@@ -16,6 +19,8 @@ from ingots.puer import Slot
 
 from ingot_auth.sessions.data import AuthSessionInfo
 from ingot_auth.sessions.operations import (
+    AuthListClosedSessionsOperation,
+    AuthListClosedSessionsParameters,
     AuthListSessionsOperation,
     AuthListSessionsParameters,
     AuthRevokeAllSessionsOperation,
@@ -26,6 +31,7 @@ from ingot_auth.sessions.operations import (
 
 from .attrs import AuthSessionAttrsCommandsUnit
 from .presets import AuthSessionPresetsCommandsUnit
+from .slices import AuthListSessionSlicesCommand, AuthSessionSlicesCommandsUnit
 
 if t.TYPE_CHECKING:
     from ingots.defaults.operations import Caller
@@ -38,16 +44,16 @@ class AuthListSessionsCommand(
     BaseOperationCommand[AuthListSessionsParameters, tuple[AuthSessionInfo, ...]]
 ):
     """
-    Prints the sessions of a profile, one a line, by the time they opened: the
-    uid, the method, the times it opened and was seen at, then, closed, the
-    time and the reason, and the values of its attributes, ``1=iPhone``.
+    Prints the open sessions of a profile, one a line, by the time they
+    opened: the uid, the method, the times it opened and was seen at, and the
+    values of its attributes, ``1=iPhone``.
     """
 
     project: "AuthProject"
 
     cli_description = (
-        "Prints the open sessions of a profile, the closed ones too if told "
-        "--closed: the record of its sign-ins."
+        "Prints the open sessions of a profile; the closed ones, the record of "
+        "its sign-ins, are those of list-closed."
     )
     cli_args: AuthListSessionsParameters
 
@@ -55,16 +61,13 @@ class AuthListSessionsCommand(
     @classmethod
     def _cli_prepare_parser(cls, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("sessions_uid", metavar="uid")
-        parser.add_argument("--closed", dest="sessions_closed", action="store_true")
 
     @t.override
     @classmethod
     def _cli_build_args(
         cls, namespace: argparse.Namespace
     ) -> AuthListSessionsParameters:
-        return AuthListSessionsParameters(
-            profile_uid=namespace.sessions_uid, closed=namespace.sessions_closed
-        )
+        return AuthListSessionsParameters(profile_uid=namespace.sessions_uid)
 
     @t.override
     def _get_operation(self) -> "BoundFactory[AuthListSessionsOperation]":
@@ -73,29 +76,71 @@ class AuthListSessionsCommand(
     @t.override
     async def _run(self) -> None:
         for session in await self.run_operation(self.cli_args):
-            closed = (
-                (
-                    session.closed_at.isoformat(),
-                    str(session.close_reason),
-                )
-                if session.closed_at
-                else ()
-            )
-            values = (
-                f"{key}={value}" for key, value in sorted(session.attr_values.items())
-            )
-            print(
-                "\t".join(
-                    (
-                        session.uid,
-                        session.method,
-                        session.opened_at.isoformat(),
-                        session.seen_at.isoformat(),
-                        *closed,
-                        *values,
-                    )
-                )
-            )
+            print(_build_line(session))
+
+
+class AuthListClosedSessionsCommand(
+    BaseOperationCommand[AuthListClosedSessionsParameters, tuple[AuthSessionInfo, ...]]
+):
+    """
+    Prints the closed sessions of a slice, one a line, the latest closed
+    first: the uid, the method, the times it opened and was seen at, the time
+    it closed and why, and the values of its attributes.
+    """
+
+    project: "AuthProject"
+
+    cli_description = (
+        "Prints the closed sessions of a slice, --slice, the newest that began "
+        "if none, of a profile or of every one: the record of the sign-ins."
+    )
+    cli_args: AuthListClosedSessionsParameters
+
+    @t.override
+    @classmethod
+    def _cli_prepare_parser(cls, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("sessions_uid", metavar="uid", nargs="?")
+        parser.add_argument("--slice", dest="sessions_slice", metavar="UID")
+        parser.add_argument("--limit", dest="sessions_limit", type=int, default=100)
+
+    @t.override
+    @classmethod
+    def _cli_build_args(
+        cls, namespace: argparse.Namespace
+    ) -> AuthListClosedSessionsParameters:
+        return AuthListClosedSessionsParameters(
+            profile_uid=namespace.sessions_uid,
+            slice_uid=namespace.sessions_slice,
+            limit=namespace.sessions_limit,
+        )
+
+    @t.override
+    def _get_operation(self) -> "BoundFactory[AuthListClosedSessionsOperation]":
+        return self.project.auth.sessions.op_list_closed
+
+    @t.override
+    async def _run(self) -> None:
+        for session in await self.run_operation(self.cli_args):
+            print(_build_line(session))
+
+
+def _build_line(session: AuthSessionInfo) -> str:
+    closed = (
+        (session.closed_at.isoformat(), str(session.close_reason))
+        if session.closed_at
+        else ()
+    )
+    values = (f"{key}={value}" for key, value in sorted(session.attr_values.items()))
+    return "\t".join(
+        (
+            session.uid,
+            session.method,
+            session.opened_at.isoformat(),
+            session.seen_at.isoformat(),
+            *closed,
+            *values,
+        )
+    )
 
 
 class AuthRevokeAllSessionsCommand(
@@ -165,7 +210,9 @@ class AuthSweepSessionsCommand(BaseOperationCommand[AuthSweepSessionsParameters,
 class AuthSessionsCommandsUnit(CommandsUnit):
     cli_description = "The sessions of the users."
     list = Slot(AuthListSessionsCommand)
+    list_closed = Slot(AuthListClosedSessionsCommand)
     revoke_all = Slot(AuthRevokeAllSessionsCommand)
     sweep = Slot(AuthSweepSessionsCommand)
     attrs = Slot(AuthSessionAttrsCommandsUnit)
     presets = Slot(AuthSessionPresetsCommandsUnit)
+    slices = Slot(AuthSessionSlicesCommandsUnit)

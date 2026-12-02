@@ -23,6 +23,8 @@ from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
 from ingot_auth.contrib.storages.mongodb import (
     AuthMongoDbActivitiesStorage,
+    AuthMongoDbClosedSessionsStorage,
+    AuthMongoDbSessionsStorage,
     AuthMongoDbStorage,
 )
 from ingot_auth.logging import AuthLoggingUnit
@@ -94,7 +96,16 @@ class TstActivitiesStorage(AuthMongoDbActivitiesStorage):
     slicing = Slot(AuthMonthlySlicing)
 
 
+class TstClosedSessionsStorage(AuthMongoDbClosedSessionsStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class TstSessionsStorage(AuthMongoDbSessionsStorage):
+    closed = Slot(TstClosedSessionsStorage)
+
+
 class TstStorage(AuthMongoDbStorage):
+    sessions = Slot(TstSessionsStorage)
     activities = Slot(TstActivitiesStorage)
 
 

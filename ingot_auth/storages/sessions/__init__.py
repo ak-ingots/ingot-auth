@@ -1,6 +1,7 @@
 """The storage of the sessions."""
 
 __all__ = (
+    "AuthClosedSessionQuery",
     "AuthSessionAttr",
     "AuthSessionAttrSource",
     "AuthSessionCloseReason",
@@ -10,19 +11,26 @@ __all__ = (
     "AuthSessionPresetBinding",
     "AuthSessionRecord",
     "AuthSessionsStorage",
+    "BaseAuthClosedSessionsStorage",
     "BaseAuthSessionAttrsStorage",
     "BaseAuthSessionPresetsStorage",
 )
 
 import abc
+import dataclasses
 import datetime
 import typing as t
 
 from ingots.puer import Slot, Unit
 
+if t.TYPE_CHECKING:
+    from .. import AuthStorage
+
 from .attrs import BaseAuthSessionAttrsStorage
+from .closed import BaseAuthClosedSessionsStorage
 from .errors import AuthSessionError, AuthSessionNotFoundError
 from .data import (
+    AuthClosedSessionQuery,
     AuthSessionAttr,
     AuthSessionAttrSource,
     AuthSessionCloseReason,
@@ -35,13 +43,16 @@ from .presets import BaseAuthSessionPresetsStorage
 
 class AuthSessionsStorage(Unit):
     """
-    The storage of the sessions: the sessions themselves, what a backend
-    implements, kept closed too, as the records of the sign-ins, and as slots
-    the registries, each abstract.
+    The storage of the sessions: the open sessions, what a backend implements,
+    and as slots the archive of the closed ones, ``closed``, the records of
+    the sign-ins, and the registries, each abstract.
     """
+
+    parent: "AuthStorage"
 
     attrs = Slot(BaseAuthSessionAttrsStorage)  # type: ignore[type-abstract]
     presets = Slot(BaseAuthSessionPresetsStorage)  # type: ignore[type-abstract]
+    closed = Slot(BaseAuthClosedSessionsStorage)  # type: ignore[type-abstract]
 
     @t.final
     async def open(self, session: AuthSessionRecord) -> None:
@@ -64,14 +75,6 @@ class AuthSessionsStorage(Unit):
         gives them; a consumer sorts them as it needs.
         """
         return await self._get_open(uid)
-
-    @t.final
-    async def get_all(self, uid: str) -> tuple[AuthSessionRecord, ...]:
-        """
-        The sessions of a profile, open and closed, by the time they opened: the
-        record of its sign-ins.
-        """
-        return await self._get_all(uid)
 
     @t.final
     async def get_all_open(
@@ -101,12 +104,23 @@ class AuthSessionsStorage(Unit):
         closed_at: datetime.datetime,
     ) -> None:
         """
-        Closes an open session for a reason, at a time; it stays kept, who
-        closed it told by the activity log.
+        Closes an open session for a reason, at a time: moves it from the open
+        ones into the slice of its ``closed_at`` of :attr:`closed`, in the
+        transaction open or in one of its own; who closed it told by the
+        activity log.
 
         :raises AuthSessionNotFoundError: no session of the uid is open.
         """
-        await self._close(session_uid, reason, closed_at)
+        if self.parent.get_transaction() is None:
+            # the slice of its closing, before the transaction, as begin()
+            # prepares the one of now alone
+            await self.closed.prepare(closed_at)
+        async with self.parent.transaction():
+            session = await self._take(session_uid)
+            closed = dataclasses.replace(
+                session, closed_at=closed_at, close_reason=reason
+            )
+            await self.closed.append(closed_at, closed)
 
     @abc.abstractmethod
     async def _open(self, session: AuthSessionRecord) -> None:
@@ -121,10 +135,6 @@ class AuthSessionsStorage(Unit):
         raise NotImplementedError(f"{type(self).__qualname__}._get_open")
 
     @abc.abstractmethod
-    async def _get_all(self, uid: str) -> tuple[AuthSessionRecord, ...]:
-        raise NotImplementedError(f"{type(self).__qualname__}._get_all")
-
-    @abc.abstractmethod
     async def _get_all_open(
         self, after: str | None, limit: int
     ) -> tuple[AuthSessionRecord, ...]:
@@ -135,10 +145,11 @@ class AuthSessionsStorage(Unit):
         raise NotImplementedError(f"{type(self).__qualname__}._touch")
 
     @abc.abstractmethod
-    async def _close(
-        self,
-        session_uid: str,
-        reason: AuthSessionCloseReason,
-        closed_at: datetime.datetime,
-    ) -> None:
-        raise NotImplementedError(f"{type(self).__qualname__}._close")
+    async def _take(self, session_uid: str) -> AuthSessionRecord:
+        """
+        Removes an open session from the open ones, in the transaction open,
+        and gives it.
+
+        :raises AuthSessionNotFoundError: no session of the uid is open.
+        """
+        raise NotImplementedError(f"{type(self).__qualname__}._take")

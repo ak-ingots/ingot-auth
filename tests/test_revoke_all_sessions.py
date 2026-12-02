@@ -11,7 +11,7 @@ from ingots.defaults.cli import CommandRunner
 from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.activities import AuthListActivitiesParameters
 from ingot_auth.sessions import (
-    AuthListSessionsParameters,
+    AuthListClosedSessionsParameters,
     AuthRevokeAllSessionsParameters,
 )
 from ingot_auth.storages import (
@@ -62,8 +62,8 @@ class RevokeAllTestCase(unittest.IsolatedAsyncioTestCase):
                 await self.sessions.authenticate(token)
         await self.sessions.authenticate(other.token)  # another's kept
         record = await self.run_operation(
-            self.sessions.op_list,
-            AuthListSessionsParameters(profile_uid="a1", closed=True),
+            self.sessions.op_list_closed,
+            AuthListClosedSessionsParameters(profile_uid="a1"),
             self.operator,
         )
         self.assertEqual(

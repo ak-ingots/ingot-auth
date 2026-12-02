@@ -13,6 +13,7 @@ from ingots.puer import Slot
 from ingots.defaults.cli import CommandRunner
 
 from ingot_auth.__main__ import (
+    AuthMonthlyMemorySessionsStorage,
     AuthMemoryProject,
     AuthMemoryUnit,
     AuthMonthlyMemoryStorage,
@@ -20,7 +21,6 @@ from ingot_auth.__main__ import (
 from ingot_auth.contrib.storages.memory import (
     AuthMemorySessionAttrsStorage,
     AuthMemorySessionPresetsStorage,
-    AuthMemorySessionsStorage,
 )
 from ingot_auth.metadata import (
     AuthMetadataUnit,
@@ -78,7 +78,7 @@ class SeededSessionPresetsStorage(AuthMemorySessionPresetsStorage):
         self._taken_ids.add(SIGN_IN.uid)
 
 
-class SeededSessionsStorage(AuthMemorySessionsStorage):
+class SeededSessionsStorage(AuthMonthlyMemorySessionsStorage):
     attrs = Slot(SeededSessionAttrsStorage)
     presets = Slot(SeededSessionPresetsStorage)
 

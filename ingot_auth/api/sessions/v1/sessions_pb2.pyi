@@ -271,19 +271,15 @@ class ListSessionsRequest(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     PROFILE_UID_FIELD_NUMBER: _builtins.int
-    CLOSED_FIELD_NUMBER: _builtins.int
     profile_uid: _builtins.str
-    closed: _builtins.bool
-    """the closed ones too, the record of the sign-ins"""
     def __init__(
         self,
         *,
         profile_uid: _builtins.str = ...,
-        closed: _builtins.bool = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["closed", b"closed", "profile_uid", b"profile_uid"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["profile_uid", b"profile_uid"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -296,7 +292,7 @@ class ListSessionsResponse(_message.Message):
     SESSIONS_FIELD_NUMBER: _builtins.int
     @_builtins.property
     def sessions(self) -> _containers.RepeatedCompositeFieldContainer[Global___SessionRecord]:
-        """by the time they opened"""
+        """the open ones, by the time they opened"""
 
     def __init__(
         self,
@@ -310,6 +306,63 @@ class ListSessionsResponse(_message.Message):
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___ListSessionsResponse: _TypeAlias = ListSessionsResponse  # noqa: Y015
+
+@_typing.final
+class ListClosedSessionsRequest(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    SLICE_UID_FIELD_NUMBER: _builtins.int
+    PROFILE_UID_FIELD_NUMBER: _builtins.int
+    LIMIT_FIELD_NUMBER: _builtins.int
+    slice_uid: _builtins.str
+    """the slice, of the service Slices; the newest that began if none"""
+    profile_uid: _builtins.str
+    """of a profile, of every one if none"""
+    limit: _builtins.int
+    """100 by default"""
+    def __init__(
+        self,
+        *,
+        slice_uid: _builtins.str | None = ...,
+        profile_uid: _builtins.str | None = ...,
+        limit: _builtins.int = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_profile_uid", b"_profile_uid", "_slice_uid", b"_slice_uid", "profile_uid", b"profile_uid", "slice_uid", b"slice_uid"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_profile_uid", b"_profile_uid", "_slice_uid", b"_slice_uid", "limit", b"limit", "profile_uid", b"profile_uid", "slice_uid", b"slice_uid"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__profile_uid: _TypeAlias = _typing.Literal["profile_uid"]  # noqa: Y015
+    _WhichOneofArgType__profile_uid: _TypeAlias = _typing.Literal["_profile_uid", b"_profile_uid"]  # noqa: Y015
+    _WhichOneofReturnType__slice_uid: _TypeAlias = _typing.Literal["slice_uid"]  # noqa: Y015
+    _WhichOneofArgType__slice_uid: _TypeAlias = _typing.Literal["_slice_uid", b"_slice_uid"]  # noqa: Y015
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__profile_uid) -> _WhichOneofReturnType__profile_uid | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__slice_uid) -> _WhichOneofReturnType__slice_uid | None: ...
+
+Global___ListClosedSessionsRequest: _TypeAlias = ListClosedSessionsRequest  # noqa: Y015
+
+@_typing.final
+class ListClosedSessionsResponse(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    SESSIONS_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def sessions(self) -> _containers.RepeatedCompositeFieldContainer[Global___SessionRecord]:
+        """the latest closed first"""
+
+    def __init__(
+        self,
+        *,
+        sessions: _abc.Iterable[Global___SessionRecord] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["sessions", b"sessions"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ListClosedSessionsResponse: _TypeAlias = ListClosedSessionsResponse  # noqa: Y015
 
 @_typing.final
 class RevokeSessionsRequest(_message.Message):

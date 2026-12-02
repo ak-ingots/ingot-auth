@@ -32,7 +32,7 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
-from tests import ANONYMOUS, ROOT, find_activities
+from tests import ANONYMOUS, ROOT, find_activities, get_session
 from tests.test_password import TstAuthUnit, TstMethodsUnit, TstPassword, TstProject
 
 OLD: t.Final = "correct horse battery staple"
@@ -144,10 +144,8 @@ class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(AuthSessionNotFoundError):
             await sessions.authenticate(self.phone.token)
         await sessions.authenticate(self.laptop.token)
-        storage = self.project.auth.storage
-        assert isinstance(storage, AuthMemoryStorage)
         self.assertEqual(
-            storage.sessions._sessions[self.phone.session_uid].close_reason,
+            (await get_session(self.project, self.phone.session_uid)).close_reason,
             AuthSessionCloseReason.REVOKED,
         )
 

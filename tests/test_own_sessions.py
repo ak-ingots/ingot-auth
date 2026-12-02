@@ -5,13 +5,12 @@ from unittest import mock
 from ingots.defaults.operations import Caller, OperationPermissionsError
 
 from ingot_auth.__main__ import AuthMemoryProject
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
 from ingot_auth.sessions import (
     AuthOwnSessionNotFoundError,
     AuthRevokeOwnSessionParameters,
 )
 from ingot_auth.storages import AuthSessionCloseReason, AuthSessionNotFoundError
-from tests import ANONYMOUS, ROOT
+from tests import ANONYMOUS, ROOT, get_session
 
 
 class OwnSessionsTestCase(unittest.IsolatedAsyncioTestCase):
@@ -54,10 +53,8 @@ class OwnSessionsTestCase(unittest.IsolatedAsyncioTestCase):
             await self.sessions.authenticate(self.phone.token)
         own = await self.run_operation(self.sessions.op_list_own, None)
         self.assertEqual([s.uid for s in own], [self.laptop.session_uid])
-        storage = self.project.auth.storage
-        assert isinstance(storage, AuthMemoryStorage)
         self.assertEqual(
-            storage.sessions._sessions[self.phone.session_uid].close_reason,
+            (await get_session(self.project, self.phone.session_uid)).close_reason,
             AuthSessionCloseReason.REVOKED,
         )
 

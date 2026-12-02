@@ -16,7 +16,12 @@ from .activities import AuthActivitiesUnit, AuthStrictActivityFailure
 from .auth import AuthUnit
 from .contrib.caches.memory import AuthMemoryCache
 from .contrib.dispatchers.memory import AuthMemoryDispatcher
-from .contrib.storages.memory import AuthMemoryActivitiesStorage, AuthMemoryStorage
+from .contrib.storages.memory import (
+    AuthMemoryActivitiesStorage,
+    AuthMemoryClosedSessionsStorage,
+    AuthMemorySessionsStorage,
+    AuthMemoryStorage,
+)
 from .project import AuthProject
 from .sessions import (
     AuthEvictOldestLimit,
@@ -46,9 +51,18 @@ class AuthMonthlyMemoryActivitiesStorage(AuthMemoryActivitiesStorage):
     slicing = Slot(AuthMonthlySlicing)
 
 
-class AuthMonthlyMemoryStorage(AuthMemoryStorage):
-    """The storage in memory, its log in slices of a month."""
+class AuthMonthlyMemoryClosedSessionsStorage(AuthMemoryClosedSessionsStorage):
+    slicing = Slot(AuthMonthlySlicing)
 
+
+class AuthMonthlyMemorySessionsStorage(AuthMemorySessionsStorage):
+    closed = Slot(AuthMonthlyMemoryClosedSessionsStorage)
+
+
+class AuthMonthlyMemoryStorage(AuthMemoryStorage):
+    """The storage in memory, its archives in slices of a month."""
+
+    sessions = Slot(AuthMonthlyMemorySessionsStorage)
     activities = Slot(AuthMonthlyMemoryActivitiesStorage)
 
 

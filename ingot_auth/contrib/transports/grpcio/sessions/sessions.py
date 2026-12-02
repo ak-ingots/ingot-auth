@@ -45,6 +45,12 @@ class AuthGrpcSessionsServicer(
         return await self.rpc_list_sessions(request, GrpcAuthRpcContext(context))
 
     @t.override
+    async def ListClosedSessions(
+        self, request: sessions_pb2.ListClosedSessionsRequest, context: Context
+    ) -> sessions_pb2.ListClosedSessionsResponse:
+        return await self.rpc_list_closed_sessions(request, GrpcAuthRpcContext(context))
+
+    @t.override
     async def RevokeSessions(
         self, request: sessions_pb2.RevokeSessionsRequest, context: Context
     ) -> sessions_pb2.RevokeSessionsResponse:

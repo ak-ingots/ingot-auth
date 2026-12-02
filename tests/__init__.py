@@ -28,7 +28,12 @@ from ingot_auth.methods.email_code import (
 )
 from ingot_auth.methods.password import AuthPassword
 from ingot_auth.project import AuthProject
-from ingot_auth.storages import AuthActivityQuery, AuthActivityRecord
+from ingot_auth.storages import (
+    AuthActivityQuery,
+    AuthActivityRecord,
+    AuthClosedSessionQuery,
+    AuthSessionRecord,
+)
 from ingot_auth.step_up.pin import AuthPinUnit
 from ingot_auth.methods.nickname import (
     AuthNicknameMethod,
@@ -123,3 +128,36 @@ async def find_activities(
     for kept in await archive.get_slices():
         found.extend(await archive.find(kept.uid, query))
     return tuple(found[: query.limit])
+
+
+async def get_sessions(
+    project: AuthProject, profile_uid: str
+) -> tuple[AuthSessionRecord, ...]:
+    """
+    The sessions of a profile, open and closed, by the time they opened: the
+    open ones and those of every slice of the archive.
+    """
+    sessions = project.auth.storage.sessions
+    found = list(await sessions.get_open(profile_uid))
+    query = AuthClosedSessionQuery(profile_uid=profile_uid, limit=1000)
+    for kept in await sessions.closed.get_slices():
+        found.extend(await sessions.closed.find(kept.uid, query))
+    return tuple(sorted(found, key=lambda session: (session.opened_at, session.uid)))
+
+
+async def get_session(project: AuthProject, session_uid: str) -> AuthSessionRecord:
+    """A session by its uid, open or closed, of whichever profile."""
+    for session in await get_sessions_of_all(project):
+        if session.uid == session_uid:
+            return session
+    raise LookupError(session_uid)
+
+
+async def get_sessions_of_all(project: AuthProject) -> tuple[AuthSessionRecord, ...]:
+    sessions = project.auth.storage.sessions
+    found = list(await sessions.get_all_open(None, 1000))
+    for kept in await sessions.closed.get_slices():
+        found.extend(
+            await sessions.closed.find(kept.uid, AuthClosedSessionQuery(limit=1000))
+        )
+    return tuple(found)

@@ -27,7 +27,7 @@ from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__
 from ingot_auth.api.attrs.v1 import attrs_pb2 as ingot__auth_dot_api_dot_attrs_dot_v1_dot_attrs__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n)ingot_auth/api/sessions/v1/sessions.proto\x12\x1aingot_auth.api.sessions.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#ingot_auth/api/attrs/v1/attrs.proto\"\xbf\x01\n\x07Session\x12\x0b\n\x03uid\x18\x01 \x01(\t\x12\x37\n\x0b\x61ttr_values\x18\x02 \x03(\x0b\x32\".ingot_auth.api.attrs.v1.AttrValue\x12-\n\topened_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12+\n\x07seen_at\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x12\n\nis_current\x18\x05 \x01(\x08\"\x18\n\x16ListOwnSessionsRequest\"P\n\x17ListOwnSessionsResponse\x12\x35\n\x08sessions\x18\x01 \x03(\x0b\x32#.ingot_auth.api.sessions.v1.Session\".\n\x17RevokeOwnSessionRequest\x12\x13\n\x0bsession_uid\x18\x01 \x01(\t\"\x1a\n\x18RevokeOwnSessionResponse\"\x1c\n\x1aRevokeOtherSessionsRequest\",\n\x1bRevokeOtherSessionsResponse\x12\r\n\x05\x63ount\x18\x01 \x01(\r\"\xd5\x02\n\rSessionRecord\x12\x0b\n\x03uid\x18\x01 \x01(\t\x12\x13\n\x0bprofile_uid\x18\x02 \x01(\t\x12\x0e\n\x06method\x18\x03 \x01(\t\x12\x37\n\x0b\x61ttr_values\x18\x04 \x03(\x0b\x32\".ingot_auth.api.attrs.v1.AttrValue\x12-\n\topened_at\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12+\n\x07seen_at\x18\x06 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12-\n\tclosed_at\x18\x07 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12=\n\x0c\x63lose_reason\x18\x08 \x01(\x0e\x32\'.ingot_auth.api.sessions.v1.CloseReasonJ\x04\x08\t\x10\nR\tclosed_by\":\n\x13ListSessionsRequest\x12\x13\n\x0bprofile_uid\x18\x01 \x01(\t\x12\x0e\n\x06\x63losed\x18\x02 \x01(\x08\"S\n\x14ListSessionsResponse\x12;\n\x08sessions\x18\x01 \x03(\x0b\x32).ingot_auth.api.sessions.v1.SessionRecord\",\n\x15RevokeSessionsRequest\x12\x13\n\x0bprofile_uid\x18\x01 \x01(\t\"\'\n\x16RevokeSessionsResponse\x12\r\n\x05\x63ount\x18\x01 \x01(\r\"\x16\n\x14SweepSessionsRequest\"&\n\x15SweepSessionsResponse\x12\r\n\x05\x63ount\x18\x01 \x01(\r*\xb2\x01\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x1b\n\x17PERMISSION_CAN_LIST_OWN\x10\x01\x12\x1d\n\x19PERMISSION_CAN_REVOKE_OWN\x10\x02\x12\x17\n\x13PERMISSION_CAN_LIST\x10\x04\x12\x19\n\x15PERMISSION_CAN_REVOKE\x10\x08\x12\x18\n\x14PERMISSION_CAN_SWEEP\x10\x10*\xbe\x01\n\x0b\x43loseReason\x12\x1c\n\x18\x43LOSE_REASON_UNSPECIFIED\x10\x00\x12\x1b\n\x17\x43LOSE_REASON_SIGNED_OUT\x10\x01\x12\x18\n\x14\x43LOSE_REASON_REVOKED\x10\x02\x12\x18\n\x14\x43LOSE_REASON_EVICTED\x10\x03\x12\x1d\n\x19\x43LOSE_REASON_EXPIRED_IDLE\x10\x04\x12!\n\x1d\x43LOSE_REASON_EXPIRED_ABSOLUTE\x10\x05\x32\xe5\x06\n\x08Sessions\x12\x93\x01\n\x0fListOwnSessions\x12\x32.ingot_auth.api.sessions.v1.ListOwnSessionsRequest\x1a\x33.ingot_auth.api.sessions.v1.ListOwnSessionsResponse\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/ownSessions\x12\xae\x01\n\x10RevokeOwnSession\x12\x33.ingot_auth.api.sessions.v1.RevokeOwnSessionRequest\x1a\x34.ingot_auth.api.sessions.v1.RevokeOwnSessionResponse\"/\x82\xd3\xe4\x93\x02)\"$/v1/ownSessions/{session_uid}:revoke:\x01*\x12\xaf\x01\n\x13RevokeOtherSessions\x12\x36.ingot_auth.api.sessions.v1.RevokeOtherSessionsRequest\x1a\x37.ingot_auth.api.sessions.v1.RevokeOtherSessionsResponse\"\'\x82\xd3\xe4\x93\x02!\"\x1c/v1/ownSessions:revokeOthers:\x01*\x12q\n\x0cListSessions\x12/.ingot_auth.api.sessions.v1.ListSessionsRequest\x1a\x30.ingot_auth.api.sessions.v1.ListSessionsResponse\x12w\n\x0eRevokeSessions\x12\x31.ingot_auth.api.sessions.v1.RevokeSessionsRequest\x1a\x32.ingot_auth.api.sessions.v1.RevokeSessionsResponse\x12t\n\rSweepSessions\x12\x30.ingot_auth.api.sessions.v1.SweepSessionsRequest\x1a\x31.ingot_auth.api.sessions.v1.SweepSessionsResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n)ingot_auth/api/sessions/v1/sessions.proto\x12\x1aingot_auth.api.sessions.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#ingot_auth/api/attrs/v1/attrs.proto\"\xbf\x01\n\x07Session\x12\x0b\n\x03uid\x18\x01 \x01(\t\x12\x37\n\x0b\x61ttr_values\x18\x02 \x03(\x0b\x32\".ingot_auth.api.attrs.v1.AttrValue\x12-\n\topened_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12+\n\x07seen_at\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x12\n\nis_current\x18\x05 \x01(\x08\"\x18\n\x16ListOwnSessionsRequest\"P\n\x17ListOwnSessionsResponse\x12\x35\n\x08sessions\x18\x01 \x03(\x0b\x32#.ingot_auth.api.sessions.v1.Session\".\n\x17RevokeOwnSessionRequest\x12\x13\n\x0bsession_uid\x18\x01 \x01(\t\"\x1a\n\x18RevokeOwnSessionResponse\"\x1c\n\x1aRevokeOtherSessionsRequest\",\n\x1bRevokeOtherSessionsResponse\x12\r\n\x05\x63ount\x18\x01 \x01(\r\"\xd5\x02\n\rSessionRecord\x12\x0b\n\x03uid\x18\x01 \x01(\t\x12\x13\n\x0bprofile_uid\x18\x02 \x01(\t\x12\x0e\n\x06method\x18\x03 \x01(\t\x12\x37\n\x0b\x61ttr_values\x18\x04 \x03(\x0b\x32\".ingot_auth.api.attrs.v1.AttrValue\x12-\n\topened_at\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12+\n\x07seen_at\x18\x06 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12-\n\tclosed_at\x18\x07 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12=\n\x0c\x63lose_reason\x18\x08 \x01(\x0e\x32\'.ingot_auth.api.sessions.v1.CloseReasonJ\x04\x08\t\x10\nR\tclosed_by\"8\n\x13ListSessionsRequest\x12\x13\n\x0bprofile_uid\x18\x01 \x01(\tJ\x04\x08\x02\x10\x03R\x06\x63losed\"S\n\x14ListSessionsResponse\x12;\n\x08sessions\x18\x01 \x03(\x0b\x32).ingot_auth.api.sessions.v1.SessionRecord\"z\n\x19ListClosedSessionsRequest\x12\x16\n\tslice_uid\x18\x01 \x01(\tH\x00\x88\x01\x01\x12\x18\n\x0bprofile_uid\x18\x02 \x01(\tH\x01\x88\x01\x01\x12\r\n\x05limit\x18\x03 \x01(\rB\x0c\n\n_slice_uidB\x0e\n\x0c_profile_uid\"Y\n\x1aListClosedSessionsResponse\x12;\n\x08sessions\x18\x01 \x03(\x0b\x32).ingot_auth.api.sessions.v1.SessionRecord\",\n\x15RevokeSessionsRequest\x12\x13\n\x0bprofile_uid\x18\x01 \x01(\t\"\'\n\x16RevokeSessionsResponse\x12\r\n\x05\x63ount\x18\x01 \x01(\r\"\x16\n\x14SweepSessionsRequest\"&\n\x15SweepSessionsResponse\x12\r\n\x05\x63ount\x18\x01 \x01(\r*\xb2\x01\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x1b\n\x17PERMISSION_CAN_LIST_OWN\x10\x01\x12\x1d\n\x19PERMISSION_CAN_REVOKE_OWN\x10\x02\x12\x17\n\x13PERMISSION_CAN_LIST\x10\x04\x12\x19\n\x15PERMISSION_CAN_REVOKE\x10\x08\x12\x18\n\x14PERMISSION_CAN_SWEEP\x10\x10*\xbe\x01\n\x0b\x43loseReason\x12\x1c\n\x18\x43LOSE_REASON_UNSPECIFIED\x10\x00\x12\x1b\n\x17\x43LOSE_REASON_SIGNED_OUT\x10\x01\x12\x18\n\x14\x43LOSE_REASON_REVOKED\x10\x02\x12\x18\n\x14\x43LOSE_REASON_EVICTED\x10\x03\x12\x1d\n\x19\x43LOSE_REASON_EXPIRED_IDLE\x10\x04\x12!\n\x1d\x43LOSE_REASON_EXPIRED_ABSOLUTE\x10\x05\x32\xeb\x07\n\x08Sessions\x12\x93\x01\n\x0fListOwnSessions\x12\x32.ingot_auth.api.sessions.v1.ListOwnSessionsRequest\x1a\x33.ingot_auth.api.sessions.v1.ListOwnSessionsResponse\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/ownSessions\x12\xae\x01\n\x10RevokeOwnSession\x12\x33.ingot_auth.api.sessions.v1.RevokeOwnSessionRequest\x1a\x34.ingot_auth.api.sessions.v1.RevokeOwnSessionResponse\"/\x82\xd3\xe4\x93\x02)\"$/v1/ownSessions/{session_uid}:revoke:\x01*\x12\xaf\x01\n\x13RevokeOtherSessions\x12\x36.ingot_auth.api.sessions.v1.RevokeOtherSessionsRequest\x1a\x37.ingot_auth.api.sessions.v1.RevokeOtherSessionsResponse\"\'\x82\xd3\xe4\x93\x02!\"\x1c/v1/ownSessions:revokeOthers:\x01*\x12q\n\x0cListSessions\x12/.ingot_auth.api.sessions.v1.ListSessionsRequest\x1a\x30.ingot_auth.api.sessions.v1.ListSessionsResponse\x12\x83\x01\n\x12ListClosedSessions\x12\x35.ingot_auth.api.sessions.v1.ListClosedSessionsRequest\x1a\x36.ingot_auth.api.sessions.v1.ListClosedSessionsResponse\x12w\n\x0eRevokeSessions\x12\x31.ingot_auth.api.sessions.v1.RevokeSessionsRequest\x1a\x32.ingot_auth.api.sessions.v1.RevokeSessionsResponse\x12t\n\rSweepSessions\x12\x30.ingot_auth.api.sessions.v1.SweepSessionsRequest\x1a\x31.ingot_auth.api.sessions.v1.SweepSessionsResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -40,10 +40,10 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_SESSIONS'].methods_by_name['RevokeOwnSession']._serialized_options = b'\202\323\344\223\002)\"$/v1/ownSessions/{session_uid}:revoke:\001*'
   _globals['_SESSIONS'].methods_by_name['RevokeOtherSessions']._loaded_options = None
   _globals['_SESSIONS'].methods_by_name['RevokeOtherSessions']._serialized_options = b'\202\323\344\223\002!\"\034/v1/ownSessions:revokeOthers:\001*'
-  _globals['_PERMISSION']._serialized_start=1268
-  _globals['_PERMISSION']._serialized_end=1446
-  _globals['_CLOSEREASON']._serialized_start=1449
-  _globals['_CLOSEREASON']._serialized_end=1639
+  _globals['_PERMISSION']._serialized_start=1481
+  _globals['_PERMISSION']._serialized_end=1659
+  _globals['_CLOSEREASON']._serialized_start=1662
+  _globals['_CLOSEREASON']._serialized_end=1852
   _globals['_SESSION']._serialized_start=174
   _globals['_SESSION']._serialized_end=365
   _globals['_LISTOWNSESSIONSREQUEST']._serialized_start=367
@@ -61,17 +61,21 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_SESSIONRECORD']._serialized_start=628
   _globals['_SESSIONRECORD']._serialized_end=969
   _globals['_LISTSESSIONSREQUEST']._serialized_start=971
-  _globals['_LISTSESSIONSREQUEST']._serialized_end=1029
-  _globals['_LISTSESSIONSRESPONSE']._serialized_start=1031
-  _globals['_LISTSESSIONSRESPONSE']._serialized_end=1114
-  _globals['_REVOKESESSIONSREQUEST']._serialized_start=1116
-  _globals['_REVOKESESSIONSREQUEST']._serialized_end=1160
-  _globals['_REVOKESESSIONSRESPONSE']._serialized_start=1162
-  _globals['_REVOKESESSIONSRESPONSE']._serialized_end=1201
-  _globals['_SWEEPSESSIONSREQUEST']._serialized_start=1203
-  _globals['_SWEEPSESSIONSREQUEST']._serialized_end=1225
-  _globals['_SWEEPSESSIONSRESPONSE']._serialized_start=1227
-  _globals['_SWEEPSESSIONSRESPONSE']._serialized_end=1265
-  _globals['_SESSIONS']._serialized_start=1642
-  _globals['_SESSIONS']._serialized_end=2511
+  _globals['_LISTSESSIONSREQUEST']._serialized_end=1027
+  _globals['_LISTSESSIONSRESPONSE']._serialized_start=1029
+  _globals['_LISTSESSIONSRESPONSE']._serialized_end=1112
+  _globals['_LISTCLOSEDSESSIONSREQUEST']._serialized_start=1114
+  _globals['_LISTCLOSEDSESSIONSREQUEST']._serialized_end=1236
+  _globals['_LISTCLOSEDSESSIONSRESPONSE']._serialized_start=1238
+  _globals['_LISTCLOSEDSESSIONSRESPONSE']._serialized_end=1327
+  _globals['_REVOKESESSIONSREQUEST']._serialized_start=1329
+  _globals['_REVOKESESSIONSREQUEST']._serialized_end=1373
+  _globals['_REVOKESESSIONSRESPONSE']._serialized_start=1375
+  _globals['_REVOKESESSIONSRESPONSE']._serialized_end=1414
+  _globals['_SWEEPSESSIONSREQUEST']._serialized_start=1416
+  _globals['_SWEEPSESSIONSREQUEST']._serialized_end=1438
+  _globals['_SWEEPSESSIONSRESPONSE']._serialized_start=1440
+  _globals['_SWEEPSESSIONSRESPONSE']._serialized_end=1478
+  _globals['_SESSIONS']._serialized_start=1855
+  _globals['_SESSIONS']._serialized_end=2858
 # @@protoc_insertion_point(module_scope)
