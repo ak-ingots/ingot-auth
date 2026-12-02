@@ -311,7 +311,7 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             raise AuthSessionNotFoundError.for_uid(session_uid)
         try:
             await self.project.auth.storage.sessions.close(
-                session.uid, reason, self._get_now()
+                session, reason, self._get_now()
             )
         except AuthSessionNotFoundError:
             pass  # closed meanwhile, by another request
@@ -372,8 +372,8 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             "the session %s expired, %s, run %s", session.uid, reason, metadata.run_uid
         )
         try:
-            async with auth.storage.transaction():
-                await auth.storage.sessions.close(session.uid, reason, now)
+            async with auth.storage.transaction(owner=session.profile_uid):
+                await auth.storage.sessions.close(session, reason, now)
                 await auth.activities.record(
                     self,
                     session.uid,

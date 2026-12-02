@@ -11,6 +11,7 @@ import typing as t
 
 from ingots.puer import Entity
 
+from ..owners import check_owner
 from .data import AuthProfileValues
 
 if t.TYPE_CHECKING:
@@ -35,6 +36,7 @@ class BaseAuthProfileValuesStorage(Entity):
     @t.final
     async def set_tags(self, uid: str, tag_uids: frozenset[int]) -> None:
         """Keeps the tags of a profile, in place of those it had."""
+        check_owner(uid)
         await self._set_tags(uid, tag_uids)
 
     @t.final
@@ -42,6 +44,7 @@ class BaseAuthProfileValuesStorage(Entity):
         self, uid: str, attr_values: "Mapping[int, AuthAttrValue]"
     ) -> None:
         """Keeps the values of the attributes of a profile, in place of those."""
+        check_owner(uid)
         await self._set_attr_values(uid, attr_values)
 
     @abc.abstractmethod

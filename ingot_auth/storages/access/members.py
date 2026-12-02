@@ -7,6 +7,7 @@ import typing as t
 
 from ingots.puer import Entity
 
+from ..owners import check_owner
 from .data import AuthMembership
 
 
@@ -19,11 +20,13 @@ class BaseAuthMembersStorage(Entity):
     @t.final
     async def add(self, membership: AuthMembership) -> None:
         """Keeps a membership; one kept already stays as it is."""
+        check_owner(membership.profile_uid)
         await self._add(membership)
 
     @t.final
     async def remove(self, membership: AuthMembership) -> None:
         """Forgets a membership; one not kept is no error."""
+        check_owner(membership.profile_uid)
         await self._remove(membership)
 
     @t.final

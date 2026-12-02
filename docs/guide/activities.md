@@ -108,10 +108,12 @@ deleted alike, `auth sessions slices delete` ({doc}`sessions`).
 
 An operation of the auth, or of an addon of it, records its change in its
 transaction, its unit giving the type of the entity, a context if it needs
-one, a dataclass extending `AuthActivityContext`, never a secret in it:
+one, a dataclass extending `AuthActivityContext`, never a secret in it. A
+transaction is of an owner, the uid of the profile whose data it writes, or
+`None` of the global data, a registry here:
 
 ```python
-async with self.project.auth.storage.transaction():
+async with self.project.auth.storage.transaction(owner=None):
     await storage.create(attr)
     await self.project.auth.activities.record(
         self.parent,

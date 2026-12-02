@@ -75,7 +75,7 @@ class TransactionEventsTestCase(unittest.IsolatedAsyncioTestCase):
         self.project.events.publish(shop.ev_written, Written(uid=uid), self.metadata)
 
     async def test_a_commit_sends_the_events_of_its_block(self) -> None:
-        async with self.project.auth.storage.transaction():
+        async with self.project.auth.storage.transaction(owner=None):
             self.publish("a")
             await self.project.events.join()
             self.assertEqual(self.project.shop.seen, [])
@@ -84,7 +84,7 @@ class TransactionEventsTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_rollback_drops_them(self) -> None:
         with self.assertRaises(LookupError):
-            async with self.project.auth.storage.transaction():
+            async with self.project.auth.storage.transaction(owner=None):
                 self.publish("a")
                 raise LookupError
         await self.project.events.join()
@@ -93,15 +93,15 @@ class TransactionEventsTestCase(unittest.IsolatedAsyncioTestCase):
     async def test_a_failed_commit_drops_them(self) -> None:
         self.project = FailingProject()
         with self.assertRaises(ConnectionError):
-            async with self.project.auth.storage.transaction():
+            async with self.project.auth.storage.transaction(owner=None):
                 self.publish("a")
         await self.project.events.join()
         self.assertEqual(self.project.shop.seen, [])
 
     async def test_a_block_inside_another_sends_with_the_other(self) -> None:
         storage = self.project.auth.storage
-        async with storage.transaction():
-            async with storage.transaction():
+        async with storage.transaction(owner=None):
+            async with storage.transaction(owner=None):
                 self.publish("a")
             await self.project.events.join()
             self.assertEqual(self.project.shop.seen, [])

@@ -119,7 +119,8 @@ class BaseAuthSignUpOperation[ParametersType](
         record = AuthSignUpRecord(
             uid=uid, method=method.get_name(), signed_up_at=now, attr_values=attr_values
         )
-        async with storage.transaction():
+        # an identity, global, with the data of its owner: a debt (ADR 0021)
+        async with storage.transaction(owner=uid):
             await storage.profiles.identities.create(identity)
             if verified.secret is not None:
                 await storage.profiles.secrets.put(uid, verified.secret)

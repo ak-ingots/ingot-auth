@@ -7,6 +7,7 @@ import typing as t
 
 from ingots.puer import Entity
 
+from ..owners import check_owner
 from .data import AuthSignUpRecord
 
 
@@ -16,6 +17,7 @@ class BaseAuthSignUpRecordsStorage(Entity):
     @t.final
     async def add(self, record: AuthSignUpRecord) -> None:
         """Keeps the record of a sign-up."""
+        check_owner(record.uid)
         await self._add(record)
 
     @t.final

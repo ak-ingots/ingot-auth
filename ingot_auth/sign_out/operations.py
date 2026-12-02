@@ -37,7 +37,7 @@ class AuthSignOutOperation(BaseOperation[None, None]):
             return
         auth = self.project.auth
         try:
-            async with auth.storage.transaction():
+            async with auth.storage.transaction(owner=caller.uid):
                 await auth.sessions.close(
                     caller.uid,
                     caller.session_uid,

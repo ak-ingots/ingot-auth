@@ -72,7 +72,9 @@ class AuthSessionsStorageContract(BaseAuthContract):
         await sessions.open(create_session())
         await sessions.open(create_session("s2", "h2"))
         closed_at = NOW + datetime.timedelta(hours=1)
-        await sessions.close("s1", AuthSessionCloseReason.EXPIRED_ABSOLUTE, closed_at)
+        await sessions.close(
+            create_session(), AuthSessionCloseReason.EXPIRED_ABSOLUTE, closed_at
+        )
         with self.assertRaises(AuthSessionNotFoundError):
             await sessions.find("h1")
         self.assertEqual((await sessions.find("h2")).uid, "s2")
@@ -85,7 +87,9 @@ class AuthSessionsStorageContract(BaseAuthContract):
         for session in (second, create_session("s2", "h2", uid="b2"), first):
             await sessions.open(session)
         await sessions.open(create_session("s4", "h4"))
-        await sessions.close("s4", AuthSessionCloseReason.SIGNED_OUT, later)
+        await sessions.close(
+            create_session("s4", "h4"), AuthSessionCloseReason.SIGNED_OUT, later
+        )
         self.assertCountEqual(await sessions.get_open("a1"), (first, second))
         self.assertEqual(await sessions.get_open("c3"), ())
 
@@ -96,8 +100,10 @@ class AuthSessionsStorageContract(BaseAuthContract):
         second = create_session("s1", "h1", opened_at=later)
         for session in (second, create_session("s2", "h2", uid="b2"), first):
             await sessions.open(session)
-        await sessions.close("s3", AuthSessionCloseReason.REVOKED, later)
-        await sessions.close("s1", AuthSessionCloseReason.EXPIRED_IDLE, later + MINUTE)
+        await sessions.close(first, AuthSessionCloseReason.REVOKED, later)
+        await sessions.close(
+            second, AuthSessionCloseReason.EXPIRED_IDLE, later + MINUTE
+        )
         closed = dataclasses.replace(
             first, closed_at=later, close_reason=AuthSessionCloseReason.REVOKED
         )
@@ -123,9 +129,9 @@ class AuthSessionsStorageContract(BaseAuthContract):
         await storage.sessions.open(create_session())
         await storage.sessions.closed.prepare(NOW)  # as begin() for now
         with self.assertRaises(LookupError):
-            async with storage.transaction():
+            async with storage.transaction(owner="a1"):
                 await storage.sessions.close(
-                    "s1", AuthSessionCloseReason.SIGNED_OUT, NOW
+                    create_session(), AuthSessionCloseReason.SIGNED_OUT, NOW
                 )
                 raise LookupError("rolled back")
         self.assertEqual((await storage.sessions.find("h1")).uid, "s1")
@@ -145,7 +151,7 @@ class AuthSessionsStorageContract(BaseAuthContract):
     async def test_a_closed_session_is_not_seen(self) -> None:
         sessions = self.project.auth.storage.sessions
         await sessions.open(create_session())
-        await sessions.close("s1", AuthSessionCloseReason.SIGNED_OUT, NOW)
+        await sessions.close(create_session(), AuthSessionCloseReason.SIGNED_OUT, NOW)
         for session_uid in ("s1", "s2"):
             with self.assertRaises(AuthSessionNotFoundError) as error:
                 await sessions.touch(session_uid, NOW)
@@ -155,10 +161,10 @@ class AuthSessionsStorageContract(BaseAuthContract):
         sessions = self.project.auth.storage.sessions
         await sessions.open(create_session())
         reason = AuthSessionCloseReason.EXPIRED_ABSOLUTE
-        await sessions.close("s1", reason, NOW)
+        await sessions.close(create_session(), reason, NOW)
         for session_uid in ("s1", "s2"):
             with self.assertRaises(AuthSessionNotFoundError) as error:
-                await sessions.close(session_uid, reason, NOW)
+                await sessions.close(create_session(session_uid, "h9"), reason, NOW)
             self.assertIn(session_uid, str(error.exception))
 
     async def test_the_open_sessions_of_all_come_in_pages_by_uid(self) -> None:
@@ -169,7 +175,9 @@ class AuthSessionsStorageContract(BaseAuthContract):
         ]
         for session in opened:
             await sessions.open(session)
-        await sessions.close("s3", AuthSessionCloseReason.SIGNED_OUT, NOW)
+        await sessions.close(
+            create_session("s3", "h3", uid="b2"), AuthSessionCloseReason.SIGNED_OUT, NOW
+        )
         first = await sessions.get_all_open(None, 2)
         self.assertEqual([s.uid for s in first], ["s1", "s2"])
         self.assertEqual(first[0], opened[3])

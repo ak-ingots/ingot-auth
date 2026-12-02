@@ -95,7 +95,7 @@ class AuthAddMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
         self._check_group(parameters.group)
         await self._check_uid(parameters.profile_uid)
         auth = self.project.auth
-        async with auth.storage.transaction():
+        async with auth.storage.transaction(owner=parameters.profile_uid):
             await self._get_storage().add(parameters)
             await auth.activities.record(
                 self.parent,
@@ -133,7 +133,7 @@ class AuthRemoveMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
         self._check_group(parameters.group)
         await self._check_uid(parameters.profile_uid)
         auth = self.project.auth
-        async with auth.storage.transaction():
+        async with auth.storage.transaction(owner=parameters.profile_uid):
             await self._get_storage().remove(parameters)
             await auth.activities.record(
                 self.parent,

@@ -7,6 +7,18 @@ and closed, the records of the sign-ups and the memberships of the groups.
 its storages: what belongs together, the end of a sign-up, is written in
 one.
 
+A transaction is of an owner (ADR 0021 of the ecosystem):
+`transaction(owner=uid)`, the uid of the profile whose data it writes, or
+`owner=None` of the global data. The storages of the data of a profile,
+the profile, its values, its secrets and PIN, its sessions, its
+memberships, its record of the sign-up, refuse in it the write of another
+owner, `AuthTransactionError`, whatever the backend, as the row level
+security of SQL would; the global data, the identities and the
+registries, they take in any, the sign-up writing an identity and its
+profile in one, a debt till the data of the owners lives in regions. A
+backend may pick the database of an owner by it one day; a job over every
+owner, a sweep, takes a transaction an owner.
+
 ## In memory
 
 `AuthMemoryStorage` of `ingot_auth.contrib.storages.memory`, with no extra,

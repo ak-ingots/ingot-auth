@@ -61,7 +61,8 @@ class SignOutTestCase(unittest.IsolatedAsyncioTestCase):
         storage = self.project.auth.storage.sessions
         stale = await storage.get_open("a1")
         now = datetime.datetime.now(datetime.UTC)
-        await storage.close(opened.session_uid, AuthSessionCloseReason.REVOKED, now)
+        (session,) = [s for s in stale if s.uid == opened.session_uid]
+        await storage.close(session, AuthSessionCloseReason.REVOKED, now)
         with mock.patch.object(
             type(storage), "get_open", mock.AsyncMock(return_value=stale)
         ):

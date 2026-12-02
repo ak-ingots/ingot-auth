@@ -116,7 +116,7 @@ class BaseAuthSignInOperation[ParametersType](
         permissions = await auth.access.permissions.get_permissions(uid)
         if not permissions.has(method.get_sign_in_permissions()):
             raise AuthMethodDeniedError.for_name(method.get_name())
-        async with auth.storage.transaction():
+        async with auth.storage.transaction(owner=uid):
             closed = await auth.sessions.make_room(uid, metadata)
             opened = await auth.sessions.open(uid, method.get_name(), attr_values)
             await auth.activities.record(

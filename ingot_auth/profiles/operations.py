@@ -89,7 +89,7 @@ class AuthSetProfileTagsOperation(
         if unknown := sorted(parameters.tag_uids - known):
             raise AuthItemNotFoundError.for_uid(storage.tags.REGISTRY, unknown[0])
         auth = self.project.auth
-        async with auth.storage.transaction():
+        async with auth.storage.transaction(owner=parameters.uid):
             await storage.values.set_tags(parameters.uid, parameters.tag_uids)
             await auth.activities.record(
                 self.parent,
@@ -153,7 +153,7 @@ class AuthSetProfileAttrValuesOperation(
             if type(value) is not ATTR_VALUE_TYPES[attr.type]:
                 raise AuthItemInvalidError.for_value(registry, attr_uid)
         auth = self.project.auth
-        async with auth.storage.transaction():
+        async with auth.storage.transaction(owner=parameters.uid):
             await storage.values.set_attr_values(parameters.uid, parameters.attr_values)
             await auth.activities.record(
                 self.parent,

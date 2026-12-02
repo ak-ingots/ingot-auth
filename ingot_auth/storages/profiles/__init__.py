@@ -30,6 +30,7 @@ import typing as t
 
 from ingots.puer import Slot, Unit
 
+from ..owners import check_owner
 from .attrs import BaseAuthAttrsStorage
 from .errors import (
     AuthIdentityConflictError,
@@ -78,6 +79,7 @@ class AuthProfilesStorage(Unit):
 
         :raises AuthProfileConflictError: its uid is taken.
         """
+        check_owner(profile.uid)
         await self._create(profile)
 
     @t.final

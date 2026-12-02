@@ -110,7 +110,7 @@ class AuthRevokeOwnSessionOperation(
             raise AuthOwnSessionNotFoundError.for_uid(parameters.session_uid)
         auth = self.project.auth
         try:
-            async with auth.storage.transaction():
+            async with auth.storage.transaction(owner=caller.uid):
                 await self.parent.close(
                     caller.uid,
                     parameters.session_uid,
@@ -150,7 +150,7 @@ class AuthRevokeOtherSessionsOperation(BaseOperation[None, int]):
             if session.uid == caller.session_uid:
                 continue
             try:
-                async with self.project.auth.storage.transaction():
+                async with self.project.auth.storage.transaction(owner=caller.uid):
                     await self.parent.close(
                         caller.uid,
                         session.uid,
@@ -196,7 +196,7 @@ class AuthRevokeAllSessionsOperation(
         closed = 0
         for session in await self.project.auth.storage.sessions.get_open(profile_uid):
             try:
-                async with self.project.auth.storage.transaction():
+                async with self.project.auth.storage.transaction(owner=profile_uid):
                     await self.parent.close(
                         profile_uid, session.uid, AuthSessionCloseReason.REVOKED
                     )
@@ -245,27 +245,25 @@ class AuthSweepSessionsOperation(BaseOperation[AuthSweepSessionsParameters, int]
             after, parameters.page_size
         ):
             after = page[-1].uid
-            expired = []
-            async with auth.storage.transaction():
-                for session in page:
-                    reason = self.parent.lifetime.check(session, now)
-                    if reason is None:
-                        continue
-                    try:
-                        await auth.storage.sessions.close(session.uid, reason, now)
-                    except AuthSessionNotFoundError:
-                        continue  # closed meanwhile, by another request
-                    await auth.activities.record(
-                        self.parent,
-                        session.uid,
-                        AuthActivityAction.EXPIRE,
-                        metadata,
-                        context=AuthSessionExpired(reason=reason.value),
-                    )
-                    expired.append(session)
-            for session in expired:  # once the storage keeps them closed
-                await self.parent._forget(session.token_hash)
-            closed += len(expired)
+            for session in page:
+                reason = self.parent.lifetime.check(session, now)
+                if reason is None:
+                    continue
+                # a transaction a session: of one owner each (ADR 0021)
+                try:
+                    async with auth.storage.transaction(owner=session.profile_uid):
+                        await auth.storage.sessions.close(session, reason, now)
+                        await auth.activities.record(
+                            self.parent,
+                            session.uid,
+                            AuthActivityAction.EXPIRE,
+                            metadata,
+                            context=AuthSessionExpired(reason=reason.value),
+                        )
+                except AuthSessionNotFoundError:
+                    continue  # closed meanwhile, by another request
+                await self.parent._forget(session.token_hash)  # once kept closed
+                closed += 1
         return closed
 
 

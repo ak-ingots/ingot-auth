@@ -157,7 +157,7 @@ class AuthBindSessionAttrOperation(
         if parameters.attr_uid not in await self._get_attr_ids():
             registry = self.project.auth.storage.sessions.attrs.REGISTRY
             raise AuthItemNotFoundError.for_uid(registry, parameters.attr_uid)
-        async with self.project.auth.storage.transaction():
+        async with self.project.auth.storage.transaction(owner=None):
             await self._get_storage().bind(parameters)
             await self._record(
                 parameters.preset_uid,
@@ -187,7 +187,7 @@ class AuthUnbindSessionAttrOperation(
     async def _run(
         self, parameters: AuthUnbindSessionAttrParameters, metadata: OperationMetadata
     ) -> None:
-        async with self.project.auth.storage.transaction():
+        async with self.project.auth.storage.transaction(owner=None):
             await self._get_storage().unbind(parameters.preset_uid, parameters.attr_uid)
             await self._record(
                 parameters.preset_uid,

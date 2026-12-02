@@ -127,7 +127,7 @@ class BaseAuthMaxSessionsLimit(BaseAuthSessionsLimit):
         for session in sessions:
             try:
                 await storage.sessions.close(
-                    session.uid, AuthSessionCloseReason.EVICTED, now
+                    session, AuthSessionCloseReason.EVICTED, now
                 )
             except AuthSessionNotFoundError:
                 continue  # closed meanwhile, by another request
