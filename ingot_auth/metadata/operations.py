@@ -49,23 +49,23 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
         )
 
     async def _get_profile(self) -> AuthProfileMetadata:
-        storage = self.project.auth.storage.profiles
+        profiles = self.project.auth.profiles
         return AuthProfileMetadata(
-            tags=await storage.tags.get_all(), attrs=await storage.attrs.get_all()
+            tags=await profiles.tags.get_all(), attrs=await profiles.attrs.get_all()
         )
 
     async def _get_session(self) -> AuthSessionMetadata:
-        storage = self.project.auth.storage.sessions
+        sessions = self.project.auth.sessions
         attrs = tuple(
             attr
-            for attr in await storage.attrs.get_all()
+            for attr in await sessions.attrs.get_all()
             if attr.source is AuthSessionAttrSource.CLIENT
         )
         attr_uids = {attr.uid for attr in attrs}
-        bindings = await storage.presets.get_bindings()
+        bindings = await sessions.presets.get_bindings()
         return AuthSessionMetadata(
             attrs=attrs,
-            presets=await storage.presets.get_all(),
+            presets=await sessions.presets.get_all(),
             bindings=tuple(b for b in bindings if b.attr_uid in attr_uids),
         )
 

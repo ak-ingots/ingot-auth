@@ -136,7 +136,9 @@ The core holds the facades, `contrib/` their implementations:
   `BaseAuthArchiveStorage`, the records in slices of time, its slicing a
   strategy in its slot, the activity log one.
 - `caches/`: the same for what lives minutes, the attempts, the sessions and
-  their callers; `AuthCache` the facade, depending on the storages alone.
+  their callers, the registries, read whole by `BaseAuthRegistryUnit` of
+  `registry/` and dropped after a change, the codecs of their items in
+  `codecs.py`; `AuthCache` the facade, depending on the storages alone.
 - `dispatchers.py`: operations run in the background, `BaseAuthDispatcher`
   the facade; the mail of a method is a `Mail` of ingot-mail, sent by an
   operation of the dispatcher by the mailer of the project.

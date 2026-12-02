@@ -160,7 +160,7 @@ class AuthChangePasswordOperation(
         self, values: "Mapping[int, AuthAttrValue]"
     ) -> "Mapping[str, AuthAttrValue]":
         """The values of the attributes of a session, by their names."""
-        attrs = await self.project.auth.storage.sessions.attrs.get_all()
+        attrs = await self.project.auth.sessions.attrs.get_all()
         names = {attr.uid: attr.name for attr in attrs}
         return {names[uid]: value for uid, value in values.items() if uid in names}
 

@@ -13,6 +13,7 @@ from ingot_auth.testing.contracts import (
     AuthMembersStorageContract,
     AuthProfileValuesStorageContract,
     AuthProfilesStorageContract,
+    AuthRegistriesCacheContract,
     AuthPinsStorageContract,
     AuthSecretsStorageContract,
     AuthSessionAttrsStorageContract,
@@ -156,6 +157,14 @@ class MemorySessionsCacheTestCase(
 class MemoryCallersCacheTestCase(
     MemoryStorageMixin,
     AuthCallersCacheContract,
+    unittest.IsolatedAsyncioTestCase,
+):
+    pass
+
+
+class MemoryRegistriesCacheTestCase(
+    MemoryStorageMixin,
+    AuthRegistriesCacheContract,
     unittest.IsolatedAsyncioTestCase,
 ):
     pass

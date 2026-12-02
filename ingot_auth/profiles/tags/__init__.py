@@ -2,12 +2,17 @@
 
 __all__ = ("AuthTagsUnit",)
 
+import typing as t
+
 from ingots.defaults.operations import (
-    OperationsOwner,
     PermissionFlags,
     PermissionsSlot,
 )
-from ingots.puer import Factory, Unit
+from ingots.puer import Factory
+
+from ingot_auth.caches import AuthTagCodec
+from ingot_auth.registry import BaseAuthRegistryUnit
+from ingot_auth.storages import AuthTag, BaseAuthTagsStorage
 
 from .operations import (
     AuthCreateTagOperation,
@@ -17,7 +22,7 @@ from .operations import (
 )
 
 
-class AuthTagsUnit(OperationsOwner, Unit):
+class AuthTagsUnit(BaseAuthRegistryUnit[AuthTag]):
     """
     The registry of the tags: its operations, ``op_*``, which the commands
     of ``cli.auth.profiles.tags`` run; the tags themselves are in the
@@ -38,3 +43,11 @@ class AuthTagsUnit(OperationsOwner, Unit):
     op_list = Factory(AuthListTagsOperation)
     op_rename = Factory(AuthRenameTagOperation)
     op_delete = Factory(AuthProvedDeleteTagOperation)
+
+    @t.override
+    def _get_storage(self) -> BaseAuthTagsStorage:
+        return self.project.auth.storage.profiles.tags
+
+    @t.override
+    def _get_codec(self) -> type[AuthTagCodec]:
+        return AuthTagCodec

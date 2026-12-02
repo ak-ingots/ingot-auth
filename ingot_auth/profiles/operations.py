@@ -85,7 +85,7 @@ class AuthSetProfileTagsOperation(
     ) -> AuthProfileValues:
         storage = self.project.auth.storage.profiles
         await storage.get(parameters.uid)
-        known = {tag.uid for tag in await storage.tags.get_all()}
+        known = {tag.uid for tag in await self.project.auth.profiles.tags.get_all()}
         if unknown := sorted(parameters.tag_uids - known):
             raise AuthItemNotFoundError.for_uid(storage.tags.REGISTRY, unknown[0])
         auth = self.project.auth
@@ -142,7 +142,9 @@ class AuthSetProfileAttrValuesOperation(
         storage = self.project.auth.storage.profiles
         await storage.get(parameters.uid)
         registry = storage.attrs.REGISTRY
-        attrs = {attr.uid: attr for attr in await storage.attrs.get_all()}
+        attrs = {
+            attr.uid: attr for attr in await self.project.auth.profiles.attrs.get_all()
+        }
         for attr_uid, value in parameters.attr_values.items():
             try:
                 attr = attrs[attr_uid]

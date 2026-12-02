@@ -19,6 +19,7 @@ __all__ = (
     "AuthMembersStorageContract",
     "AuthProfileValuesStorageContract",
     "AuthProfilesStorageContract",
+    "AuthRegistriesCacheContract",
     "AuthPinsStorageContract",
     "AuthSecretsStorageContract",
     "AuthSessionAttrsStorageContract",
@@ -37,6 +38,7 @@ from .access import AuthMembersStorageContract
 from .cache import (
     AuthAttemptsCacheContract,
     AuthCallersCacheContract,
+    AuthRegistriesCacheContract,
     AuthSessionsCacheContract,
 )
 from .profiles import (

@@ -9,12 +9,17 @@ __all__ = (
     "check_client_attr_values",
 )
 
+import typing as t
+
 from ingots.defaults.operations import (
-    OperationsOwner,
     PermissionFlags,
     PermissionsSlot,
 )
-from ingots.puer import Factory, Unit
+from ingots.puer import Factory
+
+from ingot_auth.caches import AuthSessionAttrCodec
+from ingot_auth.registry import BaseAuthRegistryUnit
+from ingot_auth.storages import AuthSessionAttr, BaseAuthSessionAttrsStorage
 
 from .operations import (
     AuthCreateSessionAttrOperation,
@@ -25,7 +30,7 @@ from .operations import (
 from .values import build_attr_values, check_client_attr_values
 
 
-class AuthSessionAttrsUnit(OperationsOwner, Unit):
+class AuthSessionAttrsUnit(BaseAuthRegistryUnit[AuthSessionAttr]):
     """
     The registry of the attributes of the sessions: its operations, ``op_*``,
     which the commands of ``cli.auth.sessions.attrs`` run; the attributes
@@ -46,3 +51,11 @@ class AuthSessionAttrsUnit(OperationsOwner, Unit):
     op_list = Factory(AuthListSessionAttrsOperation)
     op_rename = Factory(AuthRenameSessionAttrOperation)
     op_delete = Factory(AuthProvedDeleteSessionAttrOperation)
+
+    @t.override
+    def _get_storage(self) -> BaseAuthSessionAttrsStorage:
+        return self.project.auth.storage.sessions.attrs
+
+    @t.override
+    def _get_codec(self) -> type[AuthSessionAttrCodec]:
+        return AuthSessionAttrCodec

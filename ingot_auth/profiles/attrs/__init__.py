@@ -2,12 +2,17 @@
 
 __all__ = ("AuthAttrsUnit",)
 
+import typing as t
+
 from ingots.defaults.operations import (
-    OperationsOwner,
     PermissionFlags,
     PermissionsSlot,
 )
-from ingots.puer import Factory, Unit
+from ingots.puer import Factory
+
+from ingot_auth.caches import AuthAttrCodec
+from ingot_auth.registry import BaseAuthRegistryUnit
+from ingot_auth.storages import AuthAttr, BaseAuthAttrsStorage
 
 from .operations import (
     AuthCreateAttrOperation,
@@ -17,7 +22,7 @@ from .operations import (
 )
 
 
-class AuthAttrsUnit(OperationsOwner, Unit):
+class AuthAttrsUnit(BaseAuthRegistryUnit[AuthAttr]):
     """
     The registry of the attributes: its operations, ``op_*``, which the
     commands of ``cli.auth.profiles.attrs`` run; the attributes themselves
@@ -38,3 +43,11 @@ class AuthAttrsUnit(OperationsOwner, Unit):
     op_list = Factory(AuthListAttrsOperation)
     op_rename = Factory(AuthRenameAttrOperation)
     op_delete = Factory(AuthProvedDeleteAttrOperation)
+
+    @t.override
+    def _get_storage(self) -> BaseAuthAttrsStorage:
+        return self.project.auth.storage.profiles.attrs
+
+    @t.override
+    def _get_codec(self) -> type[AuthAttrCodec]:
+        return AuthAttrCodec

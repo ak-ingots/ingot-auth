@@ -42,6 +42,10 @@ class BaseAuthSessionAttrsOperation[ParametersType, ResultType](
     project: "AuthProject"
 
     @t.override
+    def _get_registry(self) -> "AuthSessionAttrsUnit":
+        return self.project.auth.sessions.attrs
+
+    @t.override
     def _get_storage(self) -> BaseAuthSessionAttrsStorage:
         return self.project.auth.storage.sessions.attrs
 

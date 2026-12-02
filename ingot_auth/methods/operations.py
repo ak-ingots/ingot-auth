@@ -91,7 +91,7 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
         :raises AuthMethodRefusedError: the method refuses what it starts with.
         """
         method = await self.get_method(name, metadata)
-        attrs = await self.project.auth.storage.sessions.attrs.get_all()
+        attrs = await self.project.auth.sessions.attrs.get_all()
         check_client_attr_values(attrs, attr_values)
         values = {
             **attr_values,

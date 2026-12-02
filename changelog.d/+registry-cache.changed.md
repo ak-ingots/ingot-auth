@@ -1,0 +1,1 @@
+A unit of a registry extends `BaseAuthRegistryUnit`, which gives it `get_all()` and `forget()` by its hooks `_get_storage()` and `_get_codec()`; the cache of the auth has the slot `registries`, abstract, which a backend of the cache fills.
