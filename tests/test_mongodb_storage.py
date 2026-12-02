@@ -21,7 +21,10 @@ from ingot_auth.__main__ import AuthMemorySessionsUnit
 from ingot_auth import AuthProject
 from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
-from ingot_auth.contrib.storages.mongodb import AuthMongoDbStorage
+from ingot_auth.contrib.storages.mongodb import (
+    AuthMongoDbActivitiesStorage,
+    AuthMongoDbStorage,
+)
 from ingot_auth.logging import AuthLoggingUnit
 from ingot_auth.methods import AuthMethodsUnit
 from ingot_auth.settings import AuthSettingsUnit
@@ -34,6 +37,7 @@ from ingot_auth.sign_up import (
 )
 from ingot_auth.sign_up.operations import BaseAuthSignUpOperation
 from ingot_auth.storages import (
+    AuthMonthlySlicing,
     AuthIdentityNotFoundError,
     AuthSecretNotFoundError,
     AuthTag,
@@ -86,8 +90,16 @@ class TstMethodsUnit(AuthMethodsUnit):
     testing = Slot(AuthTestingMethod)
 
 
+class TstActivitiesStorage(AuthMongoDbActivitiesStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class TstStorage(AuthMongoDbStorage):
+    activities = Slot(TstActivitiesStorage)
+
+
 class TstAuthUnit(AuthUnit):
-    storage = Slot(AuthMongoDbStorage)
+    storage = Slot(TstStorage)
     cache = Slot(AuthMemoryCache)
     sessions = Slot(AuthMemorySessionsUnit)
     methods = Slot(TstMethodsUnit)

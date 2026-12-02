@@ -32,21 +32,56 @@ transaction rolled back, so that no change goes without its record;
 `AuthSwallowActivityFailure` logs it at `ERROR`, with the record, and lets
 the change through. `python -m ingot_auth` is strict.
 
+## The slices
+
+The log is an archive: its records are kept in slices of time, a slice a
+collection of MongoDB, so that a search reads one slice and an operator
+deals with the old ones, an export, a deletion, as it decides. How the log
+is sliced is a strategy in the slot `slicing` of its storage, which the
+application declares: by the day, the ISO week, the month, the year, in
+UTC, or its own:
+
+```python
+class AppActivitiesStorage(AuthMongoDbActivitiesStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class AppStorage(AuthMongoDbStorage):
+    activities = Slot(AppActivitiesStorage)
+```
+
+The storage cuts the slices itself, before a transaction begins, so that
+the transaction writes into a slice that was there before it: the slice of
+now, and the next one in its last day. A slicing changed in the code takes
+the next slice, its first a part of its period; the slices kept keep their
+bounds, kept in a registry, `auth_slices`, never read from the names. A
+pause leaves no empty slices, a gap. `python -m ingot_auth` slices by the
+month.
+
 ## The auditors
 
 The auditors read the log, the members of `auth.activities.grp_auditors`,
-by the flag `CAN_READ` of `auth.activities`, filtered by the entity, the
-actor, its session, the action and a span of time, the newest first:
+by the flag `CAN_READ` of `auth.activities`, a slice at a time, the newest
+that began if none is given, filtered by the entity, the actor, its
+session, the action and a span of time, the newest first; they list the
+slices by the flag `CAN_LIST` of `auth.activities.slices`, the newest first,
+with their bounds, how many records, approximate in MongoDB, and where the
+storage keeps each, for an export by its tools:
 
 ```console
-$ python -m app auth activities list --entity auth.profiles.tags:1 --limit 20
+$ python -m app auth activities slices list
+202612010000	2026-12-01T00:00:00+00:00	2027-01-01T00:00:00+00:00	5	auth_activities_202612010000
+202611010000	2026-11-01T00:00:00+00:00	2026-12-01T00:00:00+00:00	1204	auth_activities_202611010000
+$ python -m app auth activities list --slice 202611010000 --entity auth.profiles.tags:1
 2026-11-15T12:00:00+00:00	root	-	create	auth.profiles.tags	1	9f2c…
 ```
 
 Over gRPC, `ListActivities` of the service `Activities` of
-`ingot_auth.api.activities.v1`, in `AuthGrpcActivitiesBinding`, which
-`AuthGrpcAdminBinding` takes; its context a struct, a decimal and a time in
-it as texts.
+`ingot_auth.api.activities.v1`, its `slice_uid`, and `ListSlices` of the
+service `Slices` of `ingot_auth.api.activities.slices.v1`, in
+`AuthGrpcActivitiesBinding`, which `AuthGrpcAdminBinding` takes; its
+context a struct, a decimal and a time in it as texts. A slice of nothing
+is `NOT_FOUND`, `SLICE_NOT_FOUND`, its uid in the metadata.
 
 ## Recording a change
 

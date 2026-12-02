@@ -49,7 +49,10 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
 - `activities/`: the activity log of ADR 0015; a change of state is recorded
   by its operation in its transaction by `record()`; the strategy of a
   failure in the slot `failure`, strict or swallow, none by default; read by
-  `auth.activities.grp_auditors`.
+  `auth.activities.grp_auditors`, a slice at a time; `slices.py`,
+  `auth.activities.slices`, the list of its slices, on `slices/`, the base
+  of the unit of the slices of an archive, `BaseAuthSlicesUnit`, its domain
+  of permissions its own.
 - `metadata/`: what the clients of a subdomain need to know, of the sessions
   what is the client's.
 - `step_up/`: the step-up of a protected operation, RFC 9470.
@@ -127,7 +130,10 @@ The core holds the facades, `contrib/` their implementations:
 
 - `storages/`: the interfaces a backend implements, what they keep and
   raise, depending on no other part of the auth, laid out by the subdomains;
-  `AuthStorage` with the transactions of a backend over all its storages.
+  `AuthStorage` with the transactions of a backend over all its storages,
+  the slices of its archives cut before one begins; `archive/`, an archive,
+  `BaseAuthArchiveStorage`, the records in slices of time, its slicing a
+  strategy in its slot, the activity log one.
 - `caches/`: the same for what lives minutes, the attempts, the sessions and
   their callers; `AuthCache` the facade, depending on the storages alone.
 - `dispatchers.py`: operations run in the background, `BaseAuthDispatcher`

@@ -1,0 +1,1 @@
+The storage of the activity log takes `append(when, record)` and `find(slice_uid, query)`; its slicing has no default, so a project declares one; the collection `auth_activities` of MongoDB is left behind, unread, no migration.

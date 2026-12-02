@@ -13,11 +13,16 @@ if t.TYPE_CHECKING:
 
 
 class AuthActivitiesAuditorsGroup(AuthGroup):
-    """Who reads the activity log, every change of state of the auth."""
+    """Who reads the activity log, every change of state of the auth, its slices."""
 
     parent: "AuthActivitiesUnit"
 
     @t.override
     def _get_permissions(self) -> Permissions:
         permissions = self.parent.permissions
-        return super()._get_permissions() | permissions(permissions.flags.CAN_READ)
+        slices = self.parent.slices.permissions
+        return (
+            super()._get_permissions()
+            | permissions(permissions.flags.CAN_READ)
+            | slices(slices.flags.CAN_LIST)
+        )

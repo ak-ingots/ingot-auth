@@ -18,7 +18,7 @@ from ingot_auth.storages import (
     AuthMembership,
     AuthSessionNotFoundError,
 )
-from tests import QUIET
+from tests import QUIET, find_activities
 from tests.test_sessions_record import SeededProject
 
 LATER = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=31)
@@ -64,7 +64,7 @@ class SweepTestCase(unittest.IsolatedAsyncioTestCase):
             await self.sessions.authenticate(fresh.token)  # lives
             self.assertEqual(await self.sweep_later(), 0)  # none left
         query = AuthListActivitiesParameters(action=AuthActivityAction.EXPIRE)
-        expired = await self.project.auth.storage.activities.find(query)
+        expired = await find_activities(self.project, query)
         self.assertEqual(
             sorted((r.who, r.entity_uid, dict(r.context)) for r in expired),
             sorted(
@@ -94,7 +94,7 @@ class SweepTestCase(unittest.IsolatedAsyncioTestCase):
         ):
             self.assertEqual(await self.sweep_later(), 0)
         query = AuthListActivitiesParameters(action=AuthActivityAction.EXPIRE)
-        self.assertEqual(await self.project.auth.storage.activities.find(query), ())
+        self.assertEqual(await find_activities(self.project, query), ())
 
     async def test_the_user_may_not(self) -> None:
         user = await self.caller_of("a")

@@ -30,6 +30,7 @@ __all__ = (
     "AuthProofRequiredStatus",
     "AuthSessionExpiredStatus",
     "AuthSessionNotFoundStatus",
+    "AuthSliceNotFoundStatus",
     "AuthSessionsLimitStatus",
     "AuthSignInRequiredStatus",
 )
@@ -72,6 +73,7 @@ from ingot_auth.storages import (
     AuthProfileNotFoundError,
     AuthRegistryError,
     AuthSessionNotFoundError,
+    AuthSliceNotFoundError,
 )
 
 from .step_up import get_proof_names
@@ -383,3 +385,15 @@ class AuthPinInvalidStatus(BaseAuthStatus):
     @t.override
     def _get_error_metadata(self, error: Exception) -> dict[str, str]:
         return {"policies": ",".join(t.cast(AuthPinInvalidError, error).policies)}
+
+
+class AuthSliceNotFoundStatus(BaseAuthStatus):
+    """No slice of an archive has the uid: tells it."""
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthSliceNotFoundError
+    RPC_CODE = code_pb2.NOT_FOUND
+    REASON = "SLICE_NOT_FOUND"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        return {"uid": t.cast(AuthSliceNotFoundError, error).uid}

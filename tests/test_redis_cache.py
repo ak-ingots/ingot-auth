@@ -18,10 +18,10 @@ from ingots.puer import Slot
 from ingots.testing import ProjectFixture, ProjectTestCase
 
 from ingot_auth import AuthProject
+from ingot_auth.__main__ import AuthMonthlyMemoryStorage
 from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.redis import AuthRedisCache
 from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
 from ingot_auth.logging import AuthLoggingUnit
 from ingot_auth.methods import AuthMethodsUnit
 from ingot_auth.settings import AuthSettingsUnit
@@ -55,7 +55,7 @@ class TstMethodsUnit(AuthMethodsUnit):
 
 
 class TstAuthUnit(AuthUnit):
-    storage = Slot(AuthMemoryStorage)
+    storage = Slot(AuthMonthlyMemoryStorage)
     cache = Slot(AuthRedisCache)
     dispatcher = Slot(AuthMemoryDispatcher)
     methods = Slot(TstMethodsUnit)

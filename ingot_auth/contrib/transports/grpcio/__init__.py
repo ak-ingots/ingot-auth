@@ -32,6 +32,7 @@ __all__ = (
     "AuthGrpcAccessBinding",
     "AuthGrpcActivitiesBinding",
     "AuthGrpcActivitiesServicer",
+    "AuthGrpcActivitySlicesServicer",
     "AuthGrpcAdminBinding",
     "AuthGrpcAttrsBinding",
     "AuthGrpcAttrsServicer",
@@ -73,7 +74,11 @@ __all__ = (
     "BaseAuthGrpcServicer",
 )
 
-from .activities import AuthGrpcActivitiesBinding, AuthGrpcActivitiesServicer
+from .activities import (
+    AuthGrpcActivitiesBinding,
+    AuthGrpcActivitiesServicer,
+    AuthGrpcActivitySlicesServicer,
+)
 from .access import (
     AuthGrpcAccessBinding,
     AuthGrpcGroupsBinding,

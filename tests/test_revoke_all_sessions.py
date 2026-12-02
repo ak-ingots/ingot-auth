@@ -20,7 +20,7 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
-from tests import QUIET
+from tests import QUIET, find_activities
 from tests.test_sessions_record import SeededProject
 
 
@@ -70,7 +70,7 @@ class RevokeAllTestCase(unittest.IsolatedAsyncioTestCase):
             {s.close_reason for s in record}, {AuthSessionCloseReason.REVOKED}
         )
         query = AuthListActivitiesParameters(action=AuthActivityAction.REVOKE)
-        revoked = await self.project.auth.storage.activities.find(query)
+        revoked = await find_activities(self.project, query)
         self.assertEqual(
             sorted((r.who, r.entity_uid) for r in revoked),
             sorted(("op", s.session_uid) for s in (phone, laptop)),

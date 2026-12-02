@@ -16,7 +16,7 @@ from .activities import AuthActivitiesUnit, AuthStrictActivityFailure
 from .auth import AuthUnit
 from .contrib.caches.memory import AuthMemoryCache
 from .contrib.dispatchers.memory import AuthMemoryDispatcher
-from .contrib.storages.memory import AuthMemoryStorage
+from .contrib.storages.memory import AuthMemoryActivitiesStorage, AuthMemoryStorage
 from .project import AuthProject
 from .sessions import (
     AuthEvictOldestLimit,
@@ -25,6 +25,7 @@ from .sessions import (
     AuthSessionsUnit,
 )
 from .sign_in import AuthNoTiming, AuthSignInUnit
+from .storages import AuthMonthlySlicing
 
 
 class AuthMemorySessionsUnit(AuthSessionsUnit):
@@ -41,12 +42,22 @@ class AuthMemoryActivitiesUnit(AuthActivitiesUnit):
     failure = Slot(AuthStrictActivityFailure)
 
 
+class AuthMonthlyMemoryActivitiesStorage(AuthMemoryActivitiesStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class AuthMonthlyMemoryStorage(AuthMemoryStorage):
+    """The storage in memory, its log in slices of a month."""
+
+    activities = Slot(AuthMonthlyMemoryActivitiesStorage)
+
+
 class AuthMemoryMailUnit(MailUnit):
     mailer = Slot(MemoryMailer)
 
 
 class AuthMemoryUnit(AuthUnit):
-    storage = Slot(AuthMemoryStorage)
+    storage = Slot(AuthMonthlyMemoryStorage)
     cache = Slot(AuthMemoryCache)
     dispatcher = Slot(AuthMemoryDispatcher)
     sessions = Slot(AuthMemorySessionsUnit)

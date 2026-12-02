@@ -30,6 +30,7 @@ from ingots.testing import ProjectFixture
 from ingot_auth.cli import AuthCliUnit
 from ingot_auth import AuthProject
 from ingot_auth.__main__ import (
+    AuthMonthlyMemoryStorage,
     AuthMemoryMailUnit,
     AuthMemorySessionsUnit,
     AuthMemorySignInUnit,
@@ -45,7 +46,6 @@ from ingot_auth.access.members import (
 )
 from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
 from ingot_auth.contrib.transports.grpcio import (
     AuthGrpcPinBinding,
     AuthGrpcAdminBinding,
@@ -117,6 +117,7 @@ from ingot_auth.api.sessions.v1 import sessions_pb2
 from ingot_auth.activities import (
     AuthActivitiesUnit,
 )
+from ingot_auth.api.activities.slices.v1 import slices_pb2
 from ingot_auth.api.activities.v1 import activities_pb2
 from ingot_auth.contrib.transports.grpcio.activities import ACTIONS
 from ingot_auth.testing.contracts import create_record
@@ -211,6 +212,7 @@ from tests import ROOT, masks
 
 NOW: t.Final = datetime.datetime(2026, 11, 9, tzinfo=datetime.UTC)
 HOUR: t.Final = datetime.timedelta(hours=1)
+NOVEMBER: t.Final = "202611010000"  # the slice of NOW, by the month
 ADMIN: t.Final = Caller(
     uid="admin",
     permissions=masks(
@@ -313,7 +315,7 @@ class TstAppUnit(AuthGroupsOwner):
 
 
 class TstAuthUnit(AuthUnit):
-    storage = Slot(AuthMemoryStorage)
+    storage = Slot(AuthMonthlyMemoryStorage)
 
 
 class TstClientsUnit(GrpcClientsUnit):
@@ -827,7 +829,7 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
                 ),
                 groups_pb2.Group(
                     name="auth.activities.grp_auditors",
-                    permissions={"auth.activities": 1},
+                    permissions={"auth.activities": 1, "auth.activities.slices": 1},
                 ),
                 groups_pb2.Group(
                     name="app.grp_admins", permissions={"auth.access.members": 7}
@@ -1736,16 +1738,18 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
             )
         )
         context = {"price": decimal.Decimal("1.50"), "at": NOW, "ids": [1], "m": {}}
-        await storage.activities.append(create_record(context=context, when=NOW))
-        await storage.activities.append(
-            create_record(session_uid="s1", entity_uid="2", when=NOW + HOUR)
-        )
+        for record in (
+            create_record(context=context, when=NOW),
+            create_record(session_uid="s1", entity_uid="2", when=NOW + HOUR),
+        ):
+            await storage.activities.append(record.when, record)
         bearer = [("authorization", f"Bearer {signed_in.token}")]
         request = activities_pb2.ListActivitiesRequest(
             entity_type="auth.profiles.tags",
             entity_uid="1",
             who="root",
             action=activities_pb2.ACTION_CREATE,
+            slice_uid=NOVEMBER,
         )
         request.since.FromDatetime(NOW)
         request.until.FromDatetime(NOW + HOUR)
@@ -1761,9 +1765,28 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
             {"price": "1.50", "at": NOW.isoformat(), "ids": [1.0], "m": {}},
         )
         everything = await client.auth_activities.ListActivities(
-            activities_pb2.ListActivitiesRequest(session_uid="s1"), metadata=bearer
+            activities_pb2.ListActivitiesRequest(session_uid="s1", slice_uid=NOVEMBER),
+            metadata=bearer,
         )
         self.assertEqual([a.entity_uid for a in everything.activities], ["2"])
+        slices = await client.auth_activity_slices.ListSlices(
+            slices_pb2.ListSlicesRequest(), metadata=bearer
+        )
+        self.assertIn(NOVEMBER, [kept.uid for kept in slices.slices])
+        (november,) = [kept for kept in slices.slices if kept.uid == NOVEMBER]
+        self.assertEqual(
+            (november.since.ToDatetime(tzinfo=datetime.UTC), november.count),
+            (datetime.datetime(2026, 11, 1, tzinfo=datetime.UTC), 2),
+        )
+        with self.assertRaises(GrpcError) as error:
+            await client.auth_activities.ListActivities(
+                activities_pb2.ListActivitiesRequest(slice_uid="202001010000"),
+                metadata=bearer,
+            )
+        self.assertEqual(
+            (error.exception.code, error.exception.reason, error.exception.metadata),
+            (grpc.StatusCode.NOT_FOUND, "SLICE_NOT_FOUND", {"uid": "202001010000"}),
+        )
 
     async def test_every_action_has_its_message(self) -> None:
         self.assertEqual(set(ACTIONS), set(AuthActivityAction))

@@ -36,7 +36,7 @@ class ActivitiesStub:
     @_typing.overload
     def __new__(cls, channel: _aio.Channel) -> ActivitiesAsyncStub: ...
     ListActivities: _grpc.UnaryUnaryMultiCallable[_activities_pb2.ListActivitiesRequest, _activities_pb2.ListActivitiesResponse]
-    """Requires PERMISSION_CAN_READ."""
+    """Requires PERMISSION_CAN_READ. A slice at a time."""
 
 @_typing.type_check_only
 class ActivitiesAsyncStub(ActivitiesStub):
@@ -46,7 +46,7 @@ class ActivitiesAsyncStub(ActivitiesStub):
 
     def __init__(self, channel: _aio.Channel) -> None: ...
     ListActivities: _aio.UnaryUnaryMultiCallable[_activities_pb2.ListActivitiesRequest, _activities_pb2.ListActivitiesResponse]  # type: ignore[assignment]
-    """Requires PERMISSION_CAN_READ."""
+    """Requires PERMISSION_CAN_READ. A slice at a time."""
 
 class ActivitiesServicer(metaclass=_abc_1.ABCMeta):
     """The activity log of the auth: every change of state of an entity, read by
@@ -59,6 +59,6 @@ class ActivitiesServicer(metaclass=_abc_1.ABCMeta):
         request: _activities_pb2.ListActivitiesRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_activities_pb2.ListActivitiesResponse, _abc.Awaitable[_activities_pb2.ListActivitiesResponse]]:
-        """Requires PERMISSION_CAN_READ."""
+        """Requires PERMISSION_CAN_READ. A slice at a time."""
 
 def add_ActivitiesServicer_to_server(servicer: ActivitiesServicer, server: _typing.Union[_grpc.Server, _aio.Server]) -> None: ...

@@ -16,6 +16,7 @@ __all__ = (
     "AuthAttr",
     "AuthAttrType",
     "AuthAttrValue",
+    "AuthDailySlicing",
     "AuthIdentity",
     "AuthIdentityConflictError",
     "AuthIdentityError",
@@ -24,12 +25,13 @@ __all__ = (
     "AuthItemConflictError",
     "AuthItemNotFoundError",
     "AuthMembership",
+    "AuthMonthlySlicing",
+    "AuthPin",
+    "AuthPinNotFoundError",
     "AuthProfile",
     "AuthProfileConflictError",
     "AuthProfileError",
     "AuthProfileNotFoundError",
-    "AuthPin",
-    "AuthPinNotFoundError",
     "AuthProfileValues",
     "AuthProfilesStorage",
     "AuthRegistryError",
@@ -47,26 +49,33 @@ __all__ = (
     "AuthSignUpRecord",
     "AuthSignUpRecordNotFoundError",
     "AuthSignUpStorage",
+    "AuthSlice",
+    "AuthSliceNotFoundError",
     "AuthStorage",
     "AuthTag",
     "AuthTransactionError",
+    "AuthWeeklySlicing",
+    "AuthYearlySlicing",
     "BaseAuthActivitiesStorage",
+    "BaseAuthArchiveStorage",
     "BaseAuthAttrsStorage",
     "BaseAuthIdentitiesStorage",
     "BaseAuthMembersStorage",
-    "BaseAuthRegistryStorage",
     "BaseAuthPinsStorage",
     "BaseAuthProfileValuesStorage",
+    "BaseAuthRegistryStorage",
     "BaseAuthSecretsStorage",
     "BaseAuthSessionAttrsStorage",
     "BaseAuthSessionPresetsStorage",
     "BaseAuthSignUpRecordsStorage",
+    "BaseAuthSlicing",
     "BaseAuthTagsStorage",
 )
 
 import abc
 import contextlib
 import contextvars
+import datetime
 import types
 import typing as t
 
@@ -78,6 +87,16 @@ from .errors import (
     AuthItemNotFoundError,
     AuthRegistryError,
     AuthTransactionError,
+)
+from .archive import (
+    AuthDailySlicing,
+    AuthMonthlySlicing,
+    AuthSlice,
+    AuthSliceNotFoundError,
+    AuthWeeklySlicing,
+    AuthYearlySlicing,
+    BaseAuthArchiveStorage,
+    BaseAuthSlicing,
 )
 from .activities import (
     AuthActivityAction,
@@ -181,12 +200,14 @@ class AuthStorage(Unit):
     @t.final
     async def begin(self) -> None:
         """
-        Begins a transaction in the current context.
+        Begins a transaction in the current context, the slices of the
+        archives cut before it.
 
         :raises AuthTransactionError: one is begun already.
         """
         if self.get_transaction() is not None:
             raise AuthTransactionError.for_begun()
+        await self.activities.prepare(self._get_now())
         transaction = await self._begin()
         _transactions.set({**_transactions.get(), self: transaction})
 
@@ -249,6 +270,9 @@ class AuthStorage(Unit):
     @abc.abstractmethod
     async def _rollback(self, transaction: object) -> None:
         raise NotImplementedError(f"{type(self).__qualname__}._rollback")
+
+    def _get_now(self) -> datetime.datetime:
+        return datetime.datetime.now(datetime.UTC)
 
     def _end(self) -> object:
         transactions = dict(_transactions.get())

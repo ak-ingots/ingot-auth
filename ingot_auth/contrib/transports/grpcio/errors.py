@@ -2,6 +2,7 @@
 
 __all__ = (
     "AuthGrpcPinInvalidPolicy",
+    "AuthGrpcSliceNotFoundPolicy",
     "AuthGrpcProofLockedPolicy",
     "AuthGrpcSignInRequiredPolicy",
     "AuthGrpcProofNotConfiguredPolicy",
@@ -50,6 +51,7 @@ from ingot_auth.api.errors import (
     AuthOwnSessionNotFoundStatus,
     AuthPasswordRefusedStatus,
     AuthPinInvalidStatus,
+    AuthSliceNotFoundStatus,
     AuthProofLockedStatus,
     AuthProofNotConfiguredStatus,
     AuthProofRefusedStatus,
@@ -190,6 +192,10 @@ class AuthGrpcPinInvalidPolicy(AuthPinInvalidStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
+class AuthGrpcSliceNotFoundPolicy(AuthSliceNotFoundStatus, BaseAuthGrpcErrorPolicy):
+    pass
+
+
 class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     """The policies of the auth: the errors unit of the gRPC takes it as a base."""
 
@@ -217,3 +223,4 @@ class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     auth_proof_locked = Slot(AuthGrpcProofLockedPolicy)
     auth_sign_in_required = Slot(AuthGrpcSignInRequiredPolicy)
     auth_pin_invalid = Slot(AuthGrpcPinInvalidPolicy)
+    auth_slice_not_found = Slot(AuthGrpcSliceNotFoundPolicy)

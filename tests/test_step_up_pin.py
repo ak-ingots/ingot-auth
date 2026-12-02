@@ -11,13 +11,16 @@ from ingots.defaults.cli import CommandRunner
 from ingots.defaults.operations import Caller, OperationPermissionsError
 from ingots.puer import Slot
 
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
+from ingot_auth.__main__ import (
+    AuthMemoryProject,
+    AuthMemoryUnit,
+    AuthMonthlyMemoryStorage,
+)
 from ingot_auth.cli import AuthCliUnit, AuthCommandsUnit
 from ingot_auth.cli.step_up import AuthStepUpCommandsUnit
 from ingot_auth.contrib.storages.memory import (
     AuthMemoryPinsStorage,
     AuthMemoryProfilesStorage,
-    AuthMemoryStorage,
 )
 from ingot_auth.step_up import (
     AuthStepUpUnit,
@@ -47,7 +50,7 @@ from ingot_auth.storages import (
     AuthProfileNotFoundError,
     AuthSessionCloseReason,
 )
-from tests import ANONYMOUS, QUIET, ROOT
+from tests import ANONYMOUS, QUIET, ROOT, find_activities
 from tests.test_password import TstScryptHasher
 from tests.test_step_up import (
     PASSWORD,
@@ -239,8 +242,9 @@ class PinTestCase(StepUpFixture):
         await self.run_as(
             self.pin.op_delete_own, AuthDeleteOwnPinParameters(pin="1357"), self.bob
         )
-        records = await self.project.auth.storage.activities.find(
-            AuthActivityQuery(entity_type="auth.step_up.pin", entity_uid="b1")
+        records = await find_activities(
+            self.project,
+            AuthActivityQuery(entity_type="auth.step_up.pin", entity_uid="b1"),
         )
         self.assertEqual(
             [record.action for record in reversed(records)],
@@ -266,7 +270,7 @@ class SeededProfilesStorage(AuthMemoryProfilesStorage):
         self._profiles["a1"] = AuthProfile(uid="a1", created_at=NOW)
 
 
-class SeededStorage(AuthMemoryStorage):
+class SeededStorage(AuthMonthlyMemoryStorage):
     profiles = Slot(SeededProfilesStorage)
 
 
