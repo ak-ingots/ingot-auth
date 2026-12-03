@@ -26,6 +26,7 @@ from ingot_auth.storages import (
     AuthProfile,
     AuthProfileConflictError,
     AuthProfileNotFoundError,
+    AuthProfileSecrets,
     AuthProfileValues,
     AuthSecretChangedError,
     AuthSecretNotFoundError,
@@ -38,7 +39,24 @@ NOW: t.Final = datetime.datetime(2026, 11, 2, 9, 30, 15, 123000, datetime.UTC)
 
 
 class AuthProfilesStorageContract(BaseAuthContract):
-    """The profiles of a storage."""
+    """The profiles of a storage, their secrets at once."""
+
+    async def test_the_secrets_of_a_profile_are_given_at_once(self) -> None:
+        profiles = self.project.auth.storage.profiles
+        self.assertEqual(await profiles.get_secrets("a1"), AuthProfileSecrets())
+        await profiles.pins.put("a1", "pin-hash")
+        await profiles.pins.add_failure("a1")
+        pin = AuthPin(secret="pin-hash", failures=1)
+        self.assertEqual(await profiles.get_secrets("a1"), AuthProfileSecrets(pin=pin))
+        await profiles.secrets.put("a1", "hash")
+        self.assertEqual(
+            await profiles.get_secrets("a1"),
+            AuthProfileSecrets(password="hash", pin=pin),
+        )
+        await profiles.pins.delete("a1")
+        self.assertEqual(
+            await profiles.get_secrets("a1"), AuthProfileSecrets(password="hash")
+        )
 
     async def test_a_profile_is_given_as_created(self) -> None:
         profile = AuthProfile(uid="a1", created_at=NOW)

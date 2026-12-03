@@ -7,9 +7,9 @@ from dataclasses import dataclass, field
 
 from ingots.defaults.operations import Caller
 
-from ingot_auth.storages import AuthSecretNotFoundError
+from ingot_auth.storages import AuthProfileSecrets, AuthSecretNotFoundError
 
-from ..data import AuthProof
+from ..data import AuthProof, AuthProofState
 from ..errors import AuthProofRefusedError
 from .base import BaseAuthProofVerifier
 
@@ -38,6 +38,13 @@ class AuthPasswordVerifier(BaseAuthProofVerifier[AuthPasswordProof]):
         except AuthSecretNotFoundError:
             return False
         return True
+
+    @t.final
+    @t.override
+    async def get_state(
+        self, profile_uid: str, secrets: AuthProfileSecrets
+    ) -> AuthProofState | None:
+        return AuthProofState.SET if secrets.password is not None else None
 
     @t.override
     async def verify(self, caller: Caller, proof: AuthPasswordProof) -> None:

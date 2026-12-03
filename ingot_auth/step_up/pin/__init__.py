@@ -50,7 +50,11 @@ from ingot_auth.policies import (
     AuthPolicyViolationError,
     get_violated_policies,
 )
-from ingot_auth.storages import AuthActivityAction, AuthPinNotFoundError
+from ingot_auth.storages import (
+    AuthActivityAction,
+    AuthPinNotFoundError,
+    AuthProfileSecrets,
+)
 
 from ..errors import (
     AuthProofLockedError,
@@ -137,10 +141,10 @@ class AuthPinUnit(BaseAuthProofVerifier[AuthPinProof], OperationsOwner, Unit):
 
     @t.final
     @t.override
-    async def get_state(self, profile_uid: str) -> AuthProofState | None:
-        try:
-            kept = await self.project.auth.storage.profiles.pins.get(profile_uid)
-        except AuthPinNotFoundError:
+    async def get_state(
+        self, profile_uid: str, secrets: AuthProfileSecrets
+    ) -> AuthProofState | None:
+        if (kept := secrets.pin) is None:
             return None
         if kept.failures >= self.project.settings.configs.AUTH_STEP_UP_PIN_MAX_FAILURES:
             return AuthProofState.LOCKED
