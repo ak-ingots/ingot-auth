@@ -7,6 +7,7 @@ __all__ = (
     "AuthAttr",
     "AuthIdentity",
     "AuthProfile",
+    "AuthProfileSecrets",
     "AuthProfileValues",
     "AuthTag",
     "AuthPin",
@@ -56,6 +57,17 @@ class AuthPin:
 
     secret: str = field(repr=False)
     failures: int = 0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AuthProfileSecrets:
+    """
+    The secrets of a profile at once, each ``None`` not set: what the kinds of
+    the step-up tell their state by, read once.
+    """
+
+    password: str | None = field(default=None, repr=False)
+    pin: AuthPin | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

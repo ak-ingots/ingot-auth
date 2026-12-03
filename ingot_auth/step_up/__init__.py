@@ -100,11 +100,12 @@ class AuthStepUpUnit(Unit):
     ) -> "dict[type[AuthProof], AuthProofState]":
         """
         The kinds a profile has set up, in their order, each with its state:
-        what its client sees of its profile, a read of each kind.
+        what its client sees of its profile, its secrets read once.
         """
+        secrets = await self.project.auth.storage.profiles.get_secrets(profile_uid)
         states: dict[type[AuthProof], AuthProofState] = {}
         for kind, verifier in self.get_verifiers().items():
-            if (state := await verifier.get_state(profile_uid)) is not None:
+            if (state := await verifier.get_state(profile_uid, secrets)) is not None:
                 states[kind] = state
         return states
 

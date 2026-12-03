@@ -1,0 +1,1 @@
+The kinds of the step-up of a profile tell their states by its secrets read once, `AuthProfilesStorage.get_secrets()`, one read of the document of the secrets in MongoDB in place of a read of the password and one of the PIN: `get_state()` of a verifier takes them.

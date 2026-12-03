@@ -15,6 +15,7 @@ from ingots.puer import Entity
 from ..data import AuthProof, AuthProofState
 
 if t.TYPE_CHECKING:
+    from ingot_auth.storages import AuthProfileSecrets
     from ingots.defaults.operations import Caller
 
     from ingot_auth.project import AuthProject
@@ -50,12 +51,15 @@ class BaseAuthProofVerifier[ProofType: AuthProof](Entity):
         """
         raise NotImplementedError
 
-    async def get_state(self, profile_uid: str) -> AuthProofState | None:
+    async def get_state(
+        self, profile_uid: str, secrets: "AuthProfileSecrets"
+    ) -> AuthProofState | None:
         """
         The state of the kind of a profile, what its client sees of it, so
         that a change of it forgets the callers of the profile; ``None`` not
-        set up. Here set up or not, a kind of no lock: a kind of a lock gives
-        both by one read of its storage.
+        set up. ``secrets`` those of the profile, read once for every kind:
+        a kind kept there tells its state by them, reading nothing. Here set
+        up or not, a kind of no lock, kept elsewhere.
         """
         return AuthProofState.SET if await self.is_configured(profile_uid) else None
 

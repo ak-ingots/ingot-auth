@@ -12,6 +12,7 @@ __all__ = (
     "AuthProfileConflictError",
     "AuthProfileError",
     "AuthProfileNotFoundError",
+    "AuthProfileSecrets",
     "AuthProfileValues",
     "AuthProfilesStorage",
     "AuthSecretChangedError",
@@ -49,6 +50,7 @@ from .data import (
     AuthIdentity,
     AuthPin,
     AuthProfile,
+    AuthProfileSecrets,
     AuthProfileValues,
     AuthTag,
 )
@@ -90,6 +92,29 @@ class AuthProfilesStorage(Unit):
         :raises AuthProfileNotFoundError: no profile has it.
         """
         return await self._get(uid)
+
+    @t.final
+    async def get_secrets(self, uid: str) -> AuthProfileSecrets:
+        """
+        The secrets of a profile at once, those of :attr:`secrets` and of
+        :attr:`pins`; of a profile of none, none.
+        """
+        return await self._get_secrets(uid)
+
+    async def _get_secrets(self, uid: str) -> AuthProfileSecrets:
+        """
+        Of its storages, a read each; a backend keeping them together reads
+        them once.
+        """
+        try:
+            password: str | None = await self.secrets.get(uid)
+        except AuthSecretNotFoundError:
+            password = None
+        try:
+            pin: AuthPin | None = await self.pins.get(uid)
+        except AuthPinNotFoundError:
+            pin = None
+        return AuthProfileSecrets(password=password, pin=pin)
 
     @abc.abstractmethod
     async def _create(self, profile: AuthProfile) -> None:

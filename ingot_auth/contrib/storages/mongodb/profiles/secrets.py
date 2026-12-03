@@ -5,6 +5,8 @@ __all__ = ("AuthMongoDbSecretsStorage",)
 import typing as t
 
 from ingot_auth.storages import (
+    AuthPin,
+    AuthProfileSecrets,
     AuthSecretChangedError,
     AuthSecretNotFoundError,
     BaseAuthSecretsStorage,
@@ -54,3 +56,18 @@ class AuthMongoDbSecretsStorage(AuthMongoDbCollectionMixin, BaseAuthSecretsStora
         if document is None:
             raise AuthSecretNotFoundError.for_uid(uid)
         return t.cast(str, document["password"])
+
+    @t.final
+    async def _mongodb_get_secrets(self, uid: str) -> AuthProfileSecrets:
+        """The password and the PIN of a profile, by one read of its document."""
+        collection = await self._mongodb_get_collection()
+        document = await collection.find_one(
+            {"_id": uid}, session=self._mongodb_get_session()
+        )
+        if document is None:
+            return AuthProfileSecrets()
+        pin = document.get("pin")
+        return AuthProfileSecrets(
+            password=document.get("password"),
+            pin=pin and AuthPin(secret=pin["secret"], failures=pin["failures"]),
+        )

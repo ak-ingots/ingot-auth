@@ -17,6 +17,7 @@ from pymongo.errors import DuplicateKeyError
 
 from ingot_auth.storages import (
     AuthProfile,
+    AuthProfileSecrets,
     AuthProfileConflictError,
     AuthProfileNotFoundError,
     AuthProfilesStorage,
@@ -62,6 +63,11 @@ class AuthMongoDbProfilesStorage(AuthMongoDbCollectionMixin, AuthProfilesStorage
             )
         except DuplicateKeyError as error:
             raise AuthProfileConflictError.for_uid(profile.uid) from error
+
+    @t.override
+    async def _get_secrets(self, uid: str) -> AuthProfileSecrets:
+        # the password and the PIN share the document of the secrets
+        return await self.secrets._mongodb_get_secrets(uid)
 
     @t.override
     async def _get(self, uid: str) -> AuthProfile:

@@ -129,8 +129,13 @@ class PinTestCase(StepUpFixture):
 
     async def test_a_pin_is_set_by_a_fresh_sign_in_and_proves(self) -> None:
         await self.set_pin(self.bob)
-        kinds = await self.project.auth.step_up.get_states("b1")
+        profiles = self.project.auth.storage.profiles
+        with mock.patch.object(
+            type(profiles), "get_secrets", side_effect=profiles.get_secrets
+        ) as read:
+            kinds = await self.project.auth.step_up.get_states("b1")
         self.assertIn(AuthPinProof, kinds)
+        read.assert_called_once()  # for every kind, the password and the PIN
         self.assertEqual(await self.pay(self.bob, AuthPinProof(pin=PIN)), "paid o1")
         with self.assertRaises(AuthProofRefusedError):
             await self.pay(self.bob, AuthPinProof(pin="0000"))
