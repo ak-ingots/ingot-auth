@@ -10,8 +10,6 @@ import typing as t
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
 
 from ingot_auth.caches import AuthAttempt, AuthAttemptNotFoundError
-from ingot_auth.sessions.attrs import build_attr_values, check_client_attr_values
-from ingot_auth.storages import AuthSessionAttrSource
 from ingot_auth.tokens import build_token
 
 from .base import BaseAuthMethod
@@ -19,10 +17,7 @@ from .errors import AuthMethodRefusedError
 from .steps import AuthChallenge, AuthStep, AuthVerified
 
 if t.TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from ingot_auth.project import AuthProject
-    from ingot_auth.storages import AuthAttrValue
 
 
 class BaseAuthFlowOperation[ParametersType, ResultType](
@@ -69,43 +64,20 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
         self,
         name: str,
         parameters: object,
-        attr_values: "Mapping[int, AuthAttrValue]",
-        transport_attr_values: "Mapping[str, AuthAttrValue]",
         metadata: OperationMetadata,
     ) -> ResultType:
         """
-        Starts the flow by a method, with the values of the attributes of the
-        session the client gives, by their ids, and those the transport gives,
-        by their names, kept if the registry has them of the transport
-        (:func:`~ingot_auth.sessions.attrs.build_attr_values`), with those the
-        strategy in the slot ``deriver`` of the sessions derives from them,
-        kept if the registry has them derived: the attempt keeps them all for
-        the end of the flow.
+        Starts the flow by a method.
 
         :raises AuthMethodNotFoundError: no method has the name.
         :raises AuthMethodUnsupportedError: the method takes no such flow.
         :raises OperationPermissionsError: the caller may not run it by it.
-        :raises AuthItemNotFoundError, AuthItemInvalidError: a value is not one
-            of an attribute of the client, or not of its type.
         :raises AuthMethodInvalidError: it breaks policies of the method.
         :raises AuthMethodRefusedError: the method refuses what it starts with.
         """
         method = await self.get_method(name, metadata)
-        attrs = await self.project.auth.sessions.attrs.get_all()
-        check_client_attr_values(attrs, attr_values)
-        values = {
-            **attr_values,
-            **build_attr_values(
-                attrs, transport_attr_values, AuthSessionAttrSource.TRANSPORT
-            ),
-        }
-        names = {attr.uid: attr.name for attr in attrs}
-        derived = await self.project.auth.sessions.deriver.derive(
-            {names[attr_uid]: value for attr_uid, value in values.items()}
-        )
-        values |= build_attr_values(attrs, derived, AuthSessionAttrSource.DERIVED)
         step = await self._start_method(method, parameters, metadata)
-        return await self.proceed(method, step, values, metadata)
+        return await self.proceed(method, step, metadata)
 
     @t.final
     async def answer(
@@ -134,16 +106,13 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
             if failures < configs.AUTH_ATTEMPT_MAX_FAILURES:
                 await attempts.put(dataclasses.replace(attempt, failures=failures))
             raise
-        return await self.proceed(
-            method, step, attempt.attr_values, metadata, attempt.failures
-        )
+        return await self.proceed(method, step, metadata, attempt.failures)
 
     @t.final
     async def proceed(
         self,
         method: BaseAuthMethod[t.Any, t.Any, t.Any],
         step: AuthStep,
-        attr_values: "Mapping[int, AuthAttrValue]",
         metadata: OperationMetadata,
         failures: int = 0,
     ) -> ResultType:
@@ -154,13 +123,12 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
                 flow=self.FLOW,
                 method=method.get_name(),
                 state=step.state,
-                attr_values=attr_values,
                 expires_at=self._get_now() + self._get_attempt_ttl(),
                 failures=failures,
             )
             await self.project.auth.cache.attempts.put(attempt)
             return self._create_challenge(attempt.uid, step.challenge)
-        return await self._complete(method, step, attr_values, metadata)
+        return await self._complete(method, step, metadata)
 
     @abc.abstractmethod
     def _get_method_permissions(
@@ -193,7 +161,6 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
         self,
         method: BaseAuthMethod[t.Any, t.Any, t.Any],
         verified: AuthVerified,
-        attr_values: "Mapping[int, AuthAttrValue]",
         metadata: OperationMetadata,
     ) -> ResultType:
         """Ends the flow on the subject a method verified, recorded in the log."""

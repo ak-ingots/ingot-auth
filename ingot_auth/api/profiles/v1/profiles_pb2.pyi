@@ -8,7 +8,6 @@ from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
-from ingot_auth.api.attrs.v1 import attrs_pb2 as _attrs_pb2
 import builtins as _builtins
 import sys
 import typing as _typing
@@ -27,7 +26,6 @@ class _Permission:
 class _PermissionEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_Permission.ValueType], _builtins.type):
     DESCRIPTOR: _descriptor.EnumDescriptor
     PERMISSION_UNSPECIFIED: _Permission.ValueType  # 0
-    PERMISSION_CAN_UPDATE: _Permission.ValueType  # 1
     PERMISSION_CAN_READ_OWN: _Permission.ValueType  # 2
 
 class Permission(_Permission, metaclass=_PermissionEnumTypeWrapper):
@@ -36,35 +34,8 @@ class Permission(_Permission, metaclass=_PermissionEnumTypeWrapper):
     """
 
 PERMISSION_UNSPECIFIED: Permission.ValueType  # 0
-PERMISSION_CAN_UPDATE: Permission.ValueType  # 1
 PERMISSION_CAN_READ_OWN: Permission.ValueType  # 2
 Global___Permission: _TypeAlias = Permission  # noqa: Y015
-
-@_typing.final
-class ProfileValues(_message.Message):
-    """The values of a profile, by the ids of their registries."""
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    TAG_UIDS_FIELD_NUMBER: _builtins.int
-    ATTR_VALUES_FIELD_NUMBER: _builtins.int
-    @_builtins.property
-    def tag_uids(self) -> _containers.RepeatedScalarFieldContainer[_builtins.int]: ...
-    @_builtins.property
-    def attr_values(self) -> _containers.RepeatedCompositeFieldContainer[_attrs_pb2.AttrValue]: ...
-    def __init__(
-        self,
-        *,
-        tag_uids: _abc.Iterable[_builtins.int] | None = ...,
-        attr_values: _abc.Iterable[_attrs_pb2.AttrValue] | None = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["attr_values", b"attr_values", "tag_uids", b"tag_uids"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-Global___ProfileValues: _TypeAlias = ProfileValues  # noqa: Y015
 
 @_typing.final
 class StepUp(_message.Message):
@@ -155,14 +126,11 @@ class GetOwnProfileResponse(_message.Message):
         def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
         def WhichOneof(self, oneof_group: _Never) -> None: ...
 
-    VALUES_FIELD_NUMBER: _builtins.int
     PERMISSIONS_FIELD_NUMBER: _builtins.int
     HASH_FIELD_NUMBER: _builtins.int
     STEP_UP_FIELD_NUMBER: _builtins.int
     hash: _builtins.str
     """that of the trailing metadata of the replies"""
-    @_builtins.property
-    def values(self) -> Global___ProfileValues: ...
     @_builtins.property
     def permissions(self) -> _containers.ScalarMap[_builtins.str, _builtins.int]:
         """a mask per domain"""
@@ -172,105 +140,14 @@ class GetOwnProfileResponse(_message.Message):
     def __init__(
         self,
         *,
-        values: Global___ProfileValues | None = ...,
         permissions: _abc.Mapping[_builtins.str, _builtins.int] | None = ...,
         hash: _builtins.str = ...,
         step_up: Global___StepUp | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["step_up", b"step_up", "values", b"values"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["step_up", b"step_up"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["hash", b"hash", "permissions", b"permissions", "step_up", b"step_up", "values", b"values"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["hash", b"hash", "permissions", b"permissions", "step_up", b"step_up"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___GetOwnProfileResponse: _TypeAlias = GetOwnProfileResponse  # noqa: Y015
-
-@_typing.final
-class SetProfileTagsRequest(_message.Message):
-    DESCRIPTOR: _descriptor.Descriptor
-
-    UID_FIELD_NUMBER: _builtins.int
-    TAG_UIDS_FIELD_NUMBER: _builtins.int
-    uid: _builtins.str
-    @_builtins.property
-    def tag_uids(self) -> _containers.RepeatedScalarFieldContainer[_builtins.int]:
-        """all the tags it is to have"""
-
-    def __init__(
-        self,
-        *,
-        uid: _builtins.str = ...,
-        tag_uids: _abc.Iterable[_builtins.int] | None = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["tag_uids", b"tag_uids", "uid", b"uid"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-Global___SetProfileTagsRequest: _TypeAlias = SetProfileTagsRequest  # noqa: Y015
-
-@_typing.final
-class SetProfileTagsResponse(_message.Message):
-    DESCRIPTOR: _descriptor.Descriptor
-
-    VALUES_FIELD_NUMBER: _builtins.int
-    @_builtins.property
-    def values(self) -> Global___ProfileValues: ...
-    def __init__(
-        self,
-        *,
-        values: Global___ProfileValues | None = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["values", b"values"]  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["values", b"values"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-Global___SetProfileTagsResponse: _TypeAlias = SetProfileTagsResponse  # noqa: Y015
-
-@_typing.final
-class SetProfileAttrValuesRequest(_message.Message):
-    DESCRIPTOR: _descriptor.Descriptor
-
-    UID_FIELD_NUMBER: _builtins.int
-    ATTR_VALUES_FIELD_NUMBER: _builtins.int
-    uid: _builtins.str
-    @_builtins.property
-    def attr_values(self) -> _containers.RepeatedCompositeFieldContainer[_attrs_pb2.AttrValue]:
-        """all the values it is to have"""
-
-    def __init__(
-        self,
-        *,
-        uid: _builtins.str = ...,
-        attr_values: _abc.Iterable[_attrs_pb2.AttrValue] | None = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["attr_values", b"attr_values", "uid", b"uid"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-Global___SetProfileAttrValuesRequest: _TypeAlias = SetProfileAttrValuesRequest  # noqa: Y015
-
-@_typing.final
-class SetProfileAttrValuesResponse(_message.Message):
-    DESCRIPTOR: _descriptor.Descriptor
-
-    VALUES_FIELD_NUMBER: _builtins.int
-    @_builtins.property
-    def values(self) -> Global___ProfileValues: ...
-    def __init__(
-        self,
-        *,
-        values: Global___ProfileValues | None = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["values", b"values"]  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["values", b"values"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-Global___SetProfileAttrValuesResponse: _TypeAlias = SetProfileAttrValuesResponse  # noqa: Y015

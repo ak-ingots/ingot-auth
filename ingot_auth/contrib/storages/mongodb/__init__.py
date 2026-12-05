@@ -9,22 +9,16 @@ __all__ = (
     "AuthMongoDbAccessStorage",
     "AuthMongoDbActivitiesStorage",
     "AuthMongoDbClosedSessionsStorage",
-    "AuthMongoDbAttrsStorage",
     "AuthMongoDbCollectionMixin",
     "AuthMongoDbIdentitiesStorage",
     "AuthMongoDbMembersStorage",
     "AuthMongoDbProfilesStorage",
-    "AuthMongoDbRegistryStorage",
-    "AuthMongoDbProfileValuesStorage",
     "AuthMongoDbPinsStorage",
     "AuthMongoDbSecretsStorage",
-    "AuthMongoDbSessionAttrsStorage",
-    "AuthMongoDbSessionPresetsStorage",
     "AuthMongoDbSessionsStorage",
     "AuthMongoDbSignUpRecordsStorage",
     "AuthMongoDbSignUpStorage",
     "AuthMongoDbStorage",
-    "AuthMongoDbTagsStorage",
 )
 
 import typing as t
@@ -37,19 +31,13 @@ from .access import AuthMongoDbAccessStorage, AuthMongoDbMembersStorage
 from .activities import AuthMongoDbActivitiesStorage
 from .collection import AuthMongoDbCollectionMixin
 from .profiles import (
-    AuthMongoDbAttrsStorage,
     AuthMongoDbIdentitiesStorage,
     AuthMongoDbPinsStorage,
     AuthMongoDbProfilesStorage,
-    AuthMongoDbProfileValuesStorage,
     AuthMongoDbSecretsStorage,
-    AuthMongoDbTagsStorage,
 )
-from .registry import AuthMongoDbRegistryStorage
 from .sessions import (
     AuthMongoDbClosedSessionsStorage,
-    AuthMongoDbSessionAttrsStorage,
-    AuthMongoDbSessionPresetsStorage,
     AuthMongoDbSessionsStorage,
 )
 from .sign_up import AuthMongoDbSignUpRecordsStorage, AuthMongoDbSignUpStorage

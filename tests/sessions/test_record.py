@@ -51,16 +51,16 @@ class RecordTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         )
 
     async def caller_of(self, uid: str) -> Caller:
-        opened = await self.sessions.open(uid, "nickname", {})
+        opened = await self.sessions.open(uid, "nickname")
         return await self.sessions.authenticate(opened.token)
 
     async def test_the_record_tells_when_and_why_the_log_who(self) -> None:
-        phone = await self.sessions.open("a1", "nickname", {1: "phone"})
-        tablet = await self.sessions.open("a1", "nickname", {1: "tablet"})
+        phone = await self.sessions.open("a1", "nickname")
+        tablet = await self.sessions.open("a1", "nickname")
         user = await self.caller_of("a1")
         await self.run_operation(self.sessions.op_revoke_others, None, user)
         await self.run_operation(self.project.auth.sign_out.op_sign_out, None, user)
-        kept = await self.sessions.open("a1", "nickname", {})
+        kept = await self.sessions.open("a1", "nickname")
         operator = await self.caller_of("op")
         record = await self.run_operation(
             self.sessions.op_list_closed,
@@ -76,8 +76,6 @@ class RecordTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
                 (tablet.session_uid, AuthSessionCloseReason.REVOKED),
             },
         )
-        (by_phone,) = [s for s in record if s.uid == phone.session_uid]
-        self.assertEqual(by_phone.attr_values, {1: "phone"})
         self.assertNotIn(phone.token, repr(record))
         for session in record:
             query = AuthListActivitiesParameters(
@@ -99,7 +97,7 @@ class RecordTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.assertEqual(closed, ())
 
     async def test_an_expired_session_is_closed_by_the_server(self) -> None:
-        opened = await self.sessions.open("a1", "nickname", {})
+        opened = await self.sessions.open("a1", "nickname")
         later = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=31)
         with mock.patch.object(type(self.sessions), "_get_now", return_value=later):
             with contextlib.suppress(Exception):
@@ -140,7 +138,6 @@ class SeededClosedSessionsStorage(AuthMonthlyMemoryClosedSessionsStorage):
                 profile_uid="a1",
                 method="nickname",
                 token_hash="h1",
-                attr_values={2: "PL", 1: "iPhone"},
                 opened_at=NOW,
                 seen_at=NOW,
                 closed_at=later,
@@ -151,7 +148,6 @@ class SeededClosedSessionsStorage(AuthMonthlyMemoryClosedSessionsStorage):
                 profile_uid="a1",
                 method="email_code",
                 token_hash="h2",
-                attr_values={},
                 opened_at=later,
                 seen_at=later,
                 closed_at=later + datetime.timedelta(minutes=1),
@@ -171,7 +167,6 @@ class SeededSessionsStorage(AuthMonthlyMemorySessionsStorage):
             profile_uid="a1",
             method="nickname",
             token_hash="h3",
-            attr_values={},
             opened_at=later,
             seen_at=later,
         )
@@ -206,7 +201,7 @@ class CommandsTestCase(CommandsMixin, unittest.TestCase):
                 "s2\temail_code\t2026-11-15T13:00:00+00:00\t2026-11-15T13:00:00+00:00"
                 "\t2026-11-15T13:01:00+00:00\texpired_idle\n"
                 "s1\tnickname\t2026-11-15T12:00:00+00:00\t2026-11-15T12:00:00+00:00"
-                "\t2026-11-15T13:00:00+00:00\trevoked\t1=iPhone\t2=PL\n",
+                "\t2026-11-15T13:00:00+00:00\trevoked\n",
             ),
         )
         self.assertEqual(

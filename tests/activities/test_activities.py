@@ -26,23 +26,16 @@ from ingot_auth.contrib.storages.memory import (
     AuthMemoryActivitiesStorage,
 )
 from ingot_auth.project import AuthProject
-from ingot_auth.registry.operations import (
-    AuthProvedDeleteItemParameters,
-    AuthRenameItemParameters,
-)
 from ingot_auth.slices import AuthDeleteSliceParameters, AuthListSlicesParameters
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthActivityQuery,
-    AuthAttr,
-    AuthAttrType,
     AuthDailySlicing,
+    AuthMembership,
     AuthMonthlySlicing,
-    AuthSessionAttr,
-    AuthSessionAttrSource,
+    AuthProfile,
     AuthSlice,
     AuthSliceNotDeletableError,
-    AuthTag,
     AuthWeeklySlicing,
     AuthYearlySlicing,
     BaseAuthArchiveStorage,
@@ -89,63 +82,34 @@ class ActivitiesTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         query = AuthListActivitiesParameters(**filters)
         return await find_activities(self.project, query)
 
-    async def test_a_registry_records_its_changes(self) -> None:
-        auth = self.project.auth
-        tags = auth.profiles.tags
+    async def add_profile(self) -> AuthMembership:
+        """Alice, a profile; her membership of the admins of the sessions."""
+        await self.project.auth.storage.profiles.create(
+            AuthProfile(uid="a1", created_at=datetime.datetime.now(datetime.UTC))
+        )
+        return AuthMembership(group="auth.sessions.grp_admins", profile_uid="a1")
+
+    async def test_a_change_records_who_made_it(self) -> None:
+        members = self.project.auth.access.members
+        membership = await self.add_profile()
         caller = AuthCaller(
             uid="op",
             session_uid="s9",
-            permissions=masks(*tags.permissions.flags),
+            permissions=masks(*members.permissions.flags),
             profile_hash="h",
         )
-        await self.run_operation(tags.op_create, AuthTag(uid=1, name="beta"), caller)
-        await self.run_operation(
-            tags.op_rename, AuthRenameItemParameters(uid=1, name="staff"), caller
-        )
-        await self.run_operation(
-            tags.op_delete, AuthProvedDeleteItemParameters(uid=1), caller
-        )
+        await self.run_operation(members.op_add, membership, caller)
+        await self.run_operation(members.op_remove, membership, caller)
         records = await self.find()
         self.assertEqual(
-            [(r.action, r.entity_type, r.entity_uid, r.context) for r in records],
+            [(r.action, r.entity_type, r.entity_uid) for r in records],
             [
-                (AuthActivityAction.DELETE, "auth.profiles.tags", "1", {}),
-                (
-                    AuthActivityAction.UPDATE,
-                    "auth.profiles.tags",
-                    "1",
-                    {"name": "staff"},
-                ),
-                (AuthActivityAction.CREATE, "auth.profiles.tags", "1", {}),
+                (AuthActivityAction.UNBIND, "auth.access.members", "a1"),
+                (AuthActivityAction.BIND, "auth.access.members", "a1"),
             ],
         )
         self.assertEqual(
             {(r.who, r.session_uid, r.run_uid) for r in records}, {("op", "s9", "r1")}
-        )
-
-    async def test_an_attribute_created_tells_what_it_is(self) -> None:
-        auth = self.project.auth
-        await self.run_operation(
-            auth.profiles.attrs.op_create,
-            AuthAttr(uid=1, name="first_name", type=AuthAttrType.STR),
-        )
-        await self.run_operation(
-            auth.sessions.attrs.op_create,
-            AuthSessionAttr(
-                uid=1,
-                name="ip",
-                type=AuthAttrType.STR,
-                source=AuthSessionAttrSource.TRANSPORT,
-            ),
-        )
-        session_attr, profile_attr = await self.find()
-        self.assertEqual(
-            (profile_attr.entity_type, profile_attr.context),
-            ("auth.profiles.attrs", {"name": "first_name", "type": "str"}),
-        )
-        self.assertEqual(
-            (session_attr.who, session_attr.session_uid, session_attr.context),
-            ("root", None, {"name": "ip", "type": "str", "source": "transport"}),
         )
 
     async def test_a_context_is_kept_as_plain_values(self) -> None:
@@ -164,41 +128,41 @@ class ActivitiesTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_a_strict_log_fails_the_change_with_it(self) -> None:
-        tags = self.project.auth.profiles.tags
+        members = self.project.auth.access.members
+        membership = await self.add_profile()
         with mock.patch.object(
             AuthMemoryActivitiesStorage, "_append", side_effect=OSError("gone")
         ):
             with self.assertRaises(OSError):
-                await self.run_operation(tags.op_create, AuthTag(uid=1, name="beta"))
-        self.assertEqual(await self.project.auth.storage.profiles.tags.get_all(), ())
+                await self.run_operation(members.op_add, membership)
+        storage = self.project.auth.storage.access.members
+        self.assertEqual(await storage.get_groups("a1"), ())
 
     async def test_a_swallowed_failure_lets_the_change_through(self) -> None:
         self.project = SwallowProject()
-        tags = self.project.auth.profiles.tags
+        members = self.project.auth.access.members
+        membership = await self.add_profile()
         with (
             mock.patch.object(
                 AuthMemoryActivitiesStorage, "_append", side_effect=OSError("gone")
             ),
             self.assertLogs("ingot_auth.activities.failures", "ERROR") as logs,
         ):
-            await self.run_operation(tags.op_create, AuthTag(uid=1, name="beta"))
-        self.assertEqual(
-            len(await self.project.auth.storage.profiles.tags.get_all()), 1
-        )
+            await self.run_operation(members.op_add, membership)
+        storage = self.project.auth.storage.access.members
+        self.assertEqual(await storage.get_groups("a1"), ("auth.sessions.grp_admins",))
         self.assertEqual(await self.find(), ())
         self.assertIn("is not recorded", logs.output[0])
 
     async def test_the_auditors_read_the_log_the_others_not(self) -> None:
         auth = self.project.auth
-        await self.run_operation(
-            auth.profiles.tags.op_create, AuthTag(uid=1, name="beta")
-        )
+        await self.run_operation(auth.access.members.op_add, await self.add_profile())
         auditor = Caller(
             uid="au", permissions=auth.activities.grp_auditors.get_permissions()
         )
-        query = AuthListActivitiesParameters(entity_type="auth.profiles.tags")
+        query = AuthListActivitiesParameters(entity_type="auth.access.members")
         records = await self.run_operation(auth.activities.op_list, query, auditor)
-        self.assertEqual([r.entity_uid for r in records], ["1"])
+        self.assertEqual([r.entity_uid for r in records], ["a1"])
         with self.assertRaises(OperationPermissionsError):
             await self.run_operation(auth.activities.op_list, query, Caller(uid="a1"))
 

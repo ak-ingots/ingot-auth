@@ -14,9 +14,6 @@ __all__ = (
     "AuthStarletteAttemptNotFoundPolicy",
     "AuthStarletteGroupNotFoundPolicy",
     "AuthStarletteIdentityConflictPolicy",
-    "AuthStarletteItemConflictPolicy",
-    "AuthStarletteItemInvalidPolicy",
-    "AuthStarletteItemNotFoundPolicy",
     "AuthStarletteMethodDeniedPolicy",
     "AuthStarletteMethodInvalidPolicy",
     "AuthStarletteMethodNotFoundPolicy",
@@ -47,9 +44,6 @@ from ingot_auth.api.errors import (
     AuthAttemptNotFoundStatus,
     AuthGroupNotFoundStatus,
     AuthIdentityConflictStatus,
-    AuthItemConflictStatus,
-    AuthItemInvalidStatus,
-    AuthItemNotFoundStatus,
     AuthMethodDeniedStatus,
     AuthMethodInvalidStatus,
     AuthMethodNotFoundStatus,
@@ -98,24 +92,6 @@ class BaseAuthStarletteErrorPolicy(BaseAuthStatus, BaseStaticStarletteErrorPolic
             "reason": self.REASON,
             "metadata": self._get_error_metadata(error),
         }
-
-
-class AuthStarletteItemConflictPolicy(
-    AuthItemConflictStatus, BaseAuthStarletteErrorPolicy
-):
-    pass
-
-
-class AuthStarletteItemInvalidPolicy(
-    AuthItemInvalidStatus, BaseAuthStarletteErrorPolicy
-):
-    pass
-
-
-class AuthStarletteItemNotFoundPolicy(
-    AuthItemNotFoundStatus, BaseAuthStarletteErrorPolicy
-):
-    pass
 
 
 class AuthStarletteGroupNotFoundPolicy(
@@ -260,9 +236,6 @@ class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     base, as that of gRPC takes ``AuthGrpcErrorsUnit``, the same statuses.
     """
 
-    auth_item_conflict = Slot(AuthStarletteItemConflictPolicy)
-    auth_item_invalid = Slot(AuthStarletteItemInvalidPolicy)
-    auth_item_not_found = Slot(AuthStarletteItemNotFoundPolicy)
     auth_group_not_found = Slot(AuthStarletteGroupNotFoundPolicy)
     auth_profile_not_found = Slot(AuthStarletteProfileNotFoundPolicy)
     auth_permissions = Slot(AuthStarlettePermissionsPolicy)

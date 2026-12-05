@@ -4,7 +4,7 @@ entity, written by its operation in its transaction, read by the auditors.
 An operation records its change, an action, with a context if it needs one::
 
     await self.project.auth.activities.record(
-        self.parent, str(tag.id), AuthActivityAction.CREATE, metadata
+        self.parent, membership.profile_uid, AuthActivityAction.BIND, metadata
     )
 
 The actor is the caller of the metadata and its session; the server doing a

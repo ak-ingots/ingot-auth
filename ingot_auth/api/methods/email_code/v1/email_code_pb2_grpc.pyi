@@ -27,8 +27,7 @@ GRPC_GENERATED_VERSION: str
 GRPC_VERSION: str
 
 class EmailCodeStub:
-    """The method of an email and a code sent to it, of two steps: its starts,
-    each with the values of the attributes of the session the client gives.
+    """The method of an email and a code sent to it, of two steps: its starts.
     A start asks for the code, which the client gives by the answer of the
     flow, SignUp.AnswerSignUp, SignIn.AnswerSignIn.
     """
@@ -44,8 +43,7 @@ class EmailCodeStub:
 
 @_typing.type_check_only
 class EmailCodeAsyncStub(EmailCodeStub):
-    """The method of an email and a code sent to it, of two steps: its starts,
-    each with the values of the attributes of the session the client gives.
+    """The method of an email and a code sent to it, of two steps: its starts.
     A start asks for the code, which the client gives by the answer of the
     flow, SignUp.AnswerSignUp, SignIn.AnswerSignIn.
     """
@@ -57,8 +55,7 @@ class EmailCodeAsyncStub(EmailCodeStub):
     """Requires PERMISSION_CAN_SIGN_IN, and that of the sign-in."""
 
 class EmailCodeServicer(metaclass=_abc_1.ABCMeta):
-    """The method of an email and a code sent to it, of two steps: its starts,
-    each with the values of the attributes of the session the client gives.
+    """The method of an email and a code sent to it, of two steps: its starts.
     A start asks for the code, which the client gives by the answer of the
     flow, SignUp.AnswerSignUp, SignIn.AnswerSignIn.
     """

@@ -26,8 +26,7 @@ if _version_not_supported:
 
 
 class EmailCodeStub:
-    """The method of an email and a code sent to it, of two steps: its starts,
-    each with the values of the attributes of the session the client gives.
+    """The method of an email and a code sent to it, of two steps: its starts.
     A start asks for the code, which the client gives by the answer of the
     flow, SignUp.AnswerSignUp, SignIn.AnswerSignIn.
     """
@@ -51,8 +50,7 @@ class EmailCodeStub:
 
 
 class EmailCodeServicer:
-    """The method of an email and a code sent to it, of two steps: its starts,
-    each with the values of the attributes of the session the client gives.
+    """The method of an email and a code sent to it, of two steps: its starts.
     A start asks for the code, which the client gives by the answer of the
     flow, SignUp.AnswerSignUp, SignIn.AnswerSignIn.
     """
@@ -93,8 +91,7 @@ def add_EmailCodeServicer_to_server(servicer, server):
 
  # This class is part of an EXPERIMENTAL API.
 class EmailCode:
-    """The method of an email and a code sent to it, of two steps: its starts,
-    each with the values of the attributes of the session the client gives.
+    """The method of an email and a code sent to it, of two steps: its starts.
     A start asks for the code, which the client gives by the answer of the
     flow, SignUp.AnswerSignUp, SignIn.AnswerSignIn.
     """

@@ -30,9 +30,9 @@ class ProcessesScenario(GameMixin, ProjectTestCase):
         await self.get_own_profile(token)
         await self.get_own_profile_on_second(token)
         await self.operator.run(
-            "auth", "access", "members", "add", "auth.profiles.grp_managers", uid
+            "auth", "access", "members", "add", "auth.sessions.grp_admins", uid
         )
         first = await self.get_own_profile(token)
         second = await self.get_own_profile_on_second(token)
-        self.assertEqual(first.permissions["auth.profiles.tags"], 15)
+        self.assertEqual(first.permissions["auth.sessions"] & 28, 28)
         self.assertEqual(second.hash, first.hash)

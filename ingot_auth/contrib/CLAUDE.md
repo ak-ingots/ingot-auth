@@ -16,7 +16,5 @@ ingot-starlette, no grpcio), `policies/` (a call out, Pwned Passwords).
 - A backend runs the contracts of its facade from `testing/contracts/`; a
   new method of a facade gets its contract first, then every backend.
 - A transport mixes in the RPCs of `api/` and adds only the transport: the
-  servicer of a method of gRPC extends `BaseAuthGrpcMethodServicer`, which
-  gives the values of the attributes of the transport by their names, each
-  bound to its reader (`ip`, the peer); every reply tells the
-  `profile_hash` of the caller.
+  servicer of a method of gRPC extends `BaseAuthGrpcMethodServicer`; every
+  reply tells the `profile_hash` of the caller.

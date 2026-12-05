@@ -6,15 +6,9 @@ sessions.
 __all__ = ("AuthAttempt", "AuthCaller")
 
 import datetime
-import typing as t
 from dataclasses import dataclass
 
 from ingots.defaults.operations import Caller
-
-if t.TYPE_CHECKING:
-    from collections.abc import Mapping
-
-    from ingot_auth.storages import AuthAttrValue
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -22,15 +16,13 @@ class AuthAttempt:
     """
     A flow waiting for an answer, a sign-up, a sign-in between its steps:
     ``id`` is what the client holds, random, the rest stays with the server.
-    ``attr_values`` are the values of the attributes of the session the
-    client started with; ``failures`` the answers refused so far.
+    ``failures`` are the answers refused so far.
     """
 
     uid: str
     flow: str
     method: str
     state: object
-    attr_values: "Mapping[int, AuthAttrValue]"
     expires_at: datetime.datetime
     failures: int = 0
 

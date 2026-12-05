@@ -35,7 +35,7 @@ class SweepTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.operator = await self.caller_of("op")
 
     async def caller_of(self, uid: str) -> AuthCaller:
-        opened = await self.sessions.open(uid, "nickname", {})
+        opened = await self.sessions.open(uid, "nickname")
         return await self.sessions.authenticate(opened.token)
 
     def sweep_later(self, page_size: int = 2) -> t.Any:
@@ -43,10 +43,10 @@ class SweepTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         return self.run_operation(self.sessions.op_sweep, parameters, self.operator)
 
     async def test_the_expired_sessions_are_closed_a_page_at_a_time(self) -> None:
-        old = [await self.sessions.open(uid, "nickname", {}) for uid in "aab"]
+        old = [await self.sessions.open(uid, "nickname") for uid in "aab"]
         await self.sessions.authenticate(old[0].token)  # cached
         with mock.patch.object(AuthSessionsUnit, "_get_now", return_value=LATER):
-            fresh = await self.sessions.open("a", "nickname", {})
+            fresh = await self.sessions.open("a", "nickname")
             # the operator's own session expired too: it is no request
             self.assertEqual(await self.sweep_later(), 4)
             for opened in old:
@@ -65,7 +65,7 @@ class SweepTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_nothing_expired_closes_none(self) -> None:
-        await self.sessions.open("a", "nickname", {})
+        await self.sessions.open("a", "nickname")
         self.assertEqual(
             await self.run_operation(
                 self.sessions.op_sweep, AuthSweepSessionsParameters(), self.operator

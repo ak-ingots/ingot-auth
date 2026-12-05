@@ -3,12 +3,10 @@ syntax = "proto3";
 package ingot_auth.api.methods.email_code.v1;
 
 import "google/api/annotations.proto";
-import "ingot_auth/api/attrs/v1/attrs.proto";
 import "ingot_auth/api/sign_in/v1/sign_in.proto";
 import "ingot_auth/api/sign_up/v1/sign_up.proto";
 
-// The method of an email and a code sent to it, of two steps: its starts,
-// each with the values of the attributes of the session the client gives.
+// The method of an email and a code sent to it, of two steps: its starts.
 // A start asks for the code, which the client gives by the answer of the
 // flow, SignUp.AnswerSignUp, SignIn.AnswerSignIn.
 service EmailCode {
@@ -33,7 +31,8 @@ enum Permission {
 
 message StartSignUpRequest {
   string email = 1;
-  repeated ingot_auth.api.attrs.v1.AttrValue attr_values = 2;
+  reserved 2;
+  reserved "attr_values";
 }
 
 message StartSignUpResponse {
@@ -42,7 +41,8 @@ message StartSignUpResponse {
 
 message StartSignInRequest {
   string email = 1;
-  repeated ingot_auth.api.attrs.v1.AttrValue attr_values = 2;
+  reserved 2;
+  reserved "attr_values";
 }
 
 message StartSignInResponse {

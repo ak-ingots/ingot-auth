@@ -16,7 +16,6 @@ from ingot_starlette.settings.configs import StarletteConfigs
 from ingot_starlette.starlette import StarletteApiUnit, StarletteEndpoint, StarletteUnit
 from ingots.puer import Slot, Unit
 from starlette.middleware import Middleware
-from starlette.requests import Request
 from starlette.routing import Mount
 from starlette.testclient import TestClient, WebSocketDenialResponse
 
@@ -334,16 +333,6 @@ class StarletteTestCase(StarletteFixture):
             with self.client.websocket_connect("/api/auth/v1/metadata"):
                 pass  # pragma: no cover
         self.assertEqual(caught.exception.status_code, 404)
-
-    def test_the_ip_is_an_attribute_of_the_transport(self) -> None:
-        project = t.cast(TstProject, self.runner.project)
-        endpoint = project.starlette.api.auth.nickname
-        scope = {"type": "http", "headers": [], "client": ("10.0.0.1", 5000)}
-        self.assertEqual(
-            endpoint.get_transport_attr_values(Request(scope)), {"ip": "10.0.0.1"}
-        )
-        no_client: dict[str, t.Any] = {"type": "http", "headers": [], "client": None}
-        self.assertEqual(endpoint.get_transport_attr_values(Request(no_client)), {})
 
 
 class TstPinUnit(AuthPinUnit):

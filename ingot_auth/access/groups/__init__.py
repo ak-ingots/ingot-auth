@@ -18,7 +18,7 @@ source, the first: a group is a slot of a unit of its domain, an
 The core declares two in the auth, ``auth.grp_signed_in``,
 :class:`AuthSignedInGroup`, of every signed-in user, and
 ``auth.grp_system``, :class:`AuthSystemGroup`, of the caller of the auth,
-and those of the work of its registries in the profiles and the sessions.
+and those of the work of its subdomains, ``auth.sessions.grp_admins``.
 :class:`AuthGroupsUnit` finds them, whatever their source.
 """
 

@@ -21,8 +21,8 @@ class OwnSessionsTestCase(unittest.IsolatedAsyncioTestCase):
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project = AuthMemoryProject()
         self.sessions = self.project.auth.sessions
-        self.phone = await self.sessions.open("a1", "nickname", {1: "phone"})
-        self.laptop = await self.sessions.open("a1", "nickname", {1: "laptop"})
+        self.phone = await self.sessions.open("a1", "nickname")
+        self.laptop = await self.sessions.open("a1", "nickname")
         self.caller = await self.sessions.authenticate(self.laptop.token)
 
     async def run_operation(
@@ -33,14 +33,11 @@ class OwnSessionsTestCase(unittest.IsolatedAsyncioTestCase):
         return await operations.runner.run(factory, parameters, metadata)
 
     async def test_a_user_lists_its_open_sessions_the_current_marked(self) -> None:
-        await self.sessions.open("b2", "nickname", {1: "another's"})
+        await self.sessions.open("b2", "nickname")
         own = await self.run_operation(self.sessions.op_list_own, None)
         self.assertEqual(
-            [(s.uid, s.attr_values, s.is_current) for s in own],
-            [
-                (self.phone.session_uid, {1: "phone"}, False),
-                (self.laptop.session_uid, {1: "laptop"}, True),
-            ],
+            [(s.uid, s.is_current) for s in own],
+            [(self.phone.session_uid, False), (self.laptop.session_uid, True)],
         )
         self.assertNotIn(self.laptop.token, repr(own))
         self.assertEqual(
@@ -60,7 +57,7 @@ class OwnSessionsTestCase(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_a_session_of_another_or_closed_is_not_found(self) -> None:
-        another = await self.sessions.open("b2", "nickname", {})
+        another = await self.sessions.open("b2", "nickname")
         lost = AuthRevokeOwnSessionParameters(session_uid=self.phone.session_uid)
         await self.run_operation(self.sessions.op_revoke_own, lost)
         for session_uid, caller in (
@@ -79,7 +76,7 @@ class OwnSessionsTestCase(unittest.IsolatedAsyncioTestCase):
         await self.sessions.authenticate(another.token)  # kept
 
     async def test_a_user_revokes_its_other_sessions(self) -> None:
-        tablet = await self.sessions.open("a1", "nickname", {})
+        tablet = await self.sessions.open("a1", "nickname")
         count = await self.run_operation(self.sessions.op_revoke_others, None)
         self.assertEqual(count, 2)
         for token in (self.phone.token, tablet.token):

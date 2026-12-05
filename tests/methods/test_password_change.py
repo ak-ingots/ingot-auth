@@ -26,10 +26,7 @@ from ingot_auth.methods.password import (
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthActivityQuery,
-    AuthAttrType,
     AuthIdentity,
-    AuthSessionAttr,
-    AuthSessionAttrSource,
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
@@ -96,21 +93,13 @@ class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
         self.project = project
         auth = project.auth
         storage = auth.storage
-        await storage.sessions.attrs.create(
-            AuthSessionAttr(
-                uid=1,
-                name="device",
-                type=AuthAttrType.STR,
-                source=AuthSessionAttrSource.CLIENT,
-            )
-        )
         for kind, value in (("email", "alice@example.com"), ("nickname", "alice")):
             await storage.profiles.identities.create(
                 AuthIdentity(kind=kind, value=value, profile_uid="a1")
             )
         await storage.profiles.secrets.put("a1", await auth.methods.password.hash(OLD))
-        self.phone = await auth.sessions.open("a1", "nickname", {1: "a phone"})
-        self.laptop = await auth.sessions.open("a1", "nickname", {1: "a laptop"})
+        self.phone = await auth.sessions.open("a1", "nickname")
+        self.laptop = await auth.sessions.open("a1", "nickname")
         caller = await auth.sessions.authenticate(self.laptop.token)
         assert isinstance(caller, AuthCaller)
         self.caller = caller
@@ -141,7 +130,6 @@ class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
         await self.project.events.join()
         [mail] = self.get_sent()
         self.assertEqual(mail.to, ("alice@example.com",))
-        self.assertIn("device a laptop", mail.text)
         self.assertNotIn(NEW, mail.text)
         self.assertNotIn(OLD, mail.text)
 
@@ -182,7 +170,7 @@ class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_profile_with_no_password_is_refused(self) -> None:
         caller = await self.project.auth.sessions.authenticate(
-            (await self.project.auth.sessions.open("b2", "nickname", {})).token
+            (await self.project.auth.sessions.open("b2", "nickname")).token
         )
         with self.assertRaises(AuthPasswordRefusedError):
             await self.change(caller=caller)
@@ -231,8 +219,8 @@ class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.get_sent(), ())
         [event] = project.seen
         self.assertEqual(
-            (event.profile_uid, event.session_uid, dict(event.session_attr_values)),
-            ("a1", self.laptop.session_uid, {"device": "a laptop"}),
+            (event.profile_uid, event.session_uid),
+            ("a1", self.laptop.session_uid),
         )
 
     async def assert_unchanged(self) -> None:

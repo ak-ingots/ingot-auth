@@ -3,12 +3,10 @@ syntax = "proto3";
 package ingot_auth.api.methods.nickname.v1;
 
 import "google/api/annotations.proto";
-import "ingot_auth/api/attrs/v1/attrs.proto";
 import "ingot_auth/api/sign_in/v1/sign_in.proto";
 import "ingot_auth/api/sign_up/v1/sign_up.proto";
 
-// The method of a nickname and a password, of one step: its flows, each with
-// the values of the attributes of the session the client gives.
+// The method of a nickname and a password, of one step: its flows.
 service Nickname {
   // Requires PERMISSION_CAN_SIGN_UP, and that of the sign-up.
   rpc SignUp(SignUpRequest) returns (SignUpResponse) {
@@ -32,7 +30,8 @@ enum Permission {
 message SignUpRequest {
   string nickname = 1;
   string password = 2;
-  repeated ingot_auth.api.attrs.v1.AttrValue attr_values = 3;
+  reserved 3;
+  reserved "attr_values";
 }
 
 message SignUpResponse {
@@ -42,7 +41,8 @@ message SignUpResponse {
 message SignInRequest {
   string nickname = 1;
   string password = 2;
-  repeated ingot_auth.api.attrs.v1.AttrValue attr_values = 3;
+  reserved 3;
+  reserved "attr_values";
 }
 
 message SignInResponse {

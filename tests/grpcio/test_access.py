@@ -9,12 +9,6 @@ from ingot_auth.api.access.groups.v1 import (
 from ingot_auth.api.access.members.v1 import (
     members_pb2,
 )
-from ingot_auth.api.profiles.attrs.v1 import attrs_pb2 as profile_attrs_pb2
-from ingot_auth.api.profiles.tags.v1 import tags_pb2 as profile_tags_pb2
-from ingot_auth.api.sessions.attrs.v1 import attrs_pb2 as session_attrs_pb2
-from ingot_auth.api.sessions.presets.v1 import (
-    presets_pb2,
-)
 from ingot_auth.storages import (
     AuthProfile,
 )
@@ -46,36 +40,8 @@ class AccessTestCase(GrpcTestCase):
                     },
                 ),
                 groups_pb2.Group(
-                    name="auth.profiles.grp_consumers",
-                    permissions={"auth.profiles.attrs": 2, "auth.profiles.tags": 2},
-                ),
-                groups_pb2.Group(
-                    name="auth.profiles.grp_managers",
-                    permissions={
-                        "auth.profiles": 1,
-                        "auth.profiles.attrs": 15,
-                        "auth.profiles.tags": 15,
-                    },
-                ),
-                groups_pb2.Group(
-                    name="auth.sessions.grp_consumers",
-                    permissions={"auth.sessions.attrs": 2, "auth.sessions.presets": 2},
-                ),
-                groups_pb2.Group(
-                    name="auth.sessions.grp_managers",
-                    permissions={
-                        "auth.sessions.attrs": 15,
-                        "auth.sessions.presets": 15,
-                    },
-                ),
-                groups_pb2.Group(
                     name="auth.sessions.grp_admins",
-                    permissions={
-                        "auth.sessions": 28,
-                        "auth.sessions.attrs": 15,
-                        "auth.sessions.presets": 63,
-                        "auth.sessions.slices": 1,
-                    },
+                    permissions={"auth.sessions": 28, "auth.sessions.slices": 1},
                 ),
                 groups_pb2.Group(
                     name="auth.activities.grp_auditors",
@@ -148,17 +114,6 @@ class AccessTestCase(GrpcTestCase):
     async def test_the_administration_refuses_who_it_cannot_tell(self) -> None:
         client = await self.connect(TstAnonymousProject)
         for call in (
-            client.auth_profiles_tags.ListTags(profile_tags_pb2.ListTagsRequest()),
-            client.auth_profiles_tags.CreateTag(
-                profile_tags_pb2.CreateTagRequest(
-                    tag=profile_tags_pb2.Tag(uid=1, name="beta")
-                )
-            ),
-            client.auth_profiles_attrs.ListAttrs(profile_attrs_pb2.ListAttrsRequest()),
-            client.auth_sessions_attrs.ListAttrs(session_attrs_pb2.ListAttrsRequest()),
-            client.auth_sessions_presets.ListBindings(
-                presets_pb2.ListBindingsRequest()
-            ),
             client.auth_access_groups.ListGroups(groups_pb2.ListGroupsRequest()),
             client.auth_access_members.ListMembers(
                 members_pb2.ListMembersRequest(group="app.grp_admins")

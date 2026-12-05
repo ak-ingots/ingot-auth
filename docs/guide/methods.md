@@ -132,9 +132,8 @@ Once done, the change is the event `AuthPasswordChanged`, of the slot
 [events of ingots](https://ingots.readthedocs.io/en/latest/defaults/events.html)
 after the commit: its subscribers react to it in the background, and none
 fails the change. The core declares one, `AuthMailPasswordChangedOperation`,
-a mail to every email of the profile telling when, from which device and
-place, by the attributes of its session, and what to do if it was not the
-user; a profile with no email gets none. The application words the mail by
+a mail to every email of the profile telling when, and what to do if it
+was not the user; a profile with no email gets none. The application words the mail by
 `_build_changed_mail()`, adds its own subscribers, or drops the mail, by
 declaring the slot again:
 

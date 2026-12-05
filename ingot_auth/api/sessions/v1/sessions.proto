@@ -4,7 +4,6 @@ package ingot_auth.api.sessions.v1;
 
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
-import "ingot_auth/api/attrs/v1/attrs.proto";
 
 // The sessions of the caller of the token of a call, its own: those open,
 // the current one marked, revoked one by one or all but the current one;
@@ -59,8 +58,8 @@ enum CloseReason {
 // An open session as its user sees it: its public uid, never its token.
 message Session {
   string uid = 1;
-  // the device, the place: the values of its attributes, by their ids
-  repeated ingot_auth.api.attrs.v1.AttrValue attr_values = 2;
+  reserved 2;
+  reserved "attr_values";
   google.protobuf.Timestamp opened_at = 3;
   google.protobuf.Timestamp seen_at = 4;
   // that of the caller
@@ -93,7 +92,8 @@ message SessionRecord {
   string uid = 1;
   string profile_uid = 2;
   string method = 3;
-  repeated ingot_auth.api.attrs.v1.AttrValue attr_values = 4;
+  reserved 4;
+  reserved "attr_values";
   google.protobuf.Timestamp opened_at = 5;
   google.protobuf.Timestamp seen_at = 6;
   // unset while open

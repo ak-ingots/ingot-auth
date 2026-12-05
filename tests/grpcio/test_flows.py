@@ -1,20 +1,15 @@
 """The flows of the methods over gRPC: the sign-up, the sign-in, their answers."""
 
-import datetime
-import decimal
-import hashlib
 import re
 import typing as t
 
 import grpc
-from google.protobuf.timestamp_pb2 import Timestamp
 from ingot_grpcio.grpc.errors import GrpcError
 from ingot_mail.contrib.memory import MemoryMailer
 
 from ingot_auth.api.access.members.v1 import (
     members_pb2,
 )
-from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.api.metadata.v1 import metadata_pb2
 from ingot_auth.api.methods.email_code.v1 import email_code_pb2
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
@@ -22,17 +17,13 @@ from ingot_auth.api.methods.v1 import challenges_pb2
 from ingot_auth.api.sign_in.v1 import sign_in_pb2
 from ingot_auth.api.sign_up.v1 import sign_up_pb2
 from ingot_auth.storages import (
-    AuthAttrType,
     AuthMembership,
-    AuthSessionAttr,
-    AuthSessionAttrSource,
 )
 
 from .fixtures import (
     GrpcTestCase,
     TstEmailCodeAuthUnit,
     TstEmailCodeProject,
-    TstForwardedProject,
     TstNicknameProject,
 )
 
@@ -59,113 +50,6 @@ class FlowsTestCase(GrpcTestCase):
             (caller.uid, caller.session_uid), (signed_up.uid, signed_in.session_uid)
         )
 
-    async def test_the_values_of_the_attributes_go_with_the_flows(self) -> None:
-        nickname = (await self.connect(TstNicknameProject)).auth_methods_nickname
-        attrs = self.project.auth.storage.sessions.attrs
-        for attr_uid, attr_type in enumerate(AuthAttrType, start=1):
-            await attrs.create(
-                AuthSessionAttr(
-                    uid=attr_uid,
-                    name=attr_type.value,
-                    type=attr_type,
-                    source=AuthSessionAttrSource.CLIENT,
-                )
-            )
-        moment = datetime.datetime(2026, 11, 11, 12, 30, tzinfo=datetime.UTC)
-        timestamp = Timestamp()
-        timestamp.FromDatetime(moment)
-        attr_values = [
-            attrs_pb2.AttrValue(attr_uid=1, bool_value=True),
-            attrs_pb2.AttrValue(attr_uid=2, int_value=7),
-            attrs_pb2.AttrValue(attr_uid=3, decimal_value="1.50"),
-            attrs_pb2.AttrValue(attr_uid=4, datetime_value=timestamp),
-            attrs_pb2.AttrValue(attr_uid=5, str_value="iPhone"),
-        ]
-        expected = {1: True, 2: 7, 3: decimal.Decimal("1.50"), 4: moment, 5: "iPhone"}
-        signed_up = (
-            await nickname.SignUp(
-                nickname_pb2.SignUpRequest(
-                    nickname="alice",
-                    password="correct horse battery staple",
-                    attr_values=attr_values,
-                )
-            )
-        ).result.signed_up
-        record = await self.project.auth.storage.sign_up.records.get(signed_up.uid)
-        self.assertEqual(record.attr_values, expected)
-        signed_in = (
-            await nickname.SignIn(
-                nickname_pb2.SignInRequest(
-                    nickname="alice",
-                    password="correct horse battery staple",
-                    attr_values=attr_values,
-                )
-            )
-        ).result.signed_in
-        token_hash = hashlib.sha256(signed_in.token.encode()).hexdigest()
-        session = await self.project.auth.storage.sessions.find(token_hash)
-        self.assertEqual(session.attr_values, expected)
-
-    async def create_ip_attr(self) -> None:
-        await self.project.auth.storage.sessions.attrs.create(
-            AuthSessionAttr(
-                uid=1,
-                name="ip",
-                type=AuthAttrType.STR,
-                source=AuthSessionAttrSource.TRANSPORT,
-            )
-        )
-
-    async def test_the_ip_of_the_peer_goes_with_the_flows(self) -> None:
-        nickname = (await self.connect(TstNicknameProject)).auth_methods_nickname
-        await self.create_ip_attr()
-        signed_up = (
-            await nickname.SignUp(
-                nickname_pb2.SignUpRequest(
-                    nickname="a", password="correct horse battery staple"
-                )
-            )
-        ).result.signed_up
-        record = await self.project.auth.storage.sign_up.records.get(signed_up.uid)
-        self.assertEqual(record.attr_values, {1: "127.0.0.1"})
-        signed_in = (
-            await nickname.SignIn(
-                nickname_pb2.SignInRequest(
-                    nickname="a", password="correct horse battery staple"
-                )
-            )
-        ).result.signed_in
-        token_hash = hashlib.sha256(signed_in.token.encode()).hexdigest()
-        session = await self.project.auth.storage.sessions.find(token_hash)
-        self.assertEqual(session.attr_values, {1: "127.0.0.1"})
-
-    async def test_an_application_binds_the_ip_to_the_header_of_its_proxy(
-        self,
-    ) -> None:
-        nickname = (await self.connect(TstForwardedProject)).auth_methods_nickname
-        await self.create_ip_attr()
-        signed_up = (
-            await nickname.SignUp(
-                nickname_pb2.SignUpRequest(
-                    nickname="a", password="correct horse battery staple"
-                ),
-                metadata=(("x-forwarded-for", "203.0.113.7"),),
-            )
-        ).result.signed_up
-        record = await self.project.auth.storage.sign_up.records.get(signed_up.uid)
-        self.assertEqual(record.attr_values, {1: "203.0.113.7"})
-        # no header, no value: nothing kept
-        signed_in = (
-            await nickname.SignIn(
-                nickname_pb2.SignInRequest(
-                    nickname="a", password="correct horse battery staple"
-                )
-            )
-        ).result.signed_in
-        token_hash = hashlib.sha256(signed_in.token.encode()).hexdigest()
-        session = await self.project.auth.storage.sessions.find(token_hash)
-        self.assertEqual(session.attr_values, {})
-
     async def test_the_flows_of_a_nickname_tell_their_errors(self) -> None:
         nickname = (await self.connect(TstNicknameProject)).auth_methods_nickname
         await nickname.SignUp(
@@ -173,7 +57,6 @@ class FlowsTestCase(GrpcTestCase):
                 nickname="alice", password="correct horse battery staple"
             )
         )
-        no_value = attrs_pb2.AttrValue(attr_uid=1)
         for call, code, reason, metadata in (
             (
                 nickname.SignUp(
@@ -202,18 +85,6 @@ class FlowsTestCase(GrpcTestCase):
                 grpc.StatusCode.UNAUTHENTICATED,
                 "METHOD_REFUSED",
                 {},
-            ),
-            (
-                nickname.SignIn(
-                    nickname_pb2.SignInRequest(
-                        nickname="alice",
-                        password="correct horse battery staple",
-                        attr_values=[no_value],
-                    )
-                ),
-                grpc.StatusCode.INVALID_ARGUMENT,
-                "ITEM_INVALID",
-                {"registry": "sessions.attrs", "key": "1"},
             ),
         ):
             with self.assertRaises(GrpcError) as error:

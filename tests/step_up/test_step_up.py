@@ -203,7 +203,7 @@ class StepUpFixture(unittest.IsolatedAsyncioTestCase):
         self.bob = await self.sign_in("b1")  # no password
 
     async def sign_in(self, profile_uid: str) -> AuthCaller:
-        session = await self.project.auth.sessions.open(profile_uid, "nickname", {})
+        session = await self.project.auth.sessions.open(profile_uid, "nickname")
         caller = await self.project.auth.sessions.authenticate(session.token)
         assert isinstance(caller, AuthCaller)
         return caller

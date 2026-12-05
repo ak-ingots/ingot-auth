@@ -192,18 +192,14 @@ class AuthPassword(OperationsOwner, Unit):
     def _build_changed_mail(self, event: AuthPasswordChanged, to: str) -> Mail:
         """
         The mail telling a change of the password: a plain text in English
-        here, the time, the device and the place of the session that changed
-        it, by its attributes; never the password.
+        here, the time; never the password.
         """
-        where = ", ".join(
-            f"{name} {value}" for name, value in event.session_attr_values.items()
-        )
         return Mail(
             to=(to,),
             subject="Your password was changed",
             text=(
                 f"Your password was changed at {event.changed_at:%Y-%m-%d %H:%M}"
-                f" UTC{f' ({where})' if where else ''}.\n\n"
+                " UTC.\n\n"
                 "If it was not you, recover your password now: your other "
                 "sessions were signed out.\n"
             ),

@@ -39,23 +39,8 @@ from ingot_auth.metadata import (
     AuthMetadataUnit,
 )
 from ingot_auth.methods import AuthMethodsUnit
-from ingot_auth.profiles import (
-    AuthProfilesUnit,
-)
-from ingot_auth.profiles.attrs import (
-    AuthAttrsUnit,
-)
-from ingot_auth.profiles.tags import (
-    AuthTagsUnit,
-)
 from ingot_auth.sessions import (
     AuthSessionsUnit,
-)
-from ingot_auth.sessions.attrs import (
-    AuthSessionAttrsUnit,
-)
-from ingot_auth.sessions.presets import (
-    AuthSessionPresetsUnit,
 )
 from ingot_auth.sign_in import (
     AuthSignInUnit,
@@ -165,10 +150,6 @@ class ArticlesAuthUnit(AuthMemoryUnit):
 CORE_GROUPS: t.Final = (
     "auth.grp_signed_in",
     "auth.grp_system",
-    "auth.profiles.grp_consumers",
-    "auth.profiles.grp_managers",
-    "auth.sessions.grp_consumers",
-    "auth.sessions.grp_managers",
     "auth.sessions.grp_admins",
     "auth.activities.grp_auditors",
 )
@@ -250,42 +231,11 @@ class GroupsTestCase(unittest.TestCase):
         )
         self.assertEqual(auth.grp_signed_in.get_permissions(), OWN)
 
-    def test_the_profiles_have_their_readers_and_keepers(self) -> None:
+    def test_the_admins_of_the_sessions_list_revoke_and_sweep(self) -> None:
         project = AuthMemoryProject()
-        profiles = project.auth.profiles
         self.assertEqual(
-            profiles.grp_consumers.get_permissions(),
-            masks(AuthTagsUnit.Flags.CAN_READ, AuthAttrsUnit.Flags.CAN_READ),
-        )
-        self.assertEqual(
-            profiles.grp_managers.get_permissions(),
+            project.auth.sessions.grp_admins.get_permissions(),
             masks(
-                AuthProfilesUnit.Flags.CAN_UPDATE,
-                *AuthTagsUnit.Flags,
-                *AuthAttrsUnit.Flags,
-            ),
-        )
-
-    def test_the_sessions_have_their_readers_keepers_and_binders(self) -> None:
-        project = AuthMemoryProject()
-        sessions = project.auth.sessions
-        binding = masks(
-            AuthSessionPresetsUnit.Flags.CAN_BIND
-            | AuthSessionPresetsUnit.Flags.CAN_UNBIND
-        )
-        everything = masks(*AuthSessionAttrsUnit.Flags, *AuthSessionPresetsUnit.Flags)
-        self.assertEqual(
-            sessions.grp_consumers.get_permissions(),
-            masks(
-                AuthSessionAttrsUnit.Flags.CAN_READ,
-                AuthSessionPresetsUnit.Flags.CAN_READ,
-            ),
-        )
-        self.assertEqual(sessions.grp_managers.get_permissions(), everything - binding)
-        self.assertEqual(
-            sessions.grp_admins.get_permissions(),
-            everything
-            | masks(
                 AuthSessionsUnit.Flags.CAN_LIST,
                 AuthSessionsUnit.Flags.CAN_REVOKE,
                 AuthSessionsUnit.Flags.CAN_SWEEP,
@@ -523,16 +473,8 @@ class CommandsTestCase(CommandsMixin, unittest.TestCase):
                 "\tauth.profiles=2\tauth.sessions=3\n"
                 "auth.grp_system\tauth.metadata=1\tauth.sign_in=1"
                 "\tauth.sign_up=1\n"
-                "auth.profiles.grp_consumers\tauth.profiles.attrs=2"
-                "\tauth.profiles.tags=2\n"
-                "auth.profiles.grp_managers\tauth.profiles=1\tauth.profiles.attrs=15"
-                "\tauth.profiles.tags=15\n"
-                "auth.sessions.grp_consumers\tauth.sessions.attrs=2"
-                "\tauth.sessions.presets=2\n"
-                "auth.sessions.grp_managers\tauth.sessions.attrs=15"
-                "\tauth.sessions.presets=15\n"
-                "auth.sessions.grp_admins\tauth.sessions=28\tauth.sessions.attrs=15"
-                "\tauth.sessions.presets=63\tauth.sessions.slices=1\n"
+                "auth.sessions.grp_admins\tauth.sessions=28"
+                "\tauth.sessions.slices=1\n"
                 "auth.activities.grp_auditors\tauth.activities=1"
                 "\tauth.activities.slices=1\n"
                 "shop.grp_buyers\tshop=1\n"

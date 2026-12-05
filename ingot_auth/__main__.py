@@ -26,7 +26,6 @@ from .project import AuthProject
 from .sessions import (
     AuthEvictOldestLimit,
     AuthFixedLifetime,
-    AuthNoSessionAttrsDeriver,
     AuthSessionsUnit,
 )
 from .sign_in import AuthNoTiming, AuthSignInUnit
@@ -35,7 +34,6 @@ from .storages import AuthMonthlySlicing
 
 class AuthMemorySessionsUnit(AuthSessionsUnit):
     lifetime = Slot(AuthFixedLifetime)
-    deriver = Slot(AuthNoSessionAttrsDeriver)
     limit = Slot(AuthEvictOldestLimit)
 
 

@@ -37,196 +37,6 @@ PERMISSION_UNSPECIFIED: Permission.ValueType  # 0
 PERMISSION_CAN_READ: Permission.ValueType  # 1
 Global___Permission: _TypeAlias = Permission  # noqa: Y015
 
-class _AttrType:
-    ValueType = _typing.NewType("ValueType", _builtins.int)
-    V: _TypeAlias = ValueType  # noqa: Y015
-
-class _AttrTypeEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_AttrType.ValueType], _builtins.type):
-    DESCRIPTOR: _descriptor.EnumDescriptor
-    ATTR_TYPE_UNSPECIFIED: _AttrType.ValueType  # 0
-    ATTR_TYPE_BOOL: _AttrType.ValueType  # 1
-    ATTR_TYPE_INT: _AttrType.ValueType  # 2
-    ATTR_TYPE_DECIMAL: _AttrType.ValueType  # 3
-    ATTR_TYPE_DATETIME: _AttrType.ValueType  # 4
-    ATTR_TYPE_STR: _AttrType.ValueType  # 5
-
-class AttrType(_AttrType, metaclass=_AttrTypeEnumTypeWrapper): ...
-
-ATTR_TYPE_UNSPECIFIED: AttrType.ValueType  # 0
-ATTR_TYPE_BOOL: AttrType.ValueType  # 1
-ATTR_TYPE_INT: AttrType.ValueType  # 2
-ATTR_TYPE_DECIMAL: AttrType.ValueType  # 3
-ATTR_TYPE_DATETIME: AttrType.ValueType  # 4
-ATTR_TYPE_STR: AttrType.ValueType  # 5
-Global___AttrType: _TypeAlias = AttrType  # noqa: Y015
-
-@_typing.final
-class Profile(_message.Message):
-    """The registries of the profiles: the ids a profile holds, with their names."""
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    @_typing.final
-    class Tag(_message.Message):
-        DESCRIPTOR: _descriptor.Descriptor
-
-        UID_FIELD_NUMBER: _builtins.int
-        NAME_FIELD_NUMBER: _builtins.int
-        uid: _builtins.int
-        name: _builtins.str
-        def __init__(
-            self,
-            *,
-            uid: _builtins.int = ...,
-            name: _builtins.str = ...,
-        ) -> None: ...
-        _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-        def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-        _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name", "uid", b"uid"]  # noqa: Y015
-        def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-        def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-    @_typing.final
-    class Attr(_message.Message):
-        DESCRIPTOR: _descriptor.Descriptor
-
-        UID_FIELD_NUMBER: _builtins.int
-        NAME_FIELD_NUMBER: _builtins.int
-        TYPE_FIELD_NUMBER: _builtins.int
-        uid: _builtins.int
-        name: _builtins.str
-        type: Global___AttrType.ValueType
-        def __init__(
-            self,
-            *,
-            uid: _builtins.int = ...,
-            name: _builtins.str = ...,
-            type: Global___AttrType.ValueType = ...,
-        ) -> None: ...
-        _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-        def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-        _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name", "type", b"type", "uid", b"uid"]  # noqa: Y015
-        def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-        def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-    TAGS_FIELD_NUMBER: _builtins.int
-    ATTRS_FIELD_NUMBER: _builtins.int
-    @_builtins.property
-    def tags(self) -> _containers.RepeatedCompositeFieldContainer[Global___Profile.Tag]: ...
-    @_builtins.property
-    def attrs(self) -> _containers.RepeatedCompositeFieldContainer[Global___Profile.Attr]: ...
-    def __init__(
-        self,
-        *,
-        tags: _abc.Iterable[Global___Profile.Tag] | None = ...,
-        attrs: _abc.Iterable[Global___Profile.Attr] | None = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["attrs", b"attrs", "tags", b"tags"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-Global___Profile: _TypeAlias = Profile  # noqa: Y015
-
-@_typing.final
-class Session(_message.Message):
-    """What a client gives of a session: the attributes it is the source of, the
-    presets, and their bindings to those attributes, flat lists linked by ids.
-    """
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    @_typing.final
-    class Attr(_message.Message):
-        DESCRIPTOR: _descriptor.Descriptor
-
-        UID_FIELD_NUMBER: _builtins.int
-        NAME_FIELD_NUMBER: _builtins.int
-        TYPE_FIELD_NUMBER: _builtins.int
-        uid: _builtins.int
-        name: _builtins.str
-        type: Global___AttrType.ValueType
-        def __init__(
-            self,
-            *,
-            uid: _builtins.int = ...,
-            name: _builtins.str = ...,
-            type: Global___AttrType.ValueType = ...,
-        ) -> None: ...
-        _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-        def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-        _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name", "type", b"type", "uid", b"uid"]  # noqa: Y015
-        def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-        def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-    @_typing.final
-    class Preset(_message.Message):
-        DESCRIPTOR: _descriptor.Descriptor
-
-        UID_FIELD_NUMBER: _builtins.int
-        NAME_FIELD_NUMBER: _builtins.int
-        uid: _builtins.int
-        name: _builtins.str
-        def __init__(
-            self,
-            *,
-            uid: _builtins.int = ...,
-            name: _builtins.str = ...,
-        ) -> None: ...
-        _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-        def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-        _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name", "uid", b"uid"]  # noqa: Y015
-        def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-        def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-    @_typing.final
-    class Binding(_message.Message):
-        DESCRIPTOR: _descriptor.Descriptor
-
-        PRESET_UID_FIELD_NUMBER: _builtins.int
-        ATTR_UID_FIELD_NUMBER: _builtins.int
-        REQUIRED_FIELD_NUMBER: _builtins.int
-        preset_uid: _builtins.int
-        attr_uid: _builtins.int
-        required: _builtins.bool
-        def __init__(
-            self,
-            *,
-            preset_uid: _builtins.int = ...,
-            attr_uid: _builtins.int = ...,
-            required: _builtins.bool = ...,
-        ) -> None: ...
-        _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-        def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-        _ClearFieldArgType: _TypeAlias = _typing.Literal["attr_uid", b"attr_uid", "preset_uid", b"preset_uid", "required", b"required"]  # noqa: Y015
-        def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-        def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-    ATTRS_FIELD_NUMBER: _builtins.int
-    PRESETS_FIELD_NUMBER: _builtins.int
-    BINDINGS_FIELD_NUMBER: _builtins.int
-    @_builtins.property
-    def attrs(self) -> _containers.RepeatedCompositeFieldContainer[Global___Session.Attr]: ...
-    @_builtins.property
-    def presets(self) -> _containers.RepeatedCompositeFieldContainer[Global___Session.Preset]: ...
-    @_builtins.property
-    def bindings(self) -> _containers.RepeatedCompositeFieldContainer[Global___Session.Binding]: ...
-    def __init__(
-        self,
-        *,
-        attrs: _abc.Iterable[Global___Session.Attr] | None = ...,
-        presets: _abc.Iterable[Global___Session.Preset] | None = ...,
-        bindings: _abc.Iterable[Global___Session.Binding] | None = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["attrs", b"attrs", "bindings", b"bindings", "presets", b"presets"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    def WhichOneof(self, oneof_group: _Never) -> None: ...
-
-Global___Session: _TypeAlias = Session  # noqa: Y015
-
 @_typing.final
 class Method(_message.Message):
     """A method of the server: the path of its slot, `nickname`, `email_code`,
@@ -353,14 +163,8 @@ Global___GetMetadataRequest: _TypeAlias = GetMetadataRequest  # noqa: Y015
 class GetMetadataResponse(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
-    PROFILE_FIELD_NUMBER: _builtins.int
-    SESSION_FIELD_NUMBER: _builtins.int
     METHODS_FIELD_NUMBER: _builtins.int
     STEP_UP_FIELD_NUMBER: _builtins.int
-    @_builtins.property
-    def profile(self) -> Global___Profile: ...
-    @_builtins.property
-    def session(self) -> Global___Session: ...
     @_builtins.property
     def methods(self) -> _containers.RepeatedCompositeFieldContainer[Global___Method]: ...
     @_builtins.property
@@ -368,14 +172,12 @@ class GetMetadataResponse(_message.Message):
     def __init__(
         self,
         *,
-        profile: Global___Profile | None = ...,
-        session: Global___Session | None = ...,
         methods: _abc.Iterable[Global___Method] | None = ...,
         step_up: Global___StepUp | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["profile", b"profile", "session", b"session", "step_up", b"step_up"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["step_up", b"step_up"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["methods", b"methods", "profile", b"profile", "session", b"session", "step_up", b"step_up"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["methods", b"methods", "step_up", b"step_up"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 

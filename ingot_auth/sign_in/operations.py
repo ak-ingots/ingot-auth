@@ -10,7 +10,7 @@ __all__ = (
 )
 
 import typing as t
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from ingots.defaults.operations import OperationMetadata, Permissions
 
@@ -27,10 +27,7 @@ from ingot_auth.storages import AuthActivityAction, AuthIdentityNotFoundError
 from .data import AuthSignedIn, AuthSignInChallenge
 
 if t.TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from ingot_auth.methods import BaseAuthMethod
-    from ingot_auth.storages import AuthAttrValue
 
     from . import AuthSignInUnit
 
@@ -92,7 +89,6 @@ class BaseAuthSignInOperation[ParametersType](
         self,
         method: "BaseAuthMethod[t.Any, t.Any, t.Any]",
         verified: AuthVerified,
-        attr_values: "Mapping[int, AuthAttrValue]",
         metadata: OperationMetadata,
     ) -> AuthSignInResult:
         """
@@ -119,7 +115,7 @@ class BaseAuthSignInOperation[ParametersType](
             raise AuthMethodDeniedError.for_name(method.get_name())
         async with auth.storage.transaction(owner=uid):
             closed = await auth.sessions.make_room(uid, metadata)
-            opened = await auth.sessions.open(uid, method.get_name(), attr_values)
+            opened = await auth.sessions.open(uid, method.get_name())
             await auth.activities.record(
                 auth.sessions,
                 opened.session_uid,
@@ -133,29 +129,19 @@ class BaseAuthSignInOperation[ParametersType](
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthStartSignInParameters:
-    """
-    A sign-in starting: the method, what the method starts with, and the
-    values of the attributes of the session, kept by the session: those the
-    client gives, by their ids, and those the transport gives, by their
-    names, which the transport alone sets, never from what the client sends.
-    """
+    """A sign-in starting: the method, what the method starts with."""
 
     method: str
     parameters: object
-    attr_values: "Mapping[int, AuthAttrValue]" = field(default_factory=dict)
-    transport_attr_values: "Mapping[str, AuthAttrValue]" = field(default_factory=dict)
 
 
 class AuthStartSignInOperation(BaseAuthSignInOperation[AuthStartSignInParameters]):
     """
-    Starts a sign-in by a method, with the values of the attributes of the
-    session the client and the transport give.
+    Starts a sign-in by a method.
 
     :raises AuthMethodNotFoundError: no method has the name.
     :raises AuthMethodUnsupportedError: the method signs no one in.
     :raises OperationPermissionsError: the caller may not sign in by it.
-    :raises AuthItemNotFoundError, AuthItemInvalidError: a value is not one
-        of an attribute of the client, or not of its type.
     :raises AuthMethodRefusedError: the method refuses what it starts with,
         or what it verified is bound to no profile.
     :raises AuthMethodDeniedError: the profile may not sign in by the method.
@@ -169,8 +155,6 @@ class AuthStartSignInOperation(BaseAuthSignInOperation[AuthStartSignInParameters
             return await self.start(
                 parameters.method,
                 parameters.parameters,
-                parameters.attr_values,
-                parameters.transport_attr_values,
                 metadata,
             )
 

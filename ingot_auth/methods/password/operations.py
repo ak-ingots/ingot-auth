@@ -32,10 +32,7 @@ from .errors import AuthPasswordRefusedError
 from .policies import AuthPasswordSetParameters
 
 if t.TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from ingot_auth.project import AuthProject
-    from ingot_auth.storages import AuthAttrValue
 
     from . import AuthPassword
 
@@ -44,14 +41,10 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthPasswordChanged:
-    """
-    The password of a profile was changed, in a session: its uid, and the
-    values of its attributes by their names, the device, the place.
-    """
+    """The password of a profile was changed, in a session."""
 
     profile_uid: str
     session_uid: str
-    session_attr_values: "Mapping[str, AuthAttrValue]"
     changed_at: datetime.datetime
 
 
@@ -124,7 +117,6 @@ class AuthChangePasswordOperation(
         hashed = await password.hash(new)
         sessions = auth.sessions
         revoked = 0
-        attr_values: "Mapping[int, AuthAttrValue]" = {}
         try:
             async with storage.transaction(owner=caller.uid):
                 await storage.profiles.secrets.replace(caller.uid, secret, hashed)
@@ -133,7 +125,6 @@ class AuthChangePasswordOperation(
                 )
                 for session in await storage.sessions.get_open(caller.uid):
                     if session.uid == caller.session_uid:
-                        attr_values = session.attr_values
                         continue
                     try:
                         await sessions.close(
@@ -150,19 +141,10 @@ class AuthChangePasswordOperation(
         event = AuthPasswordChanged(
             profile_uid=caller.uid,
             session_uid=caller.session_uid,
-            session_attr_values=await self._name_attr_values(attr_values),
             changed_at=sessions._get_now(),
         )
         self.project.events.publish(password.ev_changed, event, metadata)
         return AuthChangePasswordResult(revoked=revoked)
-
-    async def _name_attr_values(
-        self, values: "Mapping[int, AuthAttrValue]"
-    ) -> "Mapping[str, AuthAttrValue]":
-        """The values of the attributes of a session, by their names."""
-        attrs = await self.project.auth.sessions.attrs.get_all()
-        names = {attr.uid: attr.name for attr in attrs}
-        return {names[uid]: value for uid, value in values.items() if uid in names}
 
 
 class AuthMailPasswordChangedOperation(BaseOperation[AuthPasswordChanged, None]):

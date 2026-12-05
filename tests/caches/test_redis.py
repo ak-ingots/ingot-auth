@@ -29,7 +29,6 @@ from ingot_auth.storages import AuthSessionCloseReason
 from ingot_auth.testing.contracts import (
     AuthAttemptsCacheContract,
     AuthCallersCacheContract,
-    AuthRegistriesCacheContract,
     AuthSessionsCacheContract,
     create_session,
 )
@@ -128,10 +127,3 @@ class StateTestCase(unittest.TestCase):
         for secret in (None, "s3cret"):
             state = AuthTestingState(subject="al", code="1", secret=secret)
             self.assertEqual(testing.load_state(testing.dump_state(state)), state)
-
-
-@unittest.skipUnless(PORT, "no Redis: run make integration")
-class RedisRegistriesCacheTestCase(
-    ServerMixin, AuthRegistriesCacheContract, ProjectTestCase
-):
-    pass

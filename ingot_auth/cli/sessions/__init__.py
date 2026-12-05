@@ -29,8 +29,6 @@ from ingot_auth.sessions.operations import (
     AuthSweepSessionsParameters,
 )
 
-from .attrs import AuthSessionAttrsCommandsUnit
-from .presets import AuthSessionPresetsCommandsUnit
 from .slices import (
     AuthDeleteSessionSliceCommand,
     AuthListSessionSlicesCommand,
@@ -48,8 +46,7 @@ class AuthListSessionsCommand(
 ):
     """
     Prints the open sessions of a profile, one a line, by the time they
-    opened: the uid, the method, the times it opened and was seen at, and the
-    values of its attributes, ``1=iPhone``.
+    opened: the uid, the method, the times it opened and was seen at.
     """
 
     project: "AuthProject"
@@ -88,7 +85,7 @@ class AuthListClosedSessionsCommand(
     """
     Prints the closed sessions of a slice, one a line, the latest closed
     first: the uid, the method, the times it opened and was seen at, the time
-    it closed and why, and the values of its attributes.
+    it closed and why.
     """
 
     project: "AuthProject"
@@ -133,7 +130,6 @@ def _build_line(session: AuthSessionInfo) -> str:
         if session.closed_at
         else ()
     )
-    values = (f"{key}={value}" for key, value in sorted(session.attr_values.items()))
     return "\t".join(
         (
             session.uid,
@@ -141,7 +137,6 @@ def _build_line(session: AuthSessionInfo) -> str:
             session.opened_at.isoformat(),
             session.seen_at.isoformat(),
             *closed,
-            *values,
         )
     )
 
@@ -212,6 +207,4 @@ class AuthSessionsCommandsUnit(CommandsUnit):
     list_closed = Slot(AuthListClosedSessionsCommand)
     revoke_all = Slot(AuthRevokeAllSessionsCommand)
     sweep = Slot(AuthSweepSessionsCommand)
-    attrs = Slot(AuthSessionAttrsCommandsUnit)
-    presets = Slot(AuthSessionPresetsCommandsUnit)
     slices = Slot(AuthSessionSlicesCommandsUnit)

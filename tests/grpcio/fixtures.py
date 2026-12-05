@@ -42,20 +42,12 @@ from ingot_auth.api.access.groups.v1 import (
 from ingot_auth.api.access.members.v1 import (
     members_pb2_grpc,
 )
-from ingot_auth.api.methods.nickname.v1 import nickname_pb2_grpc
-from ingot_auth.api.profiles.attrs.v1 import attrs_pb2_grpc as profile_attrs_pb2_grpc
-from ingot_auth.api.profiles.tags.v1 import tags_pb2_grpc as profile_tags_pb2_grpc
-from ingot_auth.api.sessions.attrs.v1 import attrs_pb2_grpc as session_attrs_pb2_grpc
-from ingot_auth.api.sessions.presets.v1 import (
-    presets_pb2_grpc,
-)
 from ingot_auth.auth import AuthUnit
 from ingot_auth.cli import AuthCliUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
 from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
 from ingot_auth.contrib.transports.grpcio import (
     AuthGrpcAdminBinding,
-    AuthGrpcAttrsServicer,
     AuthGrpcEmailCodeBinding,
     AuthGrpcErrorsUnit,
     AuthGrpcFlowsBinding,
@@ -63,17 +55,10 @@ from ingot_auth.contrib.transports.grpcio import (
     AuthGrpcMembersServicer,
     AuthGrpcMetadataBinding,
     AuthGrpcNicknameBinding,
-    AuthGrpcNicknameServicer,
     AuthGrpcPasswordBinding,
     AuthGrpcPinBinding,
-    AuthGrpcSessionAttrsServicer,
-    AuthGrpcSessionPresetsServicer,
     AuthGrpcSessionsBinding,
     AuthGrpcSignOutBinding,
-    AuthGrpcTagsServicer,
-)
-from ingot_auth.contrib.transports.grpcio.base import (
-    Context,
 )
 from ingot_auth.logging import AuthLoggingUnit
 from ingot_auth.metadata import (
@@ -92,27 +77,12 @@ from ingot_auth.methods.nickname import (
     AuthNicknameMethod,
 )
 from ingot_auth.methods.password import AuthPassword, AuthScryptPasswordHasher
-from ingot_auth.profiles.attrs import (
-    AuthAttrsUnit,
-)
-from ingot_auth.profiles.tags import (
-    AuthTagsUnit,
-)
-from ingot_auth.sessions.attrs import (
-    AuthSessionAttrsUnit,
-)
-from ingot_auth.sessions.presets import (
-    AuthSessionPresetsUnit,
-)
 from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 from ingot_auth.step_up import (
     AuthEveryCallGuard,
     AuthStepUpUnit,
 )
 from ingot_auth.step_up.pin import AuthPinUnit
-from ingot_auth.storages import (
-    AuthAttrValue,
-)
 
 from tests import ROOT, masks
 
@@ -122,10 +92,6 @@ NOVEMBER: t.Final = "202611010000"  # the slice of NOW, by the month
 ADMIN: t.Final = Caller(
     uid="admin",
     permissions=masks(
-        *AuthTagsUnit.Flags,
-        *AuthAttrsUnit.Flags,
-        *AuthSessionAttrsUnit.Flags,
-        *AuthSessionPresetsUnit.Flags,
         *AuthGroupsUnit.Flags,
         *AuthMembersUnit.Flags,
     ),
@@ -137,22 +103,6 @@ class AdminCaller:
         return ADMIN
 
 
-class TagsServicer(AdminCaller, AuthGrpcTagsServicer):
-    pass
-
-
-class AttrsServicer(AdminCaller, AuthGrpcAttrsServicer):
-    pass
-
-
-class SessionAttrsServicer(AdminCaller, AuthGrpcSessionAttrsServicer):
-    pass
-
-
-class SessionPresetsServicer(AdminCaller, AuthGrpcSessionPresetsServicer):
-    pass
-
-
 class GroupsServicer(AdminCaller, AuthGrpcGroupsServicer):
     pass
 
@@ -162,14 +112,6 @@ class MembersServicer(AdminCaller, AuthGrpcMembersServicer):
 
 
 class TstAdminBinding:
-    auth_profiles_tags = GrpcService(profile_tags_pb2_grpc.TagsStub, TagsServicer)
-    auth_profiles_attrs = GrpcService(profile_attrs_pb2_grpc.AttrsStub, AttrsServicer)
-    auth_sessions_attrs = GrpcService(
-        session_attrs_pb2_grpc.AttrsStub, SessionAttrsServicer
-    )
-    auth_sessions_presets = GrpcService(
-        presets_pb2_grpc.PresetsStub, SessionPresetsServicer
-    )
     auth_access_groups = GrpcService(groups_pb2_grpc.GroupsStub, GroupsServicer)
     auth_access_members = GrpcService(members_pb2_grpc.MembersStub, MembersServicer)
 
@@ -379,38 +321,13 @@ class TstNicknameProject(TstProject):
     grpc = Slot(TstNicknameGrpcUnit)
 
 
-class TagAdminsGroup(AuthGroup):
-    @t.override
-    def _get_permissions(self) -> Permissions:
-        return super()._get_permissions() | masks(*AuthTagsUnit.Flags)
-
-
-class TstStepUpAppUnit(TstAppUnit):
-    grp_tag_admins = Slot(TagAdminsGroup)
-
-
-class EveryCallStepUpUnit(AuthStepUpUnit):
-    default = Slot(AuthEveryCallGuard)
-
-
-class TstStepUpAuthUnit(TstNicknameAuthUnit):
-    step_up = Slot(EveryCallStepUpUnit)
-
-
-class TstStepUpProject(TstNicknameProject):
-    """Its deletions proved by the password every call."""
-
-    auth = Slot(TstStepUpAuthUnit)
-    app = Slot(TstStepUpAppUnit)
-
-
 class PinAdminsGroup(AuthGroup):
     @t.override
     def _get_permissions(self) -> Permissions:
         return super()._get_permissions() | masks(*AuthPinUnit.Flags)
 
 
-class TstPinAppUnit(TstStepUpAppUnit):
+class TstPinAppUnit(TstAppUnit):
     grp_pin_admins = Slot(PinAdminsGroup)
 
 
@@ -418,11 +335,14 @@ class TstPinUnit(AuthPinUnit):
     hasher = Slot(CheapHasher)
 
 
-class PinStepUpUnit(EveryCallStepUpUnit):
+class PinStepUpUnit(AuthStepUpUnit):
+    """The setup of a kind proved every call, the PIN set again among them."""
+
+    setup = Slot(AuthEveryCallGuard)
     pin = Slot(TstPinUnit)
 
 
-class TstPinAuthUnit(TstStepUpAuthUnit):
+class TstPinAuthUnit(TstNicknameAuthUnit):
     step_up = Slot(PinStepUpUnit)
 
 
@@ -438,8 +358,8 @@ class TstPinGrpcUnit(TstNicknameGrpcUnit):
     servers = Slot(TstPinServersUnit)
 
 
-class TstPinProject(TstStepUpProject):
-    """Its deletions proved every call, by the password or a PIN."""
+class TstPinProject(TstNicknameProject):
+    """The setup of its PIN proved every call, by the password or a PIN."""
 
     auth = Slot(TstPinAuthUnit)
     app = Slot(TstPinAppUnit)
@@ -488,48 +408,6 @@ class TstEmailCodeProject(TstProject):
     settings = Slot(TstEmailCodeSettingsUnit)
     auth = Slot(TstEmailCodeAuthUnit)
     grpc = Slot(TstEmailCodeGrpcUnit)
-
-
-def get_forwarded_ip(context: Context) -> str | None:
-    """The IP the proxy of a test sets."""
-    for key, value in context.invocation_metadata() or ():
-        if key == "x-forwarded-for" and isinstance(value, str):
-            return value
-    return None
-
-
-class ForwardedNicknameServicer(AuthGrpcNicknameServicer):
-    """Behind a proxy: the IP is of the header it sets."""
-
-    @t.override
-    def _get_transport_attr_values(
-        self, context: Context
-    ) -> dict[str, AuthAttrValue | None]:
-        return super()._get_transport_attr_values(context) | {
-            "ip": get_forwarded_ip(context)
-        }
-
-
-class ForwardedNicknameBinding(AuthGrpcNicknameBinding):
-    auth_methods_nickname = GrpcService(
-        nickname_pb2_grpc.NicknameStub, ForwardedNicknameServicer
-    )
-
-
-class TstForwardedServer(ForwardedNicknameBinding, TstNicknameServer):
-    pass
-
-
-class TstForwardedServersUnit(TstNicknameServersUnit):
-    default = Slot(TstForwardedServer)
-
-
-class TstForwardedGrpcUnit(TstNicknameGrpcUnit):
-    servers = Slot(TstForwardedServersUnit)
-
-
-class TstForwardedProject(TstNicknameProject):
-    grpc = Slot(TstForwardedGrpcUnit)
 
 
 def find_free_port() -> int:

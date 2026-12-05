@@ -1,9 +1,7 @@
 """
 The sessions: what a sign-in opens and a token stands for, the caller of a
-request, with the registry of the attributes of what a sign-up, a sign-in
-happened on and the presets asking for them, and the groups of the work of
-these registries. Their storage is in
-:mod:`ingot_auth.storages`, their caches in :mod:`ingot_auth.caches`.
+request. Their storage is in :mod:`ingot_auth.storages`, their caches in
+:mod:`ingot_auth.caches`.
 """
 
 __all__ = (
@@ -15,7 +13,6 @@ __all__ = (
     "AuthListSessionsOperation",
     "AuthListSessionsParameters",
     "AuthNoLimit",
-    "AuthNoSessionAttrsDeriver",
     "AuthOwnSessionNotFoundError",
     "AuthRefuseLimit",
     "AuthOwnSession",
@@ -28,9 +25,7 @@ __all__ = (
     "AuthSessionExpiredError",
     "AuthSessionInfo",
     "AuthSessionsAdminsGroup",
-    "AuthSessionsConsumersGroup",
     "AuthSessionsLimitError",
-    "AuthSessionsManagersGroup",
     "AuthSlidingFixedLifetime",
     "AuthSlidingLifetime",
     "AuthSessionSlicesUnit",
@@ -38,7 +33,6 @@ __all__ = (
     "AuthSessionsUnit",
     "AuthSweepSessionsOperation",
     "AuthSweepSessionsParameters",
-    "BaseAuthSessionAttrsDeriver",
     "BaseAuthMaxSessionsLimit",
     "BaseAuthSessionLifetime",
     "BaseAuthSessionsLimit",
@@ -70,19 +64,13 @@ from ingot_auth.storages import (
 )
 from ingot_auth.tokens import build_token
 
-from .attrs import AuthSessionAttrsUnit
 from .data import AuthOwnSession, AuthSessionExpired, AuthSessionInfo, AuthSessionToken
-from .derivers import AuthNoSessionAttrsDeriver, BaseAuthSessionAttrsDeriver
 from .errors import (
     AuthOwnSessionNotFoundError,
     AuthSessionExpiredError,
     AuthSessionsLimitError,
 )
-from .groups import (
-    AuthSessionsAdminsGroup,
-    AuthSessionsConsumersGroup,
-    AuthSessionsManagersGroup,
-)
+from .groups import AuthSessionsAdminsGroup
 from .lifetimes import (
     AuthFixedLifetime,
     AuthSlidingFixedLifetime,
@@ -110,16 +98,14 @@ from .operations import (
     AuthSweepSessionsOperation,
     AuthSweepSessionsParameters,
 )
-from .presets import AuthSessionPresetsUnit
 from .slices import AuthSessionSlicesUnit
 
 if t.TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable
 
     from ingots.defaults.operations import OperationMetadata
 
     from ingot_auth.project import AuthProject
-    from ingot_auth.storages import AuthAttrValue
 
 
 logger = logging.getLogger(__name__)
@@ -127,23 +113,20 @@ logger = logging.getLogger(__name__)
 
 class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
     """
-    The sessions: the registries of their attributes and of the presets, the
-    strategy of their lifetime in the slot ``lifetime``, the one deriving
-    values of their attributes in the slot ``deriver`` and the one of their
-    limit in the slot ``limit``, none by default, which a project declares. A
-    sign-in makes room, :meth:`make_room`, opens a session and gives its token;
-    a request brings the token, and :meth:`authenticate` turns it into the
-    caller, from the cache, or from the storage and the access on a miss. A
-    change of what a caller holds forgets the callers of the profile,
-    :meth:`forget_callers`. The groups of the work of the registries:
-    ``auth.sessions.grp_consumers``, who reads them, ``auth.sessions.grp_managers``,
-    who keeps them, binding none, ``auth.sessions.grp_admins``, who binds too.
-    A signed-in user lists its own open sessions and revokes them, one by one
-    or all but the current one, by the flags ``auth.grp_signed_in`` grants;
-    an operator reads those of a profile, the closed ones too, the record of
-    its sign-ins, ``auth sessions list <uid> --closed``, and revokes them all,
-    ``auth sessions revoke-all <profile_uid>``; an admin, or a job of a
-    schedule as ``auth.system``, sweeps the expired ones, ``auth sessions sweep``.
+    The sessions: the strategy of their lifetime in the slot ``lifetime``
+    and the one of their limit in the slot ``limit``, none by default, which
+    a project declares. A sign-in makes room, :meth:`make_room`, opens a
+    session and gives its token; a request brings the token, and
+    :meth:`authenticate` turns it into the caller, from the cache, or from
+    the storage and the access on a miss. A change of what a caller holds
+    forgets the callers of the profile, :meth:`forget_callers`. A signed-in
+    user lists its own open sessions and revokes them, one by one or all but
+    the current one, by the flags ``auth.grp_signed_in`` grants; an operator
+    reads those of a profile, the closed ones too, the record of its
+    sign-ins, ``auth sessions list <uid> --closed``, and revokes them all,
+    ``auth sessions revoke-all <profile_uid>``; an admin, over the API, or
+    the operator, by ``auth sessions sweep``, sweeps the expired ones. The
+    group ``auth.sessions.grp_admins`` grants an admin all that.
     """
 
     class Flags(PermissionFlags):
@@ -163,8 +146,6 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
 
     project: "AuthProject"
 
-    grp_consumers = Slot(AuthSessionsConsumersGroup)
-    grp_managers = Slot(AuthSessionsManagersGroup)
     grp_admins = Slot(AuthSessionsAdminsGroup)
 
     permissions = PermissionsSlot(Flags)
@@ -177,11 +158,8 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
     op_revoke_all = Factory(AuthRevokeAllSessionsOperation)
     op_sweep = Factory(AuthSweepSessionsOperation)
 
-    attrs = Slot(AuthSessionAttrsUnit)
-    presets = Slot(AuthSessionPresetsUnit)
     slices = Slot(AuthSessionSlicesUnit)
     lifetime = Slot(BaseAuthSessionLifetime)  # type: ignore[type-abstract]
-    deriver = Slot(BaseAuthSessionAttrsDeriver)  # type: ignore[type-abstract]
     limit = Slot(BaseAuthSessionsLimit)  # type: ignore[type-abstract]
 
     @t.final
@@ -204,12 +182,9 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             await self._forget(session.token_hash)
 
     @t.final
-    async def open(
-        self, uid: str, method: str, attr_values: "Mapping[int, AuthAttrValue]"
-    ) -> AuthSessionToken:
+    async def open(self, uid: str, method: str) -> AuthSessionToken:
         """
-        Opens a session of a profile signed in by a method, with the values of
-        the attributes of the session, checked by the caller, and gives its
+        Opens a session of a profile signed in by a method, and gives its
         token, 256 random bits after the region of the process
         (:mod:`ingot_auth.tokens`), given once, kept by none but the client,
         with the uid of the session.
@@ -221,7 +196,6 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             profile_uid=uid,
             method=method,
             token_hash=_hash_token(token),
-            attr_values=attr_values,
             opened_at=now,
             seen_at=now,
         )
@@ -259,9 +233,6 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         caller = await cache.callers.get(token_hash, groups_digest)
         if caller is None:
             permissions = await access.permissions.get_permissions(session.profile_uid)
-            values = await self.project.auth.storage.profiles.values.get(
-                session.profile_uid
-            )
             states = await self.project.auth.step_up.get_states(session.profile_uid)
             proofs = tuple(states)
             locked = tuple(k for k, s in states.items() if s is AuthProofState.LOCKED)
@@ -269,7 +240,7 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
                 uid=session.profile_uid,
                 session_uid=session.uid,
                 permissions=permissions,
-                profile_hash=build_profile_hash(values, permissions, proofs, locked),
+                profile_hash=build_profile_hash(permissions, proofs, locked),
             )
             expires_at = now + self._get_cache_ttl()
             await cache.callers.put(token_hash, groups_digest, caller, expires_at)

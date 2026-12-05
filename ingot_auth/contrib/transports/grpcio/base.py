@@ -25,10 +25,9 @@ from ingot_auth.api import (
 )
 
 if t.TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Iterable
 
     from ingot_auth.project import AuthProject
-    from ingot_auth.storages import AuthAttrValue
 
 Context: t.TypeAlias = aio.ServicerContext[t.Any, t.Any]
 
@@ -36,17 +35,11 @@ Context: t.TypeAlias = aio.ServicerContext[t.Any, t.Any]
 class GrpcAuthRpcContext(BaseAuthRpcContext):
     """
     The context of a call of gRPC as the RPCs of the auth see it: its
-    invocation metadata, the values of the attributes of its transport its
-    servicer reads, the hash of the profile in its trailing metadata.
+    invocation metadata, the hash of the profile in its trailing metadata.
     """
 
-    def __init__(
-        self,
-        context: Context,
-        transport_attr_values: "Callable[[], dict[str, AuthAttrValue]]" = dict,
-    ) -> None:
+    def __init__(self, context: Context) -> None:
         self._context = context
-        self._transport_attr_values = transport_attr_values
 
     @t.override
     def get_metadata(self, key: str) -> str | None:
@@ -54,10 +47,6 @@ class GrpcAuthRpcContext(BaseAuthRpcContext):
             if name == key and isinstance(value, str):
                 return value
         return None
-
-    @t.override
-    def get_transport_attr_values(self) -> "dict[str, AuthAttrValue]":
-        return self._transport_attr_values()
 
     @t.override
     def set_profile_hash(self, profile_hash: str) -> None:

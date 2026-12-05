@@ -9,7 +9,6 @@ from google.protobuf import message as _message
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
-from ingot_auth.api.attrs.v1 import attrs_pb2 as _attrs_pb2
 import builtins as _builtins
 import sys
 import typing as _typing
@@ -78,17 +77,12 @@ class Session(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     UID_FIELD_NUMBER: _builtins.int
-    ATTR_VALUES_FIELD_NUMBER: _builtins.int
     OPENED_AT_FIELD_NUMBER: _builtins.int
     SEEN_AT_FIELD_NUMBER: _builtins.int
     IS_CURRENT_FIELD_NUMBER: _builtins.int
     uid: _builtins.str
     is_current: _builtins.bool
     """that of the caller"""
-    @_builtins.property
-    def attr_values(self) -> _containers.RepeatedCompositeFieldContainer[_attrs_pb2.AttrValue]:
-        """the device, the place: the values of its attributes, by their ids"""
-
     @_builtins.property
     def opened_at(self) -> _timestamp_pb2.Timestamp: ...
     @_builtins.property
@@ -97,14 +91,13 @@ class Session(_message.Message):
         self,
         *,
         uid: _builtins.str = ...,
-        attr_values: _abc.Iterable[_attrs_pb2.AttrValue] | None = ...,
         opened_at: _timestamp_pb2.Timestamp | None = ...,
         seen_at: _timestamp_pb2.Timestamp | None = ...,
         is_current: _builtins.bool = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["opened_at", b"opened_at", "seen_at", b"seen_at"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["attr_values", b"attr_values", "is_current", b"is_current", "opened_at", b"opened_at", "seen_at", b"seen_at", "uid", b"uid"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["is_current", b"is_current", "opened_at", b"opened_at", "seen_at", b"seen_at", "uid", b"uid"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -227,7 +220,6 @@ class SessionRecord(_message.Message):
     UID_FIELD_NUMBER: _builtins.int
     PROFILE_UID_FIELD_NUMBER: _builtins.int
     METHOD_FIELD_NUMBER: _builtins.int
-    ATTR_VALUES_FIELD_NUMBER: _builtins.int
     OPENED_AT_FIELD_NUMBER: _builtins.int
     SEEN_AT_FIELD_NUMBER: _builtins.int
     CLOSED_AT_FIELD_NUMBER: _builtins.int
@@ -236,8 +228,6 @@ class SessionRecord(_message.Message):
     profile_uid: _builtins.str
     method: _builtins.str
     close_reason: Global___CloseReason.ValueType
-    @_builtins.property
-    def attr_values(self) -> _containers.RepeatedCompositeFieldContainer[_attrs_pb2.AttrValue]: ...
     @_builtins.property
     def opened_at(self) -> _timestamp_pb2.Timestamp: ...
     @_builtins.property
@@ -252,7 +242,6 @@ class SessionRecord(_message.Message):
         uid: _builtins.str = ...,
         profile_uid: _builtins.str = ...,
         method: _builtins.str = ...,
-        attr_values: _abc.Iterable[_attrs_pb2.AttrValue] | None = ...,
         opened_at: _timestamp_pb2.Timestamp | None = ...,
         seen_at: _timestamp_pb2.Timestamp | None = ...,
         closed_at: _timestamp_pb2.Timestamp | None = ...,
@@ -260,7 +249,7 @@ class SessionRecord(_message.Message):
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["closed_at", b"closed_at", "opened_at", b"opened_at", "seen_at", b"seen_at"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["attr_values", b"attr_values", "close_reason", b"close_reason", "closed_at", b"closed_at", "method", b"method", "opened_at", b"opened_at", "profile_uid", b"profile_uid", "seen_at", b"seen_at", "uid", b"uid"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["close_reason", b"close_reason", "closed_at", b"closed_at", "method", b"method", "opened_at", b"opened_at", "profile_uid", b"profile_uid", "seen_at", b"seen_at", "uid", b"uid"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 

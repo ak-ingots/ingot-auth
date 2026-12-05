@@ -10,9 +10,9 @@ command line, `auth.system` for what the server does by itself, and the
 session of the caller, `session_uid`, none of a caller of none; its
 `action`, create, update, delete, or a verb of the domain, `bind`,
 `sign_in`; the type of its entity, the full name of its unit,
-`auth.profiles.tags`, and its id; its `context`, what the change was, the
-attributes the code of its time wrote, none for many: a tag created tells
-nothing more, an attribute its name and its type; the uid of its run, of
+`auth.access.members`, and its id; its `context`, what the change was, the
+attributes the code of its time wrote, none for many: a session revoked
+tells nothing more, a membership its group; the uid of its run, of
 the request or of a job; its time. A record stays as it was written: a
 reader assumes no attribute of a type of entity, and shows the set each
 record has.
@@ -72,8 +72,8 @@ storage keeps each, for an export by its tools:
 $ python -m app auth activities slices list
 202612010000	2026-12-01T00:00:00+00:00	2027-01-01T00:00:00+00:00	5	auth_activities_202612010000
 202611010000	2026-11-01T00:00:00+00:00	2026-12-01T00:00:00+00:00	1204	auth_activities_202611010000
-$ python -m app auth activities list --slice 202611010000 --entity auth.profiles.tags:1
-2026-11-15T12:00:00+00:00	root	-	create	auth.profiles.tags	1	9f2c…
+$ python -m app auth activities list --slice 202611010000 --entity auth.access.members:0f6c…
+2026-11-15T12:00:00+00:00	root	-	bind	auth.access.members	0f6c…	9f2c…
 ```
 
 Over gRPC, `ListActivities` of the service `Activities` of
@@ -110,17 +110,17 @@ An operation of the auth, or of an addon of it, records its change in its
 transaction, its unit giving the type of the entity, a context if it needs
 one, a dataclass extending `AuthActivityContext`, never a secret in it. A
 transaction is of an owner, the uid of the profile whose data it writes, or
-`None` of the global data, a registry here:
+`None` of the global data:
 
 ```python
-async with self.project.auth.storage.transaction(owner=None):
-    await storage.create(attr)
+async with self.project.auth.storage.transaction(owner=membership.profile_uid):
+    await storage.add(membership)
     await self.project.auth.activities.record(
         self.parent,
-        str(attr.uid),
-        AuthActivityAction.CREATE,
+        membership.profile_uid,
+        AuthActivityAction.BIND,
         metadata,
-        context=AuthAttrCreated(name=attr.name, type=attr.type.value),
+        context=AuthMembershipChanged(group=membership.group),
     )
 ```
 
@@ -130,14 +130,10 @@ async with self.project.auth.storage.transaction(owner=None):
 |---|---|---|
 | `auth.profiles` | `create`, by a sign-up | the method, the kind of its identifier |
 | `auth.profiles` | `bind`, the identifier of a sign-up | its kind, never its value |
-| `auth.profiles` | `update`, the tags set | `tag_uids` |
-| `auth.profiles` | `update`, the values set | `attr_values`, by the ids of the attributes |
 | `auth.sessions` | `sign_in` | the uid of the profile, the method |
 | `auth.sessions` | `sign_out`, `revoke` | none |
 | `auth.sessions` | `expire`, by `auth.system`, or by the caller of a sweep | the reason |
 | `auth.access.members` | `bind`, `unbind` a profile, the uid | the group |
-| the registries | `create`, `update` renamed, `delete` | an attribute created its name, type and source, renamed its name |
-| `auth.sessions.presets` | `bind`, `unbind` an attribute | its id, whether required |
 
 A session expiring is closed by the server, `auth.system`, in a run of its own,
 which the line of the log of the server tells: `the session … expired, …,

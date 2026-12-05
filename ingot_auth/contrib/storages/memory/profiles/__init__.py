@@ -1,13 +1,10 @@
 """The storage of the profiles in memory."""
 
 __all__ = (
-    "AuthMemoryAttrsStorage",
     "AuthMemoryIdentitiesStorage",
     "AuthMemoryProfilesStorage",
-    "AuthMemoryProfileValuesStorage",
     "AuthMemoryPinsStorage",
     "AuthMemorySecretsStorage",
-    "AuthMemoryTagsStorage",
 )
 
 import typing as t
@@ -22,23 +19,17 @@ from ingot_auth.storages import (
 )
 
 from ..state import AuthMemoryStateMixin
-from .attrs import AuthMemoryAttrsStorage
 from .identities import AuthMemoryIdentitiesStorage
 from .pins import AuthMemoryPinsStorage
 from .secrets import AuthMemorySecretsStorage
-from .tags import AuthMemoryTagsStorage
-from .values import AuthMemoryProfileValuesStorage
 
 
 class AuthMemoryProfilesStorage(AuthMemoryStateMixin, AuthProfilesStorage):
     """The storage of the profiles in memory."""
 
-    tags = Slot(AuthMemoryTagsStorage)
-    attrs = Slot(AuthMemoryAttrsStorage)
     identities = Slot(AuthMemoryIdentitiesStorage)
     secrets = Slot(AuthMemorySecretsStorage)
     pins = Slot(AuthMemoryPinsStorage)
-    values = Slot(AuthMemoryProfileValuesStorage)
 
     def __init__(self) -> None:
         super().__init__()

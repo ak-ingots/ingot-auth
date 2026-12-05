@@ -64,7 +64,6 @@ class AuthListOwnSessionsOperation(BaseOperation[None, tuple[AuthOwnSession, ...
         return tuple(
             AuthOwnSession(
                 uid=session.uid,
-                attr_values=session.attr_values,
                 opened_at=session.opened_at,
                 seen_at=session.seen_at,
                 is_current=session.uid == caller.session_uid,
@@ -351,7 +350,6 @@ def _build_info(session: "AuthSessionRecord") -> AuthSessionInfo:
         uid=session.uid,
         profile_uid=session.profile_uid,
         method=session.method,
-        attr_values=session.attr_values,
         opened_at=session.opened_at,
         seen_at=session.seen_at,
         closed_at=session.closed_at,

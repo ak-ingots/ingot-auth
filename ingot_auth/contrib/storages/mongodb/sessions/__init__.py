@@ -2,8 +2,6 @@
 
 __all__ = (
     "AuthMongoDbClosedSessionsStorage",
-    "AuthMongoDbSessionAttrsStorage",
-    "AuthMongoDbSessionPresetsStorage",
     "AuthMongoDbSessionsStorage",
 )
 
@@ -19,10 +17,7 @@ from ingot_auth.storages import (
 )
 
 from ..collection import AuthMongoDbCollectionMixin
-from ..values import build_bson_attr_values
-from .attrs import AuthMongoDbSessionAttrsStorage
 from .closed import AuthMongoDbClosedSessionsStorage, build_session
-from .presets import AuthMongoDbSessionPresetsStorage
 
 if t.TYPE_CHECKING:
     from pymongo.asynchronous.collection import AsyncCollection
@@ -44,8 +39,6 @@ class AuthMongoDbSessionsStorage(AuthMongoDbCollectionMixin, AuthSessionsStorage
 
     MONGODB_COLLECTION: t.ClassVar[str] = "auth_sessions"
 
-    attrs = Slot(AuthMongoDbSessionAttrsStorage)
-    presets = Slot(AuthMongoDbSessionPresetsStorage)
     closed = Slot(AuthMongoDbClosedSessionsStorage)
 
     @t.override
@@ -57,7 +50,6 @@ class AuthMongoDbSessionsStorage(AuthMongoDbCollectionMixin, AuthSessionsStorage
                 "profile_uid": session.profile_uid,
                 "method": session.method,
                 "token_hash": session.token_hash,
-                "attr_values": build_bson_attr_values(session.attr_values),
                 "opened_at": session.opened_at,
                 "seen_at": session.seen_at,
                 "closed_at": None,

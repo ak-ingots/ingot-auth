@@ -16,7 +16,6 @@ from ingot_auth.methods.nickname import AuthNicknameMethod
 from ingot_auth.methods.password import AuthPassword, AuthScryptPasswordHasher
 from ingot_auth.sessions import (
     AuthEvictOldestLimit,
-    AuthNoSessionAttrsDeriver,
     AuthSessionsUnit,
     AuthSlidingFixedLifetime,
 )
@@ -45,7 +44,6 @@ class AppMethodsUnit(AuthMethodsUnit):
 
 class AppSessionsUnit(AuthSessionsUnit):
     lifetime = Slot(AuthSlidingFixedLifetime)
-    deriver = Slot(AuthNoSessionAttrsDeriver)
     limit = Slot(AuthEvictOldestLimit)
 
 
@@ -79,9 +77,9 @@ class AppPin(AuthPinUnit):
 
 
 class AppStepUpUnit(AuthStepUpUnit):
-    # its protected operations, the deletions of the registries, proved by
-    # the password or a PIN every call: what a manager deletes it confirms
-    default = Slot(AuthEveryCallGuard)
+    # the setup of a kind proved by the password or a PIN every call, not
+    # only in the minutes after a sign-in: a PIN set by a player is confirmed
+    setup = Slot(AuthEveryCallGuard)
     pin = Slot(AppPin)
 
 

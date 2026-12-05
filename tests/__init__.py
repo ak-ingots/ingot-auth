@@ -36,21 +36,9 @@ from ingot_auth.methods.password import AuthPassword
 from ingot_auth.profiles import (
     AuthProfilesUnit,
 )
-from ingot_auth.profiles.attrs import (
-    AuthAttrsUnit,
-)
-from ingot_auth.profiles.tags import (
-    AuthTagsUnit,
-)
 from ingot_auth.project import AuthProject
 from ingot_auth.sessions import (
     AuthSessionsUnit,
-)
-from ingot_auth.sessions.attrs import (
-    AuthSessionAttrsUnit,
-)
-from ingot_auth.sessions.presets import (
-    AuthSessionPresetsUnit,
 )
 from ingot_auth.sign_in import (
     AuthSignInUnit,
@@ -79,7 +67,6 @@ ROOT: t.Final = Caller(uid="root", is_root=True)
 
 # the domain of the flags of each unit, its full name; a test registers its own
 DOMAINS: t.Final[dict[type[PermissionFlags], str]] = {
-    AuthAttrsUnit.Flags: "auth.profiles.attrs",
     AuthEmailCodeMethod.Flags: "auth.methods.email_code",
     AuthGroupsUnit.Flags: "auth.access.groups",
     AuthMembersUnit.Flags: "auth.access.members",
@@ -88,12 +75,9 @@ DOMAINS: t.Final[dict[type[PermissionFlags], str]] = {
     AuthPassword.Flags: "auth.methods.password",
     AuthPinUnit.Flags: "auth.step_up.pin",
     AuthProfilesUnit.Flags: "auth.profiles",
-    AuthSessionAttrsUnit.Flags: "auth.sessions.attrs",
-    AuthSessionPresetsUnit.Flags: "auth.sessions.presets",
     AuthSessionsUnit.Flags: "auth.sessions",
     AuthSignInUnit.Flags: "auth.sign_in",
     AuthSignUpUnit.Flags: "auth.sign_up",
-    AuthTagsUnit.Flags: "auth.profiles.tags",
     AuthTestingMethod.Flags: "auth.methods.testing",
 }
 

@@ -35,13 +35,13 @@ class RevokeAllTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.operator = await self.caller_of("op")
 
     async def caller_of(self, uid: str) -> Caller:
-        opened = await self.sessions.open(uid, "nickname", {})
+        opened = await self.sessions.open(uid, "nickname")
         return await self.sessions.authenticate(opened.token)
 
     async def test_every_open_session_of_a_profile_is_revoked(self) -> None:
-        phone = await self.sessions.open("a1", "nickname", {})
-        laptop = await self.sessions.open("a1", "nickname", {})
-        other = await self.sessions.open("b1", "nickname", {})
+        phone = await self.sessions.open("a1", "nickname")
+        laptop = await self.sessions.open("a1", "nickname")
+        other = await self.sessions.open("b1", "nickname")
         await self.sessions.authenticate(phone.token)  # cached
         parameters = AuthRevokeAllSessionsParameters(profile_uid="a1")
         count = await self.run_operation(
@@ -82,7 +82,7 @@ class RevokeAllTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_a_session_closed_meanwhile_is_not_counted(self) -> None:
-        await self.sessions.open("a1", "nickname", {})
+        await self.sessions.open("a1", "nickname")
         parameters = AuthRevokeAllSessionsParameters(profile_uid="a1")
         with mock.patch.object(
             type(self.sessions),
