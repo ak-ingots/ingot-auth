@@ -4,6 +4,10 @@ contract, as problems of RFC 9457.
 """
 
 __all__ = (
+    "AuthStarletteAttrInvalidPolicy",
+    "AuthStarletteAttrValueInvalidPolicy",
+    "AuthStarletteAttrNotFoundPolicy",
+    "AuthStarletteAttrRefusedPolicy",
     "AuthStarlettePinInvalidPolicy",
     "AuthStarletteProofLockedPolicy",
     "AuthStarletteSignInRequiredPolicy",
@@ -42,6 +46,10 @@ from ingots.puer import Slot
 
 from ingot_auth.api.errors import (
     AuthAttemptNotFoundStatus,
+    AuthAttrInvalidStatus,
+    AuthAttrNotFoundStatus,
+    AuthAttrRefusedStatus,
+    AuthAttrValueInvalidStatus,
     AuthGroupNotFoundStatus,
     AuthIdentityConflictStatus,
     AuthMethodDeniedStatus,
@@ -92,6 +100,30 @@ class BaseAuthStarletteErrorPolicy(BaseAuthStatus, BaseStaticStarletteErrorPolic
             "reason": self.REASON,
             "metadata": self._get_error_metadata(error),
         }
+
+
+class AuthStarletteAttrInvalidPolicy(
+    AuthAttrInvalidStatus, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
+class AuthStarletteAttrValueInvalidPolicy(
+    AuthAttrValueInvalidStatus, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
+class AuthStarletteAttrNotFoundPolicy(
+    AuthAttrNotFoundStatus, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
+class AuthStarletteAttrRefusedPolicy(
+    AuthAttrRefusedStatus, BaseAuthStarletteErrorPolicy
+):
+    pass
 
 
 class AuthStarletteGroupNotFoundPolicy(
@@ -236,6 +268,10 @@ class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     base, as that of gRPC takes ``AuthGrpcErrorsUnit``, the same statuses.
     """
 
+    auth_attr_invalid = Slot(AuthStarletteAttrInvalidPolicy)
+    auth_attr_value_invalid = Slot(AuthStarletteAttrValueInvalidPolicy)
+    auth_attr_not_found = Slot(AuthStarletteAttrNotFoundPolicy)
+    auth_attr_refused = Slot(AuthStarletteAttrRefusedPolicy)
     auth_group_not_found = Slot(AuthStarletteGroupNotFoundPolicy)
     auth_profile_not_found = Slot(AuthStarletteProfileNotFoundPolicy)
     auth_permissions = Slot(AuthStarlettePermissionsPolicy)

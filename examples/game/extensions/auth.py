@@ -14,6 +14,8 @@ from ingot_auth.methods import AuthMethodsUnit
 from ingot_auth.methods.email_code import AuthEmailCodeMethod
 from ingot_auth.methods.nickname import AuthNicknameMethod
 from ingot_auth.methods.password import AuthPassword, AuthScryptPasswordHasher
+from ingot_auth.profiles import AuthProfilesUnit
+from ingot_auth.profiles.attrs import AuthDisplayNameAttrUnit
 from ingot_auth.sessions import (
     AuthEvictOldestLimit,
     AuthSessionsUnit,
@@ -40,6 +42,10 @@ class AppMethodsUnit(AuthMethodsUnit):
     nickname = Slot(AuthNicknameMethod)
     email_code = Slot(AuthEmailCodeMethod)
     password = Slot(AppPassword)
+
+
+class AppProfilesUnit(AuthProfilesUnit):
+    display_name = Slot(AuthDisplayNameAttrUnit)
 
 
 class AppSessionsUnit(AuthSessionsUnit):
@@ -88,6 +94,7 @@ class AppAuthUnit(AuthUnit):
     cache = Slot(AuthRedisCache)
     dispatcher = Slot(AuthMemoryDispatcher)
     methods = Slot(AppMethodsUnit)
+    profiles = Slot(AppProfilesUnit)
     sessions = Slot(AppSessionsUnit)
     sign_in = Slot(AppSignInUnit)
     activities = Slot(AppActivitiesUnit)

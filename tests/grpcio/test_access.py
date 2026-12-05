@@ -51,6 +51,10 @@ class AccessTestCase(GrpcTestCase):
                     name="app.grp_admins", permissions={"auth.access.members": 7}
                 ),
                 groups_pb2.Group(
+                    name="app.grp_support",
+                    permissions={"auth.profiles.display_name": 4},
+                ),
+                groups_pb2.Group(
                     name="app.grp_archivists",
                     permissions={
                         "auth.activities.slices": 2,

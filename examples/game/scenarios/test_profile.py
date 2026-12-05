@@ -1,5 +1,7 @@
 from ingots.testing import ProjectTestCase
 
+from ingot_auth.api.attrs.v1 import attrs_pb2
+from ingot_auth.api.profiles.attrs.v1 import attrs_pb2 as profile_attrs_pb2
 from ingot_auth.api.profiles.v1 import profiles_pb2
 from ingot_auth.api.sessions.v1 import sessions_pb2
 
@@ -31,3 +33,19 @@ class ProfileScenario(GameMixin, ProjectTestCase):
         )
         await listed
         self.assertEqual(await read_profile_hash(listed), profile.hash)
+
+    async def test_a_player_sets_the_name_it_is_shown_by(self) -> None:
+        (token,) = await self.sign_up_and_in()
+        before = await self.get_own_profile(token)
+        name = attrs_pb2.AttrValue(name="auth.profiles.display_name", str_value="Ann")
+        await self.profile_attrs.SetOwnAttr(
+            profile_attrs_pb2.SetOwnAttrRequest(value=name), metadata=bear(token)
+        )
+        profile = await self.get_own_profile(token)
+        self.assertEqual(list(profile.attr_values), [name])
+        self.assertNotEqual(profile.hash, before.hash)
+        metadata = await self.get_metadata()
+        self.assertIn(
+            "auth.profiles.display_name",
+            [attr.name for attr in metadata.profile_attrs],
+        )

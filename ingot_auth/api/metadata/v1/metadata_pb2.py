@@ -23,9 +23,10 @@ _sym_db = _symbol_database.Default()
 
 
 from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
+from ingot_auth.api.attrs.v1 import attrs_pb2 as ingot__auth_dot_api_dot_attrs_dot_v1_dot_attrs__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n)ingot_auth/api/metadata/v1/metadata.proto\x12\x1aingot_auth.api.metadata.v1\x1a\x1cgoogle/api/annotations.proto\"8\n\x06Method\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07sign_up\x18\x02 \x01(\x08\x12\x0f\n\x07sign_in\x18\x03 \x01(\x08\"\xc6\x01\n\x06StepUp\x12\x36\n\x05kinds\x18\x01 \x03(\x0b\x32\'.ingot_auth.api.metadata.v1.StepUp.Kind\x1aO\n\x04Kind\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x39\n\x03pin\x18\x02 \x01(\x0b\x32,.ingot_auth.api.metadata.v1.StepUp.PinPolicy\x1a\x33\n\tPinPolicy\x12\x12\n\nmin_length\x18\x01 \x01(\r\x12\x12\n\nmax_length\x18\x02 \x01(\r\"\x14\n\x12GetMetadataRequest\"\x9d\x01\n\x13GetMetadataResponse\x12\x33\n\x07methods\x18\x03 \x03(\x0b\x32\".ingot_auth.api.metadata.v1.Method\x12\x33\n\x07step_up\x18\x04 \x01(\x0b\x32\".ingot_auth.api.metadata.v1.StepUpJ\x04\x08\x01\x10\x02J\x04\x08\x02\x10\x03R\x07profileR\x07session*A\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x17\n\x13PERMISSION_CAN_READ\x10\x01\x32\x91\x01\n\x08Metadata\x12\x84\x01\n\x0bGetMetadata\x12..ingot_auth.api.metadata.v1.GetMetadataRequest\x1a/.ingot_auth.api.metadata.v1.GetMetadataResponse\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\x0c/v1/metadatab\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n)ingot_auth/api/metadata/v1/metadata.proto\x12\x1aingot_auth.api.metadata.v1\x1a\x1cgoogle/api/annotations.proto\x1a#ingot_auth/api/attrs/v1/attrs.proto\"8\n\x06Method\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07sign_up\x18\x02 \x01(\x08\x12\x0f\n\x07sign_in\x18\x03 \x01(\x08\"\xc6\x01\n\x06StepUp\x12\x36\n\x05kinds\x18\x01 \x03(\x0b\x32\'.ingot_auth.api.metadata.v1.StepUp.Kind\x1aO\n\x04Kind\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x39\n\x03pin\x18\x02 \x01(\x0b\x32,.ingot_auth.api.metadata.v1.StepUp.PinPolicy\x1a\x33\n\tPinPolicy\x12\x12\n\nmin_length\x18\x01 \x01(\r\x12\x12\n\nmax_length\x18\x02 \x01(\r\"\x14\n\x12GetMetadataRequest\"\xd7\x01\n\x13GetMetadataResponse\x12\x33\n\x07methods\x18\x03 \x03(\x0b\x32\".ingot_auth.api.metadata.v1.Method\x12\x33\n\x07step_up\x18\x04 \x01(\x0b\x32\".ingot_auth.api.metadata.v1.StepUp\x12\x38\n\rprofile_attrs\x18\x05 \x03(\x0b\x32!.ingot_auth.api.attrs.v1.AttrInfoJ\x04\x08\x01\x10\x02J\x04\x08\x02\x10\x03R\x07profileR\x07session*A\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x17\n\x13PERMISSION_CAN_READ\x10\x01\x32\x91\x01\n\x08Metadata\x12\x84\x01\n\x0bGetMetadata\x12..ingot_auth.api.metadata.v1.GetMetadataRequest\x1a/.ingot_auth.api.metadata.v1.GetMetadataResponse\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\x0c/v1/metadatab\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -34,20 +35,20 @@ if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
   _globals['_METADATA'].methods_by_name['GetMetadata']._loaded_options = None
   _globals['_METADATA'].methods_by_name['GetMetadata']._serialized_options = b'\202\323\344\223\002\016\022\014/v1/metadata'
-  _globals['_PERMISSION']._serialized_start=544
-  _globals['_PERMISSION']._serialized_end=609
-  _globals['_METHOD']._serialized_start=103
-  _globals['_METHOD']._serialized_end=159
-  _globals['_STEPUP']._serialized_start=162
-  _globals['_STEPUP']._serialized_end=360
-  _globals['_STEPUP_KIND']._serialized_start=228
-  _globals['_STEPUP_KIND']._serialized_end=307
-  _globals['_STEPUP_PINPOLICY']._serialized_start=309
-  _globals['_STEPUP_PINPOLICY']._serialized_end=360
-  _globals['_GETMETADATAREQUEST']._serialized_start=362
-  _globals['_GETMETADATAREQUEST']._serialized_end=382
-  _globals['_GETMETADATARESPONSE']._serialized_start=385
-  _globals['_GETMETADATARESPONSE']._serialized_end=542
-  _globals['_METADATA']._serialized_start=612
-  _globals['_METADATA']._serialized_end=757
+  _globals['_PERMISSION']._serialized_start=639
+  _globals['_PERMISSION']._serialized_end=704
+  _globals['_METHOD']._serialized_start=140
+  _globals['_METHOD']._serialized_end=196
+  _globals['_STEPUP']._serialized_start=199
+  _globals['_STEPUP']._serialized_end=397
+  _globals['_STEPUP_KIND']._serialized_start=265
+  _globals['_STEPUP_KIND']._serialized_end=344
+  _globals['_STEPUP_PINPOLICY']._serialized_start=346
+  _globals['_STEPUP_PINPOLICY']._serialized_end=397
+  _globals['_GETMETADATAREQUEST']._serialized_start=399
+  _globals['_GETMETADATAREQUEST']._serialized_end=419
+  _globals['_GETMETADATARESPONSE']._serialized_start=422
+  _globals['_GETMETADATARESPONSE']._serialized_end=637
+  _globals['_METADATA']._serialized_start=707
+  _globals['_METADATA']._serialized_end=852
 # @@protoc_insertion_point(module_scope)

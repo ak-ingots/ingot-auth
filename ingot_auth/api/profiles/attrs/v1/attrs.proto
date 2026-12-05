@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package ingot_auth.api.profiles.attrs.v1;
+
+import "google/api/annotations.proto";
+import "ingot_auth/api/attrs/v1/attrs.proto";
+
+// The values of the attributes of the profiles, one service of them all, an
+// attribute by its full name, as the metadata lists them. Its own a
+// signed-in user sets, any an operator of the support sets; a value of no
+// variant unset.
+service Attrs {
+  // Requires PERMISSION_CAN_SET_OWN, in the domain of the attribute.
+  rpc SetOwnAttr(SetOwnAttrRequest) returns (SetOwnAttrResponse) {
+    option (google.api.http) = {post: "/v1/ownProfile/attrs:set" body: "*"};
+  }
+  // Requires PERMISSION_CAN_SET, in the domain of the attribute.
+  rpc SetAttr(SetAttrRequest) returns (SetAttrResponse);
+}
+
+// The bits of the domain of each attribute, its full name, its operations
+// require: an aid for a client building its interface, the server checks
+// them anyway.
+enum Permission {
+  PERMISSION_UNSPECIFIED = 0;
+  PERMISSION_CAN_READ_OWN = 1;
+  PERMISSION_CAN_SET_OWN = 2;
+  PERMISSION_CAN_SET = 4;
+}
+
+message SetOwnAttrRequest {
+  // a value of no variant unsets it
+  ingot_auth.api.attrs.v1.AttrValue value = 1;
+}
+
+message SetOwnAttrResponse {}
+
+message SetAttrRequest {
+  string profile_uid = 1;
+  // a value of no variant unsets it
+  ingot_auth.api.attrs.v1.AttrValue value = 2;
+}
+
+message SetAttrResponse {}

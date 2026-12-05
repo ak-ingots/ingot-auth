@@ -47,12 +47,18 @@ from .identities import BaseAuthIdentitiesStorage
 from .pins import BaseAuthPinsStorage
 from .secrets import BaseAuthSecretsStorage
 
+if t.TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    # the kinds of a value alone, plain data of no other part of the auth
+    from ingot_auth.attrs.data import AuthAttrValue
+
 
 class AuthProfilesStorage(Unit):
     """
-    The storage of the profiles: the profiles themselves, what a backend
-    implements, and as slots their identities, their secrets and their
-    PINs, each abstract.
+    The storage of the profiles: the profiles themselves and the values of
+    their attributes, what a backend implements, and as slots their
+    identities, their secrets and their PINs, each abstract.
     """
 
     identities = Slot(BaseAuthIdentitiesStorage)  # type: ignore[type-abstract]
@@ -77,6 +83,30 @@ class AuthProfilesStorage(Unit):
         :raises AuthProfileNotFoundError: no profile has it.
         """
         return await self._get(uid)
+
+    @t.final
+    async def get_attr_values(
+        self, uid: str, kinds: "Mapping[str, type]"
+    ) -> "dict[str, AuthAttrValue]":
+        """
+        The values of the attributes of a profile, of those of ``kinds``, the
+        kind of each by its name, which a backend storing them otherwise gives
+        them back as; none of a profile of none, nor of one not set.
+        """
+        return await self._get_attr_values(uid, kinds)
+
+    @t.final
+    async def set_attr_value(
+        self, uid: str, name: str, value: "AuthAttrValue | None"
+    ) -> None:
+        """
+        Sets the value of an attribute of a profile, by its name, its full
+        name; ``None`` unsets it.
+
+        :raises AuthProfileNotFoundError: no profile has the uid.
+        """
+        check_owner(uid)
+        await self._set_attr_value(uid, name, value)
 
     @t.final
     async def get_secrets(self, uid: str) -> AuthProfileSecrets:
@@ -108,3 +138,15 @@ class AuthProfilesStorage(Unit):
     @abc.abstractmethod
     async def _get(self, uid: str) -> AuthProfile:
         raise NotImplementedError(f"{type(self).__qualname__}._get")
+
+    @abc.abstractmethod
+    async def _get_attr_values(
+        self, uid: str, kinds: "Mapping[str, type]"
+    ) -> "dict[str, AuthAttrValue]":
+        raise NotImplementedError(f"{type(self).__qualname__}._get_attr_values")
+
+    @abc.abstractmethod
+    async def _set_attr_value(
+        self, uid: str, name: str, value: "AuthAttrValue | None"
+    ) -> None:
+        raise NotImplementedError(f"{type(self).__qualname__}._set_attr_value")

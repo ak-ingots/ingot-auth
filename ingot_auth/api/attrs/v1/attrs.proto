@@ -19,3 +19,31 @@ message AttrValue {
     string str_value = 7;
   }
 }
+
+// The kind of the values of an attribute.
+enum AttrKind {
+  ATTR_KIND_UNSPECIFIED = 0;
+  ATTR_KIND_BOOL = 1;
+  ATTR_KIND_INT = 2;
+  ATTR_KIND_DECIMAL = 3;
+  ATTR_KIND_DATETIME = 4;
+  ATTR_KIND_DATE = 5;
+  ATTR_KIND_STR = 6;
+}
+
+// Why a value is collected: the categories of a consent of a client.
+enum AttrPurpose {
+  ATTR_PURPOSE_UNSPECIFIED = 0;
+  ATTR_PURPOSE_NECESSARY = 1;
+  ATTR_PURPOSE_FUNCTIONAL = 2;
+  ATTR_PURPOSE_ANALYTICS = 3;
+  ATTR_PURPOSE_MARKETING = 4;
+}
+
+// An attribute as a client sees it in the metadata.
+message AttrInfo {
+  // its full name, `auth.profiles.display_name`
+  string name = 1;
+  AttrKind kind = 2;
+  AttrPurpose purpose = 3;
+}

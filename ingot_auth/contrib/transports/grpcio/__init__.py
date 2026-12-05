@@ -52,6 +52,7 @@ __all__ = (
     "AuthGrpcPinBinding",
     "AuthGrpcPinServicer",
     "AuthGrpcProfilesBinding",
+    "AuthGrpcProfileAttrsServicer",
     "AuthGrpcProfilesServicer",
     "AuthGrpcSessionSlicesServicer",
     "AuthGrpcSessionsBinding",
@@ -91,6 +92,7 @@ from .methods import (
     BaseAuthGrpcMethodServicer,
 )
 from .profiles import (
+    AuthGrpcProfileAttrsServicer,
     AuthGrpcProfilesBinding,
     AuthGrpcProfilesServicer,
 )

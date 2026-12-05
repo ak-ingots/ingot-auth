@@ -22,6 +22,7 @@ from ingot_auth.methods import (
     AuthMethodRefusedError,
     AuthMethodUnsupportedError,
 )
+from ingot_auth.profiles.attrs import AuthAttrRefusedError
 from ingot_auth.sessions import (
     AuthSessionExpiredError,
     AuthSessionsLimitError,
@@ -107,6 +108,13 @@ class ErrorPoliciesTestCase(unittest.TestCase):
                 grpc.StatusCode.INVALID_ARGUMENT,
                 "METHOD_INVALID",
                 {"field": "password", "policies": "length,chars"},
+            ),
+            (
+                errors.auth_attr_refused,
+                AuthAttrRefusedError.for_policies("app.name", ("no_darn", "length")),
+                grpc.StatusCode.INVALID_ARGUMENT,
+                "ATTR_REFUSED",
+                {"attr": "app.name", "policies": "no_darn,length"},
             ),
             (
                 errors.auth_attempt_not_found,

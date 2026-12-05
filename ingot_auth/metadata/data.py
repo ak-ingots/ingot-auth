@@ -13,6 +13,7 @@ import typing as t
 from dataclasses import dataclass
 
 if t.TYPE_CHECKING:
+    from ingot_auth.attrs import AuthAttrInfo
     from ingot_auth.policies import AuthLengthConfig
     from ingot_auth.step_up import AuthProof
 
@@ -44,7 +45,11 @@ class AuthStepUpMetadata:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthMetadata:
-    """The metadata as a whole: the methods and the step-up."""
+    """
+    The metadata as a whole: the methods, the step-up and the attributes of
+    a profile a user reads its own.
+    """
 
     methods: tuple[AuthMethodMetadata, ...]
     step_up: AuthStepUpMetadata
+    profile_attrs: "tuple[AuthAttrInfo, ...]" = ()

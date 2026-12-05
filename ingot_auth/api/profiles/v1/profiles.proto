@@ -3,6 +3,7 @@ syntax = "proto3";
 package ingot_auth.api.profiles.v1;
 
 import "google/api/annotations.proto";
+import "ingot_auth/api/attrs/v1/attrs.proto";
 
 // The profiles themselves: the profile of the caller, as its client sees
 // it. Every reply to a signed-in caller,
@@ -50,4 +51,6 @@ message GetOwnProfileResponse {
   // that of the trailing metadata of the replies
   string hash = 3;
   StepUp step_up = 4;
+  // the values of the attributes it reads its own, by their full names
+  repeated ingot_auth.api.attrs.v1.AttrValue attr_values = 5;
 }

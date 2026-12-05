@@ -6,17 +6,66 @@ isort:skip_file
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
+from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.type import date_pb2 as _date_pb2
 import builtins as _builtins
 import sys
 import typing as _typing
 
-if sys.version_info >= (3, 10):
-    from typing import TypeAlias as _TypeAlias
+if sys.version_info >= (3, 11):
+    from typing import TypeAlias as _TypeAlias, Never as _Never
 else:
-    from typing_extensions import TypeAlias as _TypeAlias
+    from typing_extensions import TypeAlias as _TypeAlias, Never as _Never
 
 DESCRIPTOR: _descriptor.FileDescriptor
+
+class _AttrKind:
+    ValueType = _typing.NewType("ValueType", _builtins.int)
+    V: _TypeAlias = ValueType  # noqa: Y015
+
+class _AttrKindEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_AttrKind.ValueType], _builtins.type):
+    DESCRIPTOR: _descriptor.EnumDescriptor
+    ATTR_KIND_UNSPECIFIED: _AttrKind.ValueType  # 0
+    ATTR_KIND_BOOL: _AttrKind.ValueType  # 1
+    ATTR_KIND_INT: _AttrKind.ValueType  # 2
+    ATTR_KIND_DECIMAL: _AttrKind.ValueType  # 3
+    ATTR_KIND_DATETIME: _AttrKind.ValueType  # 4
+    ATTR_KIND_DATE: _AttrKind.ValueType  # 5
+    ATTR_KIND_STR: _AttrKind.ValueType  # 6
+
+class AttrKind(_AttrKind, metaclass=_AttrKindEnumTypeWrapper):
+    """The kind of the values of an attribute."""
+
+ATTR_KIND_UNSPECIFIED: AttrKind.ValueType  # 0
+ATTR_KIND_BOOL: AttrKind.ValueType  # 1
+ATTR_KIND_INT: AttrKind.ValueType  # 2
+ATTR_KIND_DECIMAL: AttrKind.ValueType  # 3
+ATTR_KIND_DATETIME: AttrKind.ValueType  # 4
+ATTR_KIND_DATE: AttrKind.ValueType  # 5
+ATTR_KIND_STR: AttrKind.ValueType  # 6
+Global___AttrKind: _TypeAlias = AttrKind  # noqa: Y015
+
+class _AttrPurpose:
+    ValueType = _typing.NewType("ValueType", _builtins.int)
+    V: _TypeAlias = ValueType  # noqa: Y015
+
+class _AttrPurposeEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_AttrPurpose.ValueType], _builtins.type):
+    DESCRIPTOR: _descriptor.EnumDescriptor
+    ATTR_PURPOSE_UNSPECIFIED: _AttrPurpose.ValueType  # 0
+    ATTR_PURPOSE_NECESSARY: _AttrPurpose.ValueType  # 1
+    ATTR_PURPOSE_FUNCTIONAL: _AttrPurpose.ValueType  # 2
+    ATTR_PURPOSE_ANALYTICS: _AttrPurpose.ValueType  # 3
+    ATTR_PURPOSE_MARKETING: _AttrPurpose.ValueType  # 4
+
+class AttrPurpose(_AttrPurpose, metaclass=_AttrPurposeEnumTypeWrapper):
+    """Why a value is collected: the categories of a consent of a client."""
+
+ATTR_PURPOSE_UNSPECIFIED: AttrPurpose.ValueType  # 0
+ATTR_PURPOSE_NECESSARY: AttrPurpose.ValueType  # 1
+ATTR_PURPOSE_FUNCTIONAL: AttrPurpose.ValueType  # 2
+ATTR_PURPOSE_ANALYTICS: AttrPurpose.ValueType  # 3
+ATTR_PURPOSE_MARKETING: AttrPurpose.ValueType  # 4
+Global___AttrPurpose: _TypeAlias = AttrPurpose  # noqa: Y015
 
 @_typing.final
 class AttrValue(_message.Message):
@@ -63,3 +112,31 @@ class AttrValue(_message.Message):
     def WhichOneof(self, oneof_group: _WhichOneofArgType_value) -> _WhichOneofReturnType_value | None: ...
 
 Global___AttrValue: _TypeAlias = AttrValue  # noqa: Y015
+
+@_typing.final
+class AttrInfo(_message.Message):
+    """An attribute as a client sees it in the metadata."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    NAME_FIELD_NUMBER: _builtins.int
+    KIND_FIELD_NUMBER: _builtins.int
+    PURPOSE_FIELD_NUMBER: _builtins.int
+    name: _builtins.str
+    """its full name, `auth.profiles.display_name`"""
+    kind: Global___AttrKind.ValueType
+    purpose: Global___AttrPurpose.ValueType
+    def __init__(
+        self,
+        *,
+        name: _builtins.str = ...,
+        kind: Global___AttrKind.ValueType = ...,
+        purpose: Global___AttrPurpose.ValueType = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["kind", b"kind", "name", b"name", "purpose", b"purpose"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___AttrInfo: _TypeAlias = AttrInfo  # noqa: Y015

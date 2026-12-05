@@ -3,6 +3,7 @@ syntax = "proto3";
 package ingot_auth.api.metadata.v1;
 
 import "google/api/annotations.proto";
+import "ingot_auth/api/attrs/v1/attrs.proto";
 
 // The methods and the step-up as the consumers read them: a client asks
 // for them before signing in, so a server gives anyone PERMISSION_CAN_READ by
@@ -60,4 +61,6 @@ message GetMetadataResponse {
   reserved "profile", "session";
   repeated Method methods = 3;
   StepUp step_up = 4;
+  // the attributes of a profile a signed-in user reads its own
+  repeated ingot_auth.api.attrs.v1.AttrInfo profile_attrs = 5;
 }

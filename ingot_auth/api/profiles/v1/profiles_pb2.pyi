@@ -8,6 +8,7 @@ from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
+from ingot_auth.api.attrs.v1 import attrs_pb2 as _attrs_pb2
 import builtins as _builtins
 import sys
 import typing as _typing
@@ -129,6 +130,7 @@ class GetOwnProfileResponse(_message.Message):
     PERMISSIONS_FIELD_NUMBER: _builtins.int
     HASH_FIELD_NUMBER: _builtins.int
     STEP_UP_FIELD_NUMBER: _builtins.int
+    ATTR_VALUES_FIELD_NUMBER: _builtins.int
     hash: _builtins.str
     """that of the trailing metadata of the replies"""
     @_builtins.property
@@ -137,16 +139,21 @@ class GetOwnProfileResponse(_message.Message):
 
     @_builtins.property
     def step_up(self) -> Global___StepUp: ...
+    @_builtins.property
+    def attr_values(self) -> _containers.RepeatedCompositeFieldContainer[_attrs_pb2.AttrValue]:
+        """the values of the attributes it reads its own, by their full names"""
+
     def __init__(
         self,
         *,
         permissions: _abc.Mapping[_builtins.str, _builtins.int] | None = ...,
         hash: _builtins.str = ...,
         step_up: Global___StepUp | None = ...,
+        attr_values: _abc.Iterable[_attrs_pb2.AttrValue] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["step_up", b"step_up"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["hash", b"hash", "permissions", b"permissions", "step_up", b"step_up"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["attr_values", b"attr_values", "hash", b"hash", "permissions", b"permissions", "step_up", b"step_up"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 

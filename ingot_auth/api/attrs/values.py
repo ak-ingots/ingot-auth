@@ -1,18 +1,38 @@
 """The values of the attributes as messages."""
 
-__all__ = ("build_attr_value", "build_attr_value_message", "build_attr_values")
+__all__ = (
+    "build_attr_info_message",
+    "build_attr_value",
+    "build_attr_value_message",
+    "build_attr_values",
+)
 
 import datetime
 import decimal
 import typing as t
 
-from ingot_auth.attrs import AuthAttrValue
+from ingot_auth.attrs import AuthAttrInfo, AuthAttrPurpose, AuthAttrValue
 
 from .errors import AuthAttrValueInvalidError
 from .v1 import attrs_pb2
 
 if t.TYPE_CHECKING:
     from collections.abc import Iterable
+
+KINDS: t.Final = {
+    "bool": attrs_pb2.ATTR_KIND_BOOL,
+    "int": attrs_pb2.ATTR_KIND_INT,
+    "decimal": attrs_pb2.ATTR_KIND_DECIMAL,
+    "datetime": attrs_pb2.ATTR_KIND_DATETIME,
+    "date": attrs_pb2.ATTR_KIND_DATE,
+    "str": attrs_pb2.ATTR_KIND_STR,
+}
+PURPOSES: t.Final = {
+    AuthAttrPurpose.NECESSARY: attrs_pb2.ATTR_PURPOSE_NECESSARY,
+    AuthAttrPurpose.FUNCTIONAL: attrs_pb2.ATTR_PURPOSE_FUNCTIONAL,
+    AuthAttrPurpose.ANALYTICS: attrs_pb2.ATTR_PURPOSE_ANALYTICS,
+    AuthAttrPurpose.MARKETING: attrs_pb2.ATTR_PURPOSE_MARKETING,
+}
 
 
 def build_attr_values(
@@ -85,3 +105,10 @@ def build_attr_value_message(name: str, value: AuthAttrValue) -> attrs_pb2.AttrV
     else:
         message.str_value = value
     return message
+
+
+def build_attr_info_message(info: AuthAttrInfo) -> attrs_pb2.AttrInfo:
+    """Internal: the message of an attribute as the metadata gives it."""
+    return attrs_pb2.AttrInfo(
+        name=info.name, kind=KINDS[info.kind], purpose=PURPOSES[info.purpose]
+    )

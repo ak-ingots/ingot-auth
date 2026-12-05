@@ -29,7 +29,7 @@ a coming release the old names take them and `*_temp` goes.
 | `AuthGrpcNicknameBinding` | `Nickname` of `ingot_auth.api.methods.nickname.v1`: `SignUp`, `SignIn` |
 | `AuthGrpcEmailCodeBinding` | `EmailCode` of `ingot_auth.api.methods.email_code.v1`: `StartSignUp`, `StartSignIn` |
 | `AuthGrpcFlowsBinding` | `SignUp` of `ingot_auth.api.sign_up.v1` and `SignIn` of `ingot_auth.api.sign_in.v1`: `AnswerSignUp`, `AnswerSignIn`, the answers of a method of more steps; `SignOut` of `ingot_auth.api.sign_out.v1`, the sign-out of the caller of the token, open to any; `AuthGrpcSignUpBinding`, `AuthGrpcSignInBinding`, `AuthGrpcSignOutBinding` apart |
-| `AuthGrpcProfilesBinding` | `Profiles` of `ingot_auth.api.profiles.v1`: `GetOwnProfile`, the profile of the caller |
+| `AuthGrpcProfilesBinding` | `Profiles` of `ingot_auth.api.profiles.v1`: `GetOwnProfile`, the profile of the caller; `Attrs` of `ingot_auth.api.profiles.attrs.v1`: `SetOwnAttr`, `SetAttr`, the values of the attributes |
 | `AuthGrpcSessionsBinding` | `Sessions` of `ingot_auth.api.sessions.v1`: `ListOwnSessions`, `RevokeOwnSession`, `RevokeOtherSessions`, the sessions of the caller's own; `ListSessions`, the open ones of a profile; `ListClosedSessions`, the closed ones, the record of the sign-ins, a slice at a time, the slices `ListSlices` and `DeleteSlice` of `Slices` of `ingot_auth.api.sessions.slices.v1`; `RevokeSessions`, every open one of a profile; `SweepSessions`, the expired ones |
 | `AuthGrpcAccessBinding` | `Groups` and `Members` of `ingot_auth.api.access.*.v1`; `AuthGrpcGroupsBinding`, `AuthGrpcMembersBinding` apart |
 | `AuthGrpcActivitiesBinding` | `Activities` of `ingot_auth.api.activities.v1`: `ListActivities`, the activity log, for the auditors, a slice at a time; `Slices` of `ingot_auth.api.activities.slices.v1`: `ListSlices`, `DeleteSlice` |
@@ -152,6 +152,7 @@ uv add 'ingot-auth[starlette]'
 | `AuthStarletteSignOutEndpoint` | `POST /v1/session:signOut` |
 | `AuthStarletteOwnSessionsEndpoint` | `GET /v1/ownSessions`, `POST /v1/ownSessions/{session_uid}:revoke`, `POST /v1/ownSessions:revokeOthers`, the sessions of the caller's own |
 | `AuthStarletteOwnProfileEndpoint` | `GET /v1/ownProfile`, the profile of the caller, its permissions, its step-up and its hash |
+| `AuthStarletteOwnProfileAttrsEndpoint` | `POST /v1/ownProfile/attrs:set`, an attribute of the profile of the caller |
 | `AuthStarletteOwnPinEndpoint` | `POST /v1/ownPin:set`, `POST /v1/ownPin:change`, `POST /v1/ownPin:delete`, the PIN of the caller, of a project that takes it |
 
 The version in a route is that of the service, not of the API as a whole:

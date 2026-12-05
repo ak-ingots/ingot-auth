@@ -8,6 +8,10 @@ HTTP mix them in, each its own form, so that both transports tell alike.
 __all__ = (
     "BaseAuthStatus",
     "AuthAttemptNotFoundStatus",
+    "AuthAttrInvalidStatus",
+    "AuthAttrNotFoundStatus",
+    "AuthAttrRefusedStatus",
+    "AuthAttrValueInvalidStatus",
     "AuthGroupNotFoundStatus",
     "AuthIdentityConflictStatus",
     "AuthMethodDeniedStatus",
@@ -38,6 +42,7 @@ from google.rpc import code_pb2
 from ingots.defaults.operations import OperationPermissionsError
 
 from ingot_auth.access.groups import AuthGroupError, AuthGroupNotFoundError
+from ingot_auth.attrs import AuthAttrInvalidError
 from ingot_auth.caches import AuthAttemptNotFoundError
 from ingot_auth.methods import (
     AuthMethodDeniedError,
@@ -47,6 +52,7 @@ from ingot_auth.methods import (
     AuthMethodUnsupportedError,
 )
 from ingot_auth.methods.password import AuthPasswordRefusedError
+from ingot_auth.profiles.attrs import AuthAttrNotFoundError, AuthAttrRefusedError
 from ingot_auth.sessions import (
     AuthOwnSessionNotFoundError,
     AuthSessionExpiredError,
@@ -70,6 +76,7 @@ from ingot_auth.storages import (
     AuthSliceNotFoundError,
 )
 
+from .attrs.errors import AuthAttrValueInvalidError
 from .step_up import get_proof_names
 
 
@@ -88,6 +95,59 @@ class BaseAuthStatus:
     def _get_error_metadata(self, error: Exception) -> dict[str, str]:
         """The metadata of the status: none here."""
         return {}
+
+
+class AuthAttrInvalidStatus(BaseAuthStatus):
+    """A value refused by its attribute: tells the attribute and why."""
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthAttrInvalidError
+    RPC_CODE = code_pb2.INVALID_ARGUMENT
+    REASON = "ATTR_INVALID"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        invalid = t.cast(AuthAttrInvalidError, error)
+        return {"attr": invalid.attr, "reason": invalid.reason}
+
+
+class AuthAttrValueInvalidStatus(BaseAuthStatus):
+    """A message of a value of no kind: tells the name it is of."""
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthAttrValueInvalidError
+    RPC_CODE = code_pb2.INVALID_ARGUMENT
+    REASON = "ATTR_VALUE_INVALID"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        return {"name": t.cast(AuthAttrValueInvalidError, error).name}
+
+
+class AuthAttrNotFoundStatus(BaseAuthStatus):
+    """No attribute of the profiles has the name: tells it."""
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthAttrNotFoundError
+    RPC_CODE = code_pb2.NOT_FOUND
+    REASON = "ATTR_NOT_FOUND"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        return {"name": t.cast(AuthAttrNotFoundError, error).name}
+
+
+class AuthAttrRefusedStatus(BaseAuthStatus):
+    """
+    A value breaks policies of its attribute: tells the attribute and the
+    policies, separated by commas, in the order of their group.
+    """
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthAttrRefusedError
+    RPC_CODE = code_pb2.INVALID_ARGUMENT
+    REASON = "ATTR_REFUSED"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        refused = t.cast(AuthAttrRefusedError, error)
+        return {"attr": refused.attr, "policies": ",".join(refused.policies)}
 
 
 class AuthGroupNotFoundStatus(BaseAuthStatus):

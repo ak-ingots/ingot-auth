@@ -26,7 +26,10 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
   the kind of the parameter of its class, its purpose, its check; the
   message of a value, `AttrValue`, in `api/attrs/v1/`.
 - `profiles/`: the profile of the caller, as its client sees it, and its
-  hash, `hashes.py`.
+  hash, `hashes.py`; `attrs/`, the attributes of a profile,
+  `BaseAuthProfileAttrUnit`, each its flags, operations, policies and
+  event, its value in the document of the profile, the catalogue the name
+  to show, `display_name.py`.
 - `sessions/`: a session is kept by the hash of its token. Strategies in
   slots, none by default:
   - `lifetime`: sliding, fixed or both; the time seen written once an

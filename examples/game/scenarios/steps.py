@@ -166,6 +166,7 @@ class GameMixin(TestCase):
         self.sign_in = game.auth_sign_in
         self.sign_out = game.auth_sign_out
         self.profiles = game.auth_profiles
+        self.profile_attrs = game.auth_profiles_attrs
         self.pin = game.auth_step_up_pin
         self.sessions = game.auth_sessions
         self.metadata = game.auth_metadata
