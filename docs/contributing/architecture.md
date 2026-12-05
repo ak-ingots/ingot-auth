@@ -21,6 +21,10 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
 
 ## The domains
 
+- `attrs/`: the base of the attributes, `BaseAuthAttrUnit`, a unit bound by
+  a slot where it is used, its full name its domain, its value a scalar of
+  the kind of the parameter of its class, its purpose, its check; the
+  message of a value, `AttrValue`, in `api/attrs/v1/`.
 - `profiles/`: the profile of the caller, as its client sees it, and its
   hash, `hashes.py`.
 - `sessions/`: a session is kept by the hash of its token. Strategies in

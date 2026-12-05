@@ -145,7 +145,7 @@ disable_error_code = ["explicit-override"]
 
 [[tool.mypy.overrides]]
 # googleapis-common-protos ships the stubs of its code, without py.typed
-module = ["google.api", "google.api.*", "google.rpc", "google.rpc.*"]
+module = ["google.api", "google.api.*", "google.rpc", "google.rpc.*", "google.type", "google.type.*"]
 follow_untyped_imports = true
 
 [tool.towncrier]
