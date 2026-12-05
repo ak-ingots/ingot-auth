@@ -22,22 +22,22 @@ from ingot_auth.contrib.storages.memory import (
     AuthMemoryPinsStorage,
     AuthMemoryProfilesStorage,
 )
+from ingot_auth.policies import AuthLengthConfig
 from ingot_auth.step_up import (
-    AuthStepUpUnit,
     AuthPasswordProof,
     AuthProofLockedError,
     AuthProofNotConfiguredError,
     AuthProofRefusedError,
     AuthSignInRequiredError,
+    AuthStepUpUnit,
 )
-from ingot_auth.policies import AuthLengthConfig
 from ingot_auth.step_up.pin import (
-    AuthPinDigitsPolicy,
-    AuthPinSetPolicies,
     AuthChangeOwnPinParameters,
     AuthDeleteOwnPinParameters,
+    AuthPinDigitsPolicy,
     AuthPinInvalidError,
     AuthPinProof,
+    AuthPinSetPolicies,
     AuthPinUnit,
     AuthProvedSetOwnPinParameters,
     AuthResetPinParameters,
@@ -50,6 +50,7 @@ from ingot_auth.storages import (
     AuthProfileNotFoundError,
     AuthSessionCloseReason,
 )
+
 from tests import QUIET, ROOT, find_activities
 from tests.methods.test_password import TstScryptHasher
 from tests.step_up.test_step_up import (

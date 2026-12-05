@@ -10,23 +10,14 @@ import grpc
 from ingot_grpcio.grpc.errors import GrpcError
 
 from ingot_auth.api.attrs.v1 import attrs_pb2
+from ingot_auth.caches import AuthAttemptNotFoundError
+from ingot_auth.contrib.transports.grpcio.attrs import (
+    build_attr_values,
+)
 from ingot_auth.contrib.transports.grpcio.base import (
     get_bearer_token,
     get_peer_ip,
 )
-from ingot_auth.contrib.transports.grpcio.attrs import (
-    build_attr_values,
-)
-from ingot_auth.step_up.pin import AuthPinInvalidError, AuthPinProof
-from ingot_auth.step_up import (
-    AuthProofLockedError,
-    AuthProofNotConfiguredError,
-    AuthProofRefusedError,
-    AuthProofRequiredError,
-    AuthPasswordProof,
-    AuthSignInRequiredError,
-)
-from ingot_auth.caches import AuthAttemptNotFoundError
 from ingot_auth.contrib.transports.grpcio.challenges import build_challenge
 from ingot_auth.methods import (
     AuthMethodDeniedError,
@@ -40,12 +31,20 @@ from ingot_auth.sessions import (
     AuthSessionExpiredError,
     AuthSessionsLimitError,
 )
+from ingot_auth.step_up import (
+    AuthPasswordProof,
+    AuthProofLockedError,
+    AuthProofNotConfiguredError,
+    AuthProofRefusedError,
+    AuthProofRequiredError,
+    AuthSignInRequiredError,
+)
+from ingot_auth.step_up.pin import AuthPinInvalidError, AuthPinProof
 from ingot_auth.storages import (
     AuthIdentityConflictError,
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
-
 
 from .fixtures import TstProject
 

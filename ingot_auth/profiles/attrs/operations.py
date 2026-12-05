@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from ingots.defaults.operations import Permissions
 
 from ingot_auth.activities import AuthActivityContext
-
 from ingot_auth.registry.operations import (
     AuthDeleteItemParameters,
     AuthProvedDeleteItemParameters,
@@ -30,8 +29,9 @@ from ingot_auth.step_up import BaseAuthProvedOperation
 from ingot_auth.storages import AuthAttr, BaseAuthAttrsStorage
 
 if t.TYPE_CHECKING:
-    from . import AuthAttrsUnit
     from ingot_auth.project import AuthProject
+
+    from . import AuthAttrsUnit
 
 
 class BaseAuthAttrsOperation[ParametersType, ResultType](

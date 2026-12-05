@@ -10,9 +10,9 @@ from ingots.puer import Slot
 
 from ingot_auth.__main__ import (
     AuthMemoryProject,
+    AuthMemoryUnit,
     AuthMonthlyMemoryClosedSessionsStorage,
     AuthMonthlyMemorySessionsStorage,
-    AuthMemoryUnit,
     AuthMonthlyMemoryStorage,
 )
 from ingot_auth.activities import AuthListActivitiesParameters
@@ -26,10 +26,11 @@ from ingot_auth.storages import (
     AuthSessionRecord,
     AuthSlice,
 )
+
 from tests import (
+    ROOT,
     CommandsMixin,
     OperationsMixin,
-    ROOT,
     find_activities,
     get_sessions,
 )

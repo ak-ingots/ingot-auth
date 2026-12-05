@@ -11,7 +11,7 @@ from ingot_auth.storages import (
 )
 
 from ..collection import AuthMongoDbCollectionMixin
-from ..values import build_bson_attr_values, build_attr_values
+from ..values import build_attr_values, build_bson_attr_values
 
 
 class AuthMongoDbSignUpRecordsStorage(

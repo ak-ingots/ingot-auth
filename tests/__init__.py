@@ -29,18 +29,10 @@ from ingot_auth.metadata import (
 from ingot_auth.methods.email_code import (
     AuthEmailCodeMethod,
 )
-from ingot_auth.methods.password import AuthPassword
-from ingot_auth.project import AuthProject
-from ingot_auth.storages import (
-    AuthActivityQuery,
-    AuthActivityRecord,
-    AuthClosedSessionQuery,
-    AuthSessionRecord,
-)
-from ingot_auth.step_up.pin import AuthPinUnit
 from ingot_auth.methods.nickname import (
     AuthNicknameMethod,
 )
+from ingot_auth.methods.password import AuthPassword
 from ingot_auth.profiles import (
     AuthProfilesUnit,
 )
@@ -50,11 +42,12 @@ from ingot_auth.profiles.attrs import (
 from ingot_auth.profiles.tags import (
     AuthTagsUnit,
 )
-from ingot_auth.sessions.attrs import (
-    AuthSessionAttrsUnit,
-)
+from ingot_auth.project import AuthProject
 from ingot_auth.sessions import (
     AuthSessionsUnit,
+)
+from ingot_auth.sessions.attrs import (
+    AuthSessionAttrsUnit,
 )
 from ingot_auth.sessions.presets import (
     AuthSessionPresetsUnit,
@@ -64,6 +57,13 @@ from ingot_auth.sign_in import (
 )
 from ingot_auth.sign_up import (
     AuthSignUpUnit,
+)
+from ingot_auth.step_up.pin import AuthPinUnit
+from ingot_auth.storages import (
+    AuthActivityQuery,
+    AuthActivityRecord,
+    AuthClosedSessionQuery,
+    AuthSessionRecord,
 )
 from ingot_auth.testing.methods import (
     AuthTestingMethod,

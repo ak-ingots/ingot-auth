@@ -5,9 +5,10 @@ __all__ = ("AuthGrpcNicknameServicer",)
 import typing as t
 
 from ingot_auth.api import AuthNicknameRpc
+from ingot_auth.api.methods.nickname.v1 import nickname_pb2, nickname_pb2_grpc
+
 from ..base import Context
 from .base import BaseAuthGrpcMethodServicer
-from ingot_auth.api.methods.nickname.v1 import nickname_pb2, nickname_pb2_grpc
 
 if t.TYPE_CHECKING:
     from ingot_auth.project import AuthProject

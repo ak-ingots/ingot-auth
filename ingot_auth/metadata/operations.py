@@ -18,8 +18,9 @@ from .data import (
 )
 
 if t.TYPE_CHECKING:
-    from . import AuthMetadataUnit
     from ingot_auth.project import AuthProject
+
+    from . import AuthMetadataUnit
 
 
 class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):

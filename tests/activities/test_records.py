@@ -13,6 +13,7 @@ from ingot_auth.profiles import (
     AuthSetProfileTagsParameters,
 )
 from ingot_auth.sessions import AuthRevokeOwnSessionParameters
+from ingot_auth.sessions.presets.operations import AuthUnbindSessionAttrParameters
 from ingot_auth.sign_in import AuthSignedIn, AuthStartSignInParameters
 from ingot_auth.sign_up import AuthSignedUp, AuthStartSignUpParameters
 from ingot_auth.storages import (
@@ -26,8 +27,8 @@ from ingot_auth.storages import (
     AuthSessionPresetBinding,
     AuthTag,
 )
-from ingot_auth.sessions.presets.operations import AuthUnbindSessionAttrParameters
 from ingot_auth.testing.methods import AuthTestingMethod, AuthTestingStart
+
 from tests import OperationsMixin, find_activities
 
 

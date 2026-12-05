@@ -23,10 +23,11 @@ from ingot_auth.storages import (
 from ..groups import AuthGroupNotFoundError
 
 if t.TYPE_CHECKING:
-    from . import AuthMembersUnit
     from ingots.defaults.operations import OperationMetadata
 
     from ingot_auth.project import AuthProject
+
+    from . import AuthMembersUnit
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

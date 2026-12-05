@@ -15,10 +15,10 @@ from ingots.puer import Entity
 from ..data import AuthProof, AuthProofState
 
 if t.TYPE_CHECKING:
-    from ingot_auth.storages import AuthProfileSecrets
     from ingots.defaults.operations import Caller
 
     from ingot_auth.project import AuthProject
+    from ingot_auth.storages import AuthProfileSecrets
 
 
 class BaseAuthProofVerifier[ProofType: AuthProof](Entity):

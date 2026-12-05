@@ -1,5 +1,5 @@
-import datetime
 import dataclasses
+import datetime
 import os
 import typing as t
 import unittest
@@ -9,9 +9,9 @@ from ingots.defaults.operations import Caller, OperationPermissionsError
 from ingots.puer import Slot
 
 from ingot_auth.__main__ import (
-    AuthMonthlyMemoryStorage,
     AuthMemoryProject,
     AuthMemorySessionsUnit,
+    AuthMonthlyMemoryStorage,
 )
 from ingot_auth.activities import (
     AuthActivitiesUnit,
@@ -32,23 +32,24 @@ from ingot_auth.registry.operations import (
 )
 from ingot_auth.slices import AuthDeleteSliceParameters, AuthListSlicesParameters
 from ingot_auth.storages import (
-    AuthActivityQuery,
-    AuthSliceNotDeletableError,
-    BaseAuthArchiveStorage,
-    AuthDailySlicing,
-    AuthMonthlySlicing,
-    AuthWeeklySlicing,
-    AuthYearlySlicing,
     AuthActivityAction,
+    AuthActivityQuery,
     AuthAttr,
     AuthAttrType,
+    AuthDailySlicing,
+    AuthMonthlySlicing,
     AuthSessionAttr,
     AuthSessionAttrSource,
     AuthSlice,
+    AuthSliceNotDeletableError,
     AuthTag,
+    AuthWeeklySlicing,
+    AuthYearlySlicing,
+    BaseAuthArchiveStorage,
 )
 from ingot_auth.testing.contracts import create_record
-from tests import CommandsMixin, OperationsMixin, ROOT, find_activities, masks
+
+from tests import ROOT, CommandsMixin, OperationsMixin, find_activities, masks
 
 
 class SwallowActivitiesUnit(AuthActivitiesUnit):

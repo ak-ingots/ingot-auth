@@ -27,8 +27,9 @@ from ingot_auth.step_up import BaseAuthProvedOperation
 from ingot_auth.storages import AuthTag, BaseAuthTagsStorage
 
 if t.TYPE_CHECKING:
-    from . import AuthTagsUnit
     from ingot_auth.project import AuthProject
+
+    from . import AuthTagsUnit
 
 
 class BaseAuthTagsOperation[ParametersType, ResultType](

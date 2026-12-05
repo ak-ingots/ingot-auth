@@ -33,13 +33,13 @@ import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from ingot_mail.mail import Mail
 from ingots.defaults.operations import (
     OperationMetadata,
     PermissionFlags,
     Permissions,
     PermissionsSlot,
 )
-from ingot_mail.mail import Mail
 from ingots.puer import Factory
 
 from ingot_auth.methods import (

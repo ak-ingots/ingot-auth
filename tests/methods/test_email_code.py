@@ -4,20 +4,12 @@ import typing as t
 import unittest
 from unittest import mock
 
+from ingot_mail.contrib.memory import MemoryMailer
+from ingot_mail.mail import Mail
 from ingots.defaults.operations import Caller, Permissions
 from ingots.puer import Slot
-from ingot_mail.mail import Mail
-from ingot_mail.contrib.memory import MemoryMailer
 
 from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
-from ingot_auth.methods.email_code import (
-    AuthEmailCodeConfigs,
-    AuthEmailCodeMethod,
-    AuthEmailCodeStart,
-    AuthEmailCodeState,
-    AuthEmailSignUpPolicies,
-    AuthSendCodeParameters,
-)
 from ingot_auth.methods import (
     AuthChallenge,
     AuthCodeChallenge,
@@ -25,6 +17,14 @@ from ingot_auth.methods import (
     AuthMethodRefusedError,
     AuthMethodsUnit,
     AuthVerified,
+)
+from ingot_auth.methods.email_code import (
+    AuthEmailCodeConfigs,
+    AuthEmailCodeMethod,
+    AuthEmailCodeStart,
+    AuthEmailCodeState,
+    AuthEmailSignUpPolicies,
+    AuthSendCodeParameters,
 )
 from ingot_auth.policies import AuthLengthConfig, AuthLengthPolicy
 from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
@@ -39,8 +39,8 @@ from ingot_auth.sign_up import (
     AuthAnswerSignUpParameters,
     AuthSignedUp,
     AuthSignUpChallenge,
-    AuthSignUpUnit,
     AuthSignUpResult,
+    AuthSignUpUnit,
     AuthStartSignUpParameters,
 )
 

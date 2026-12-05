@@ -5,6 +5,7 @@ __all__ = ("AuthStarletteProfileHashMiddleware",)
 import typing as t
 
 from ingot_auth.api import PROFILE_HASH_KEY
+
 from .base import PROFILE_HASH_STATE
 
 if t.TYPE_CHECKING:

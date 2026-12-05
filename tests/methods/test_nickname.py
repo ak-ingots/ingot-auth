@@ -12,6 +12,12 @@ from ingots.defaults.operations import (
 from ingots.puer import Slot
 
 from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
+from ingot_auth.methods import (
+    AuthMethodInvalidError,
+    AuthMethodRefusedError,
+    AuthMethodsUnit,
+    AuthVerified,
+)
 from ingot_auth.methods.nickname import (
     AuthNicknameConfigs,
     AuthNicknameMethod,
@@ -24,12 +30,6 @@ from ingot_auth.methods.password import (
     AuthPasswordSetParameters,
     AuthPasswordSetPolicies,
     AuthScryptPasswordHasher,
-)
-from ingot_auth.methods import (
-    AuthMethodInvalidError,
-    AuthMethodRefusedError,
-    AuthMethodsUnit,
-    AuthVerified,
 )
 from ingot_auth.policies import (
     AuthChars,

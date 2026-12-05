@@ -4,10 +4,10 @@ from unittest import mock
 
 from ingots.puer import Slot
 
-from ingot_auth.__main__ import AuthMonthlyMemoryStorage, AuthMemorySignInUnit
+from ingot_auth.__main__ import AuthMemorySignInUnit, AuthMonthlyMemoryStorage
+from ingot_auth.activities import AuthListActivitiesParameters
 from ingot_auth.auth import AuthUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
-from ingot_auth.activities import AuthListActivitiesParameters
 from ingot_auth.project import AuthProject
 from ingot_auth.sessions import (
     AuthFixedLifetime,
@@ -22,7 +22,6 @@ from ingot_auth.storages import AuthSessionCloseReason, AuthSessionNotFoundError
 from ingot_auth.testing.methods import AuthTestingStart
 
 from tests import find_activities, get_sessions
-
 from tests.test_sign_in import BaseSignInTestCase, TstMethodsUnit
 
 

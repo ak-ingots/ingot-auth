@@ -26,9 +26,9 @@ from ingot_auth.storages import (
 from .operations import (
     AuthBindSessionAttrOperation,
     AuthCreateSessionPresetOperation,
-    AuthProvedDeleteSessionPresetOperation,
     AuthListSessionPresetBindingsOperation,
     AuthListSessionPresetsOperation,
+    AuthProvedDeleteSessionPresetOperation,
     AuthRenameSessionPresetOperation,
     AuthUnbindSessionAttrOperation,
 )

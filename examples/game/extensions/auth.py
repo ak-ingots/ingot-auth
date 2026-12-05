@@ -21,9 +21,9 @@ from ingot_auth.sessions import (
     AuthSlidingFixedLifetime,
 )
 from ingot_auth.sign_in import AuthFloorTiming, AuthSignInUnit
-from ingot_auth.storages import AuthMonthlySlicing
 from ingot_auth.step_up import AuthEveryCallGuard, AuthStepUpUnit
 from ingot_auth.step_up.pin import AuthPinUnit
+from ingot_auth.storages import AuthMonthlySlicing
 
 
 class AppPasswordHasher(AuthScryptPasswordHasher):

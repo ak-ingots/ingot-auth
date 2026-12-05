@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 from ingots.defaults.operations import OperationMetadata, Permissions
 
+from ingot_auth.activities import AuthActivityContext
 from ingot_auth.methods import (
     AuthMethodDeniedError,
     AuthMethodRefusedError,
@@ -21,17 +22,17 @@ from ingot_auth.methods import (
     AuthVerified,
     BaseAuthFlowOperation,
 )
-from ingot_auth.activities import AuthActivityContext
 from ingot_auth.storages import AuthActivityAction, AuthIdentityNotFoundError
 
 from .data import AuthSignedIn, AuthSignInChallenge
 
 if t.TYPE_CHECKING:
-    from . import AuthSignInUnit
     from collections.abc import Mapping
 
     from ingot_auth.methods import BaseAuthMethod
     from ingot_auth.storages import AuthAttrValue
+
+    from . import AuthSignInUnit
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

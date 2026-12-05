@@ -5,8 +5,9 @@ __all__ = ("AuthGrpcProfilesServicer",)
 import typing as t
 
 from ingot_auth.api import AuthProfilesRpc
-from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 from ingot_auth.api.profiles.v1 import profiles_pb2, profiles_pb2_grpc
+
+from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 
 
 class AuthGrpcProfilesServicer(

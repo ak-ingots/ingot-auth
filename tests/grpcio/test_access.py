@@ -9,15 +9,9 @@ from ingot_auth.api.access.groups.v1 import (
 from ingot_auth.api.access.members.v1 import (
     members_pb2,
 )
-from ingot_auth.api.profiles.attrs.v1 import (
-    attrs_pb2 as profile_attrs_pb2,
-)
-from ingot_auth.api.profiles.tags.v1 import (
-    tags_pb2 as profile_tags_pb2,
-)
-from ingot_auth.api.sessions.attrs.v1 import (
-    attrs_pb2 as session_attrs_pb2,
-)
+from ingot_auth.api.profiles.attrs.v1 import attrs_pb2 as profile_attrs_pb2
+from ingot_auth.api.profiles.tags.v1 import tags_pb2 as profile_tags_pb2
+from ingot_auth.api.sessions.attrs.v1 import attrs_pb2 as session_attrs_pb2
 from ingot_auth.api.sessions.presets.v1 import (
     presets_pb2,
 )
@@ -25,8 +19,7 @@ from ingot_auth.storages import (
     AuthProfile,
 )
 
-
-from .fixtures import GrpcTestCase, NOW, TstAnonymousProject
+from .fixtures import NOW, GrpcTestCase, TstAnonymousProject
 
 
 class AccessTestCase(GrpcTestCase):

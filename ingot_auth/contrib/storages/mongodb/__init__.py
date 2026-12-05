@@ -33,15 +33,15 @@ from ingots.puer import Slot
 
 from ingot_auth.storages import AuthStorage
 
-from .activities import AuthMongoDbActivitiesStorage
 from .access import AuthMongoDbAccessStorage, AuthMongoDbMembersStorage
+from .activities import AuthMongoDbActivitiesStorage
 from .collection import AuthMongoDbCollectionMixin
 from .profiles import (
     AuthMongoDbAttrsStorage,
     AuthMongoDbIdentitiesStorage,
+    AuthMongoDbPinsStorage,
     AuthMongoDbProfilesStorage,
     AuthMongoDbProfileValuesStorage,
-    AuthMongoDbPinsStorage,
     AuthMongoDbSecretsStorage,
     AuthMongoDbTagsStorage,
 )

@@ -10,8 +10,8 @@ from ingot_auth.access.groups import (
 from ingot_auth.access.members import (
     AuthMembersUnit,
 )
-from ingot_auth.contrib.transports.grpcio import (
-    AuthGrpcMetadataBinding,
+from ingot_auth.activities import (
+    AuthActivitiesUnit,
 )
 from ingot_auth.api.access.groups.v1 import (
     groups_pb2,
@@ -19,40 +19,34 @@ from ingot_auth.api.access.groups.v1 import (
 from ingot_auth.api.access.members.v1 import (
     members_pb2,
 )
+from ingot_auth.api.activities.v1 import activities_pb2
 from ingot_auth.api.metadata.v1 import metadata_pb2
+from ingot_auth.api.methods.email_code.v1 import email_code_pb2
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
-from ingot_auth.api.profiles.attrs.v1 import (
-    attrs_pb2 as profile_attrs_pb2,
-)
-from ingot_auth.api.profiles.tags.v1 import (
-    tags_pb2 as profile_tags_pb2,
-)
-from ingot_auth.api.sessions.attrs.v1 import (
-    attrs_pb2 as session_attrs_pb2,
-)
+from ingot_auth.api.profiles.attrs.v1 import attrs_pb2 as profile_attrs_pb2
+from ingot_auth.api.profiles.tags.v1 import tags_pb2 as profile_tags_pb2
+from ingot_auth.api.profiles.v1 import profiles_pb2
+from ingot_auth.api.sessions.attrs.v1 import attrs_pb2 as session_attrs_pb2
 from ingot_auth.api.sessions.presets.v1 import (
     presets_pb2,
 )
-from ingot_auth.api.sign_in.v1 import sign_in_pb2
 from ingot_auth.api.sessions.v1 import sessions_pb2
-from ingot_auth.activities import (
-    AuthActivitiesUnit,
-)
-from ingot_auth.api.activities.v1 import activities_pb2
-from ingot_auth.api.profiles.v1 import profiles_pb2
-from ingot_auth.profiles import (
-    AuthProfilesUnit,
-)
+from ingot_auth.api.sign_in.v1 import sign_in_pb2
 from ingot_auth.api.sign_up.v1 import sign_up_pb2
-from ingot_auth.methods.email_code import (
-    AuthEmailCodeMethod,
+from ingot_auth.contrib.transports.grpcio import (
+    AuthGrpcMetadataBinding,
 )
-from ingot_auth.api.methods.email_code.v1 import email_code_pb2
 from ingot_auth.metadata import (
     AuthMetadataUnit,
 )
+from ingot_auth.methods.email_code import (
+    AuthEmailCodeMethod,
+)
 from ingot_auth.methods.nickname import (
     AuthNicknameMethod,
+)
+from ingot_auth.profiles import (
+    AuthProfilesUnit,
 )
 from ingot_auth.profiles.attrs import (
     AuthAttrsUnit,
@@ -60,14 +54,14 @@ from ingot_auth.profiles.attrs import (
 from ingot_auth.profiles.tags import (
     AuthTagsUnit,
 )
+from ingot_auth.sessions import (
+    AuthSessionsUnit,
+)
 from ingot_auth.sessions.attrs import (
     AuthSessionAttrsUnit,
 )
 from ingot_auth.sessions.presets import (
     AuthSessionPresetsUnit,
-)
-from ingot_auth.sessions import (
-    AuthSessionsUnit,
 )
 from ingot_auth.sign_in import (
     AuthSignInUnit,
@@ -75,7 +69,6 @@ from ingot_auth.sign_in import (
 from ingot_auth.sign_up import (
     AuthSignUpUnit,
 )
-
 
 from .fixtures import (
     GrpcTestCase,

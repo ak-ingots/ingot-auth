@@ -23,8 +23,8 @@ from ingot_auth.cli.registry import (
 )
 from ingot_auth.profiles.attrs.operations import (
     AuthCreateAttrOperation,
-    AuthProvedDeleteAttrOperation,
     AuthListAttrsOperation,
+    AuthProvedDeleteAttrOperation,
     AuthRenameAttrOperation,
 )
 from ingot_auth.registry.operations import (

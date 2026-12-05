@@ -33,6 +33,15 @@ from ingots.puer import Slot, Unit
 
 from ..owners import check_owner
 from .attrs import BaseAuthAttrsStorage
+from .data import (
+    AuthAttr,
+    AuthIdentity,
+    AuthPin,
+    AuthProfile,
+    AuthProfileSecrets,
+    AuthProfileValues,
+    AuthTag,
+)
 from .errors import (
     AuthIdentityConflictError,
     AuthIdentityError,
@@ -45,15 +54,6 @@ from .errors import (
     AuthSecretNotFoundError,
 )
 from .identities import BaseAuthIdentitiesStorage
-from .data import (
-    AuthAttr,
-    AuthIdentity,
-    AuthPin,
-    AuthProfile,
-    AuthProfileSecrets,
-    AuthProfileValues,
-    AuthTag,
-)
 from .pins import BaseAuthPinsStorage
 from .secrets import BaseAuthSecretsStorage
 from .tags import BaseAuthTagsStorage

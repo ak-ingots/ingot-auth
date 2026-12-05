@@ -45,13 +45,13 @@ from ingots.defaults.operations import (
 )
 from ingots.puer import Factory, Unit
 
+from .data import AuthGroupInfo
 from .entities import (
     AuthGroup,
     AuthSignedInGroup,
     AuthSystemGroup,
 )
 from .errors import AuthGroupError, AuthGroupNotFoundError
-from .data import AuthGroupInfo
 from .operations import AuthListGroupsOperation
 from .owners import AuthGroupsOwner, find_group_names
 

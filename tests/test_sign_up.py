@@ -32,8 +32,8 @@ from ingot_auth.sign_up import (
     AuthAnswerSignUpParameters,
     AuthSignedUp,
     AuthSignUpChallenge,
-    AuthSignUpUnit,
     AuthSignUpResult,
+    AuthSignUpUnit,
     AuthStartSignUpParameters,
 )
 from ingot_auth.sign_up.operations import BaseAuthSignUpOperation

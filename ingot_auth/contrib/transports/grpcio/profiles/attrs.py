@@ -4,6 +4,8 @@ __all__ = ("AuthGrpcAttrsServicer",)
 
 import typing as t
 
+from ingot_auth.api.profiles.attrs.v1 import attrs_pb2, attrs_pb2_grpc
+from ingot_auth.api.step_up import parse_proof
 from ingot_auth.registry import AuthItemInvalidError
 from ingot_auth.registry.operations import (
     AuthProvedDeleteItemParameters,
@@ -12,8 +14,6 @@ from ingot_auth.registry.operations import (
 from ingot_auth.storages import AuthAttr, AuthAttrType
 
 from ..base import BaseAuthGrpcServicer, Context
-from ingot_auth.api.step_up import parse_proof
-from ingot_auth.api.profiles.attrs.v1 import attrs_pb2, attrs_pb2_grpc
 
 ATTR_TYPES: t.Final = {
     AuthAttrType.BOOL: attrs_pb2.ATTR_TYPE_BOOL,

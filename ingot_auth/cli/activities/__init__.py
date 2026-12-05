@@ -28,9 +28,8 @@ from .slices import (
 if t.TYPE_CHECKING:
     from ingots.puer import BoundFactory
 
-    from ingot_auth.project import AuthProject
-
     from ingot_auth.activities.operations import AuthListActivitiesOperation
+    from ingot_auth.project import AuthProject
 
 
 class AuthListActivitiesCommand(

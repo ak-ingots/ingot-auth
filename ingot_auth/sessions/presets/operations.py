@@ -39,8 +39,9 @@ from ingot_auth.storages import (
 )
 
 if t.TYPE_CHECKING:
-    from . import AuthSessionPresetsUnit
     from ingot_auth.project import AuthProject
+
+    from . import AuthSessionPresetsUnit
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

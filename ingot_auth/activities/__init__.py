@@ -40,15 +40,15 @@ from ingot_auth.access.groups import AuthGroupsOwner
 from ingot_auth.caches import AuthCaller
 from ingot_auth.storages import AuthActivityAction, AuthActivityRecord
 
+from .data import AuthActivityContext
 from .failures import (
     AuthStrictActivityFailure,
     AuthSwallowActivityFailure,
     BaseAuthActivityFailure,
 )
 from .groups import AuthActivitiesAuditorsGroup
-from .slices import AuthActivitySlicesUnit
-from .data import AuthActivityContext
 from .operations import AuthListActivitiesOperation, AuthListActivitiesParameters
+from .slices import AuthActivitySlicesUnit
 
 if t.TYPE_CHECKING:
     from ingot_auth.project import AuthProject

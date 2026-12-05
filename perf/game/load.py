@@ -14,9 +14,13 @@ from ingots.puer import Slot
 
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
 
-from scenarios.project import GameClient, ScenariosCliUnit, ScenariosConfigs
-from scenarios.project import ScenariosProject
-from scenarios.project import ScenariosSettingsUnit
+from scenarios.project import (
+    GameClient,
+    ScenariosCliUnit,
+    ScenariosConfigs,
+    ScenariosProject,
+    ScenariosSettingsUnit,
+)
 from scenarios.steps import PASSWORD, new_nickname
 
 # how many players are signed up and in at once, the hashes of their passwords

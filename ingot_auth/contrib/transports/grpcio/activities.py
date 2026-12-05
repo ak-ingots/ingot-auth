@@ -15,12 +15,12 @@ from datetime import UTC
 from ingot_grpcio.grpc.services import GrpcService
 
 from ingot_auth.activities import AuthListActivitiesParameters
+from ingot_auth.api.activities.slices.v1 import slices_pb2, slices_pb2_grpc
+from ingot_auth.api.activities.v1 import activities_pb2, activities_pb2_grpc
 from ingot_auth.slices import AuthDeleteSliceParameters, AuthListSlicesParameters
 from ingot_auth.storages import AuthActivityAction, AuthActivityRecord, AuthSlice
 
 from .base import BaseAuthGrpcServicer, Context
-from ingot_auth.api.activities.slices.v1 import slices_pb2, slices_pb2_grpc
-from ingot_auth.api.activities.v1 import activities_pb2, activities_pb2_grpc
 
 #: The action of an activity as the contract names it, each of the domain.
 ACTIONS: t.Final[dict[AuthActivityAction, activities_pb2.Action.ValueType]] = {

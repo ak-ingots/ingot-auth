@@ -20,27 +20,40 @@ from ingots.defaults.settings.configs import BoolConfig
 from ingots.puer import Slot
 from ingots.testing import ProjectFixture
 
-from ingot_auth.cli import AuthCliUnit
 from ingot_auth import AuthProject
 from ingot_auth.__main__ import (
-    AuthMonthlyMemoryStorage,
     AuthMemoryMailUnit,
     AuthMemorySessionsUnit,
     AuthMemorySignInUnit,
+    AuthMonthlyMemoryStorage,
 )
 from ingot_auth.access.groups import (
-    AuthSystemGroup,
     AuthGroup,
     AuthGroupsOwner,
     AuthGroupsUnit,
+    AuthSystemGroup,
 )
 from ingot_auth.access.members import (
     AuthMembersUnit,
 )
+from ingot_auth.api.access.groups.v1 import (
+    groups_pb2_grpc,
+)
+from ingot_auth.api.access.members.v1 import (
+    members_pb2_grpc,
+)
+from ingot_auth.api.methods.nickname.v1 import nickname_pb2_grpc
+from ingot_auth.api.profiles.attrs.v1 import attrs_pb2_grpc as profile_attrs_pb2_grpc
+from ingot_auth.api.profiles.tags.v1 import tags_pb2_grpc as profile_tags_pb2_grpc
+from ingot_auth.api.sessions.attrs.v1 import attrs_pb2_grpc as session_attrs_pb2_grpc
+from ingot_auth.api.sessions.presets.v1 import (
+    presets_pb2_grpc,
+)
 from ingot_auth.auth import AuthUnit
+from ingot_auth.cli import AuthCliUnit
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
+from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
 from ingot_auth.contrib.transports.grpcio import (
-    AuthGrpcPinBinding,
     AuthGrpcAdminBinding,
     AuthGrpcAttrsServicer,
     AuthGrpcEmailCodeBinding,
@@ -52,43 +65,15 @@ from ingot_auth.contrib.transports.grpcio import (
     AuthGrpcNicknameBinding,
     AuthGrpcNicknameServicer,
     AuthGrpcPasswordBinding,
+    AuthGrpcPinBinding,
     AuthGrpcSessionAttrsServicer,
     AuthGrpcSessionPresetsServicer,
     AuthGrpcSessionsBinding,
     AuthGrpcSignOutBinding,
     AuthGrpcTagsServicer,
 )
-from ingot_auth.api.access.groups.v1 import (
-    groups_pb2_grpc,
-)
-from ingot_auth.api.access.members.v1 import (
-    members_pb2_grpc,
-)
 from ingot_auth.contrib.transports.grpcio.base import (
     Context,
-)
-from ingot_auth.api.methods.nickname.v1 import nickname_pb2_grpc
-from ingot_auth.api.profiles.attrs.v1 import (
-    attrs_pb2_grpc as profile_attrs_pb2_grpc,
-)
-from ingot_auth.api.profiles.tags.v1 import (
-    tags_pb2_grpc as profile_tags_pb2_grpc,
-)
-from ingot_auth.api.sessions.attrs.v1 import (
-    attrs_pb2_grpc as session_attrs_pb2_grpc,
-)
-from ingot_auth.api.sessions.presets.v1 import (
-    presets_pb2_grpc,
-)
-from ingot_auth.step_up.pin import AuthPinUnit
-from ingot_auth.step_up import (
-    AuthEveryCallGuard,
-    AuthStepUpUnit,
-)
-from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
-from ingot_auth.methods.email_code import (
-    AuthEmailCodeConfigs,
-    AuthEmailCodeMethod,
 )
 from ingot_auth.logging import AuthLoggingUnit
 from ingot_auth.metadata import (
@@ -97,6 +82,10 @@ from ingot_auth.metadata import (
 from ingot_auth.methods import (
     AuthMethodsUnit,
     BaseAuthMethod,
+)
+from ingot_auth.methods.email_code import (
+    AuthEmailCodeConfigs,
+    AuthEmailCodeMethod,
 )
 from ingot_auth.methods.nickname import (
     AuthNicknameConfigs,
@@ -116,6 +105,11 @@ from ingot_auth.sessions.presets import (
     AuthSessionPresetsUnit,
 )
 from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
+from ingot_auth.step_up import (
+    AuthEveryCallGuard,
+    AuthStepUpUnit,
+)
+from ingot_auth.step_up.pin import AuthPinUnit
 from ingot_auth.storages import (
     AuthAttrValue,
 )

@@ -6,14 +6,14 @@ import typing as t
 import unittest
 from unittest import mock
 
+from ingots.defaults.cli import CommandRunner
 from ingots.defaults.operations import ANONYMOUS, OperationPermissionsError
 from ingots.puer import Slot
-from ingots.defaults.cli import CommandRunner
 
 from ingot_auth.__main__ import (
-    AuthMonthlyMemorySessionsStorage,
     AuthMemoryProject,
     AuthMemoryUnit,
+    AuthMonthlyMemorySessionsStorage,
     AuthMonthlyMemoryStorage,
 )
 from ingot_auth.contrib.storages.memory import (

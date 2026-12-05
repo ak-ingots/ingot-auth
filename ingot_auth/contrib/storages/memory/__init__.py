@@ -32,22 +32,22 @@ from ingots.puer import Slot
 
 from ingot_auth.storages import AuthStorage
 
-from .activities import AuthMemoryActivitiesStorage
 from .access import AuthMemoryAccessStorage, AuthMemoryMembersStorage
+from .activities import AuthMemoryActivitiesStorage
 from .profiles import (
     AuthMemoryAttrsStorage,
     AuthMemoryIdentitiesStorage,
+    AuthMemoryPinsStorage,
     AuthMemoryProfilesStorage,
     AuthMemoryProfileValuesStorage,
-    AuthMemoryPinsStorage,
     AuthMemorySecretsStorage,
     AuthMemoryTagsStorage,
 )
 from .registry import AuthMemoryRegistryStorage
 from .sessions import (
+    AuthMemoryClosedSessionsStorage,
     AuthMemorySessionAttrsStorage,
     AuthMemorySessionPresetsStorage,
-    AuthMemoryClosedSessionsStorage,
     AuthMemorySessionsStorage,
 )
 from .sign_up import AuthMemorySignUpRecordsStorage, AuthMemorySignUpStorage

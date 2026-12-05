@@ -28,8 +28,8 @@ from ingots.puer import Factory, Slot, Unit
 from ingot_auth.access.groups import AuthGroupsOwner
 
 from .attrs import AuthAttrsUnit
-from .groups import AuthProfilesConsumersGroup, AuthProfilesManagersGroup
 from .data import AuthOwnProfile, AuthOwnStepUp
+from .groups import AuthProfilesConsumersGroup, AuthProfilesManagersGroup
 from .operations import (
     AuthGetOwnProfileOperation,
     AuthSetProfileAttrValuesOperation,
