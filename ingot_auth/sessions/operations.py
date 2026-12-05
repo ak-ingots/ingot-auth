@@ -28,8 +28,8 @@ from ingot_auth.storages import (
     AuthSessionNotFoundError,
 )
 
-from .errors import AuthOwnSessionNotFoundError
 from .data import AuthOwnSession, AuthSessionExpired, AuthSessionInfo
+from .errors import AuthOwnSessionNotFoundError
 
 if t.TYPE_CHECKING:
     from collections.abc import Iterable

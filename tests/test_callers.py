@@ -16,9 +16,8 @@ from ingot_auth.sign_up import (
     AuthSignUpUnit,
 )
 
-from tests import masks
-
 from .test_metadata import TstProject
+from tests import masks
 
 
 class AuthCallerTestCase(unittest.TestCase):

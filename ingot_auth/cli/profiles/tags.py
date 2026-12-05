@@ -18,8 +18,8 @@ from ingots.puer import Slot
 from ingot_auth.profiles.operations import AuthSetProfileTagsParameters
 from ingot_auth.profiles.tags.operations import (
     AuthCreateTagOperation,
-    AuthProvedDeleteTagOperation,
     AuthListTagsOperation,
+    AuthProvedDeleteTagOperation,
     AuthRenameTagOperation,
 )
 from ingot_auth.storages import AuthTag

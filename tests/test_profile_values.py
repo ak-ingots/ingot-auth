@@ -35,7 +35,8 @@ from ingot_auth.storages import (
     AuthProfileValues,
     AuthTag,
 )
-from tests import CommandsMixin, OperationsMixin, ROOT
+
+from tests import ROOT, CommandsMixin, OperationsMixin
 
 NOW = datetime.datetime(2026, 11, 15, 12, tzinfo=datetime.UTC)
 

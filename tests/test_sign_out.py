@@ -7,6 +7,7 @@ from ingots.defaults.operations import ANONYMOUS, Caller
 
 from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.storages import AuthSessionCloseReason, AuthSessionNotFoundError
+
 from tests import ROOT, get_session
 
 

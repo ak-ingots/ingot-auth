@@ -15,7 +15,6 @@ from ingots.defaults.operations import (
 )
 from ingots.puer import Factory, Unit
 
-
 from .operations import (
     AuthAddMemberOperation,
     AuthListMemberGroupsOperation,

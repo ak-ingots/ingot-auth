@@ -4,10 +4,11 @@ import typing as t
 
 from ingots.perf import LoadClient, LoadGroup, PerfUnit
 from ingots.puer import Slot
-from load import GamePerfProject, PlayersSeed, SeededPlayer, get_client
-from scenarios.steps import PASSWORD
 
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
+
+from load import GamePerfProject, PlayersSeed, SeededPlayer, get_client
+from scenarios.steps import PASSWORD
 
 
 class SigningIn(LoadClient["PerfProject", "SigningInGroup"]):

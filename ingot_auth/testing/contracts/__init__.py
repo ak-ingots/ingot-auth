@@ -33,8 +33,8 @@ __all__ = (
     "create_session",
 )
 
-from .activities import AuthActivitiesStorageContract, create_record
 from .access import AuthMembersStorageContract
+from .activities import AuthActivitiesStorageContract, create_record
 from .cache import (
     AuthAttemptsCacheContract,
     AuthCallersCacheContract,
@@ -43,9 +43,9 @@ from .cache import (
 )
 from .profiles import (
     AuthIdentitiesStorageContract,
-    AuthProfileValuesStorageContract,
-    AuthProfilesStorageContract,
     AuthPinsStorageContract,
+    AuthProfilesStorageContract,
+    AuthProfileValuesStorageContract,
     AuthSecretsStorageContract,
 )
 from .sessions import AuthSessionsStorageContract, create_session

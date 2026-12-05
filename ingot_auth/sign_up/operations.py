@@ -27,11 +27,12 @@ from ingot_auth.storages import (
 from .data import AuthSignedUp, AuthSignUpChallenge
 
 if t.TYPE_CHECKING:
-    from . import AuthSignUpUnit
     from collections.abc import Mapping
 
     from ingot_auth.methods import BaseAuthMethod
     from ingot_auth.storages import AuthAttrValue
+
+    from . import AuthSignUpUnit
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

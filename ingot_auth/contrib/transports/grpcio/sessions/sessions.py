@@ -6,8 +6,9 @@ import typing as t
 
 from ingot_auth.api import AuthSessionsRpc
 from ingot_auth.api.sessions.rpcs import CLOSE_REASONS
-from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 from ingot_auth.api.sessions.v1 import sessions_pb2, sessions_pb2_grpc
+
+from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 
 
 class AuthGrpcSessionsServicer(

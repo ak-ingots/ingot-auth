@@ -24,16 +24,15 @@ from ingot_auth.contrib.caches.redis import AuthRedisCache
 from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
 from ingot_auth.logging import AuthLoggingUnit
 from ingot_auth.methods import AuthMethodsUnit
-from ingot_auth.settings import AuthSettingsUnit
-from ingot_auth.settings import AuthConfigs
+from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 from ingot_auth.storages import AuthSessionCloseReason
 from ingot_auth.testing.contracts import (
     AuthAttemptsCacheContract,
     AuthCallersCacheContract,
     AuthRegistriesCacheContract,
     AuthSessionsCacheContract,
+    create_session,
 )
-from ingot_auth.testing.contracts import create_session
 from ingot_auth.testing.methods import AuthTestingMethod, AuthTestingState
 
 PORT = os.environ.get("INGOT_AUTH_TEST_REDIS_PORT")

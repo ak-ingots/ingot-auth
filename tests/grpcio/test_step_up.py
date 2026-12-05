@@ -5,16 +5,13 @@ from ingot_grpcio.grpc.errors import GrpcError
 
 from ingot_auth.api.metadata.v1 import metadata_pb2
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
-from ingot_auth.api.profiles.tags.v1 import (
-    tags_pb2 as profile_tags_pb2,
-)
+from ingot_auth.api.profiles.tags.v1 import tags_pb2 as profile_tags_pb2
 from ingot_auth.api.profiles.v1 import profiles_pb2
 from ingot_auth.api.step_up.pin.v1 import pin_pb2
 from ingot_auth.api.step_up.v1 import step_up_pb2
 from ingot_auth.storages import (
     AuthMembership,
 )
-
 
 from .fixtures import GrpcTestCase, TstPinProject, TstStepUpProject
 

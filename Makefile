@@ -26,8 +26,9 @@ check: lint test coverage wheel-test example-test doc cl-check  ## Every check: 
 
 # docs/conf.py is checked too: mypy needs the doc group to see Sphinx.
 .PHONY: lint
-lint: proto-lint  ## black --check, flake8, mypy --strict, the contract by Buf
+lint: proto-lint  ## black --check, isort --check, flake8, mypy --strict, the contract by Buf
 	uv run black --check --diff $(SRC)
+	uv run isort --check-only --diff $(SRC)
 	uv run flake8 $(SRC)
 	uv run --group doc mypy $(filter-out examples perf,$(SRC))
 	# each example an application of its own, its modules at its root: a run
@@ -155,7 +156,8 @@ proto:  ## Generate the code of the .proto files
 		--mypy_out=. --mypy_grpc_out=. $$(find ingot_auth -name '*.proto')
 
 .PHONY: format
-format:  ## Format code with black
+format:  ## Format code with isort and black
+	uv run isort $(SRC)
 	uv run black $(SRC)
 
 

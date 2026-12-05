@@ -16,17 +16,18 @@ from ingots.puer import Factory, Slot, Unit
 
 from ingot_auth.caches import AuthCaller
 from ingot_auth.step_up import (
-    AuthPasswordProof,
-    BaseAuthProofVerifier,
     AuthEveryCallGuard,
+    AuthPasswordProof,
     AuthProof,
     AuthProofNotConfiguredError,
     AuthProofRefusedError,
     AuthProofRequiredError,
     AuthStepUpUnit,
     BaseAuthProofGuard,
+    BaseAuthProofVerifier,
     BaseAuthProvedOperation,
 )
+
 from tests import ROOT
 from tests.methods.test_password import TstAuthUnit, TstProject
 

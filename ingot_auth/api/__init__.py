@@ -38,9 +38,9 @@ from .methods.base import BaseAuthMethodRpc
 from .methods.email_code.rpcs import AuthEmailCodeRpc
 from .methods.nickname.rpcs import AuthNicknameRpc
 from .methods.password.rpcs import AuthPasswordRpc
-from .step_up.pin.rpcs import AuthPinRpc
 from .profiles.rpcs import AuthProfilesRpc
 from .sessions.rpcs import AuthSessionsRpc
 from .sign_in.rpcs import AuthSignInRpc
 from .sign_out.rpcs import AuthSignOutRpc
 from .sign_up.rpcs import AuthSignUpRpc
+from .step_up.pin.rpcs import AuthPinRpc

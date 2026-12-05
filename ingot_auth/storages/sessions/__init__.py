@@ -29,7 +29,6 @@ if t.TYPE_CHECKING:
 from ..owners import check_owner
 from .attrs import BaseAuthSessionAttrsStorage
 from .closed import BaseAuthClosedSessionsStorage
-from .errors import AuthSessionError, AuthSessionNotFoundError
 from .data import (
     AuthClosedSessionQuery,
     AuthSessionAttr,
@@ -39,6 +38,7 @@ from .data import (
     AuthSessionPresetBinding,
     AuthSessionRecord,
 )
+from .errors import AuthSessionError, AuthSessionNotFoundError
 from .presets import BaseAuthSessionPresetsStorage
 
 

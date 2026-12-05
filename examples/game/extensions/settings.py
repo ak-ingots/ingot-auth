@@ -12,8 +12,7 @@ from ingots.puer import Slot
 
 from ingot_auth.methods.email_code import AuthEmailCodeConfigs
 from ingot_auth.methods.nickname import AuthNicknameConfigs
-from ingot_auth.settings import AuthSettingsUnit
-from ingot_auth.settings import AuthConfigs
+from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 
 
 class AppConfigs(

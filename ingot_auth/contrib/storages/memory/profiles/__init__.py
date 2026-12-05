@@ -26,8 +26,8 @@ from .attrs import AuthMemoryAttrsStorage
 from .identities import AuthMemoryIdentitiesStorage
 from .pins import AuthMemoryPinsStorage
 from .secrets import AuthMemorySecretsStorage
-from .values import AuthMemoryProfileValuesStorage
 from .tags import AuthMemoryTagsStorage
+from .values import AuthMemoryProfileValuesStorage
 
 
 class AuthMemoryProfilesStorage(AuthMemoryStateMixin, AuthProfilesStorage):

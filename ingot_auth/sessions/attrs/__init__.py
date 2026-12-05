@@ -23,8 +23,8 @@ from ingot_auth.storages import AuthSessionAttr, BaseAuthSessionAttrsStorage
 
 from .operations import (
     AuthCreateSessionAttrOperation,
-    AuthProvedDeleteSessionAttrOperation,
     AuthListSessionAttrsOperation,
+    AuthProvedDeleteSessionAttrOperation,
     AuthRenameSessionAttrOperation,
 )
 from .values import build_attr_values, check_client_attr_values

@@ -4,6 +4,8 @@ __all__ = ("AuthGrpcTagsServicer",)
 
 import typing as t
 
+from ingot_auth.api.profiles.tags.v1 import tags_pb2, tags_pb2_grpc
+from ingot_auth.api.step_up import parse_proof
 from ingot_auth.registry.operations import (
     AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
@@ -11,8 +13,6 @@ from ingot_auth.registry.operations import (
 from ingot_auth.storages import AuthTag
 
 from ..base import BaseAuthGrpcServicer, Context
-from ingot_auth.api.step_up import parse_proof
-from ingot_auth.api.profiles.tags.v1 import tags_pb2, tags_pb2_grpc
 
 
 class AuthGrpcTagsServicer(BaseAuthGrpcServicer, tags_pb2_grpc.TagsServicer):

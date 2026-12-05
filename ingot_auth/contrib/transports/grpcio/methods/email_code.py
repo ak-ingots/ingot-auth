@@ -5,9 +5,10 @@ __all__ = ("AuthGrpcEmailCodeServicer",)
 import typing as t
 
 from ingot_auth.api import AuthEmailCodeRpc
+from ingot_auth.api.methods.email_code.v1 import email_code_pb2, email_code_pb2_grpc
+
 from ..base import Context
 from .base import BaseAuthGrpcMethodServicer
-from ingot_auth.api.methods.email_code.v1 import email_code_pb2, email_code_pb2_grpc
 
 if t.TYPE_CHECKING:
     from ingot_auth.project import AuthProject

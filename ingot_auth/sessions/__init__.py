@@ -62,15 +62,16 @@ from ingot_auth.access.groups import AuthGroupsOwner
 from ingot_auth.caches import AuthCaller
 from ingot_auth.profiles.hashes import build_profile_hash
 from ingot_auth.step_up import AuthProofState
-from ingot_auth.tokens import build_token
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
     AuthSessionRecord,
 )
+from ingot_auth.tokens import build_token
 
 from .attrs import AuthSessionAttrsUnit
+from .data import AuthOwnSession, AuthSessionExpired, AuthSessionInfo, AuthSessionToken
 from .derivers import AuthNoSessionAttrsDeriver, BaseAuthSessionAttrsDeriver
 from .errors import (
     AuthOwnSessionNotFoundError,
@@ -82,7 +83,6 @@ from .groups import (
     AuthSessionsConsumersGroup,
     AuthSessionsManagersGroup,
 )
-from .data import AuthOwnSession, AuthSessionExpired, AuthSessionInfo, AuthSessionToken
 from .lifetimes import (
     AuthFixedLifetime,
     AuthSlidingFixedLifetime,

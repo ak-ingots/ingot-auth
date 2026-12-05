@@ -10,6 +10,7 @@ from ingot_auth.sessions import (
     AuthRevokeOwnSessionParameters,
 )
 from ingot_auth.storages import AuthSessionCloseReason, AuthSessionNotFoundError
+
 from tests import ROOT, get_session
 
 

@@ -4,10 +4,10 @@ __all__ = ("AuthGrpcMembersServicer",)
 
 import typing as t
 
+from ingot_auth.api.access.members.v1 import members_pb2, members_pb2_grpc
 from ingot_auth.storages import AuthMembership
 
 from ..base import BaseAuthGrpcServicer, Context
-from ingot_auth.api.access.members.v1 import members_pb2, members_pb2_grpc
 
 
 class AuthGrpcMembersServicer(BaseAuthGrpcServicer, members_pb2_grpc.MembersServicer):

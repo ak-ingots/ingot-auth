@@ -56,12 +56,12 @@ from ingot_auth.storages import (
     AuthProfileSecrets,
 )
 
+from ..data import AuthProofState
 from ..errors import (
     AuthProofLockedError,
     AuthProofNotConfiguredError,
     AuthProofRefusedError,
 )
-from ..data import AuthProofState
 from ..verifiers import BaseAuthProofVerifier
 from .data import AuthPinProof
 from .errors import AuthPinInvalidError

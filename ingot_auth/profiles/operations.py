@@ -16,6 +16,7 @@ from ingots.defaults.operations import BaseOperation, OperationMetadata, Permiss
 from ingot_auth.activities import AuthActivityContext
 from ingot_auth.caches import AuthCaller
 from ingot_auth.registry import AuthItemInvalidError
+from ingot_auth.step_up import AuthProofState
 from ingot_auth.storages import (
     ATTR_VALUE_TYPES,
     AuthActivityAction,
@@ -23,8 +24,6 @@ from ingot_auth.storages import (
     AuthProfileNotFoundError,
     AuthProfileValues,
 )
-
-from ingot_auth.step_up import AuthProofState
 
 from .data import AuthOwnProfile, AuthOwnStepUp
 

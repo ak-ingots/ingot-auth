@@ -5,8 +5,9 @@ __all__ = ("AuthGrpcPasswordServicer",)
 import typing as t
 
 from ingot_auth.api import AuthPasswordRpc
-from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 from ingot_auth.api.methods.password.v1 import password_pb2, password_pb2_grpc
+
+from ..base import BaseAuthGrpcServicer, Context, GrpcAuthRpcContext
 
 
 class AuthGrpcPasswordServicer(

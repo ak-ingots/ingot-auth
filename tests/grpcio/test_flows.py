@@ -7,27 +7,26 @@ import re
 import typing as t
 
 import grpc
+from google.protobuf.timestamp_pb2 import Timestamp
 from ingot_grpcio.grpc.errors import GrpcError
 from ingot_mail.contrib.memory import MemoryMailer
-from google.protobuf.timestamp_pb2 import Timestamp
 
-from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.api.access.members.v1 import (
     members_pb2,
 )
+from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.api.metadata.v1 import metadata_pb2
+from ingot_auth.api.methods.email_code.v1 import email_code_pb2
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
+from ingot_auth.api.methods.v1 import challenges_pb2
 from ingot_auth.api.sign_in.v1 import sign_in_pb2
 from ingot_auth.api.sign_up.v1 import sign_up_pb2
-from ingot_auth.api.methods.email_code.v1 import email_code_pb2
-from ingot_auth.api.methods.v1 import challenges_pb2
 from ingot_auth.storages import (
     AuthAttrType,
     AuthMembership,
     AuthSessionAttr,
     AuthSessionAttrSource,
 )
-
 
 from .fixtures import (
     GrpcTestCase,

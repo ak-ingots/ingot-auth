@@ -6,12 +6,12 @@ from unittest import mock
 import grpc
 from ingot_grpcio.grpc.errors import GrpcError
 
-from ingot_auth.contrib.transports.grpcio.sessions.sessions import CLOSE_REASONS
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
 from ingot_auth.api.methods.password.v1 import password_pb2
-from ingot_auth.api.sign_out.v1 import sign_out_pb2
 from ingot_auth.api.sessions.slices.v1 import slices_pb2 as sessions_slices_pb2
 from ingot_auth.api.sessions.v1 import sessions_pb2
+from ingot_auth.api.sign_out.v1 import sign_out_pb2
+from ingot_auth.contrib.transports.grpcio.sessions.sessions import CLOSE_REASONS
 from ingot_auth.sessions import (
     AuthSessionsUnit,
 )
@@ -20,7 +20,6 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
-
 
 from .fixtures import GrpcTestCase, TstNicknameProject
 

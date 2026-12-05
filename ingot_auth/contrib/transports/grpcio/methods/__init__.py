@@ -17,13 +17,14 @@ __all__ = (
 
 from ingot_grpcio.grpc.services import GrpcService
 
+from ingot_auth.api.methods.email_code.v1 import email_code_pb2_grpc
+from ingot_auth.api.methods.nickname.v1 import nickname_pb2_grpc
+from ingot_auth.api.methods.password.v1 import password_pb2_grpc
+
 from .base import BaseAuthGrpcMethodServicer
 from .email_code import AuthGrpcEmailCodeServicer
 from .nickname import AuthGrpcNicknameServicer
 from .password import AuthGrpcPasswordServicer
-from ingot_auth.api.methods.email_code.v1 import email_code_pb2_grpc
-from ingot_auth.api.methods.nickname.v1 import nickname_pb2_grpc
-from ingot_auth.api.methods.password.v1 import password_pb2_grpc
 
 
 class AuthGrpcNicknameBinding:

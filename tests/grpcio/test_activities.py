@@ -6,21 +6,20 @@ import decimal
 import grpc
 from ingot_grpcio.grpc.errors import GrpcError
 
-from ingot_auth.api.methods.nickname.v1 import nickname_pb2
-from ingot_auth.api.sessions.slices.v1 import slices_pb2 as sessions_slices_pb2
 from ingot_auth.api.activities.slices.v1 import slices_pb2
 from ingot_auth.api.activities.v1 import activities_pb2
+from ingot_auth.api.methods.nickname.v1 import nickname_pb2
+from ingot_auth.api.sessions.slices.v1 import slices_pb2 as sessions_slices_pb2
 from ingot_auth.contrib.transports.grpcio.activities import ACTIONS
-from ingot_auth.testing.contracts import create_record
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthMembership,
     AuthSessionCloseReason,
     AuthSessionRecord,
 )
+from ingot_auth.testing.contracts import create_record
 
-
-from .fixtures import GrpcTestCase, HOUR, NOVEMBER, NOW, TstNicknameProject
+from .fixtures import HOUR, NOVEMBER, NOW, GrpcTestCase, TstNicknameProject
 
 
 class ActivitiesTestCase(GrpcTestCase):

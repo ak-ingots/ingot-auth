@@ -17,9 +17,9 @@ from pymongo.errors import DuplicateKeyError
 
 from ingot_auth.storages import (
     AuthProfile,
-    AuthProfileSecrets,
     AuthProfileConflictError,
     AuthProfileNotFoundError,
+    AuthProfileSecrets,
     AuthProfilesStorage,
 )
 
@@ -28,8 +28,8 @@ from .attrs import AuthMongoDbAttrsStorage
 from .identities import AuthMongoDbIdentitiesStorage
 from .pins import AuthMongoDbPinsStorage
 from .secrets import AuthMongoDbSecretsStorage
-from .values import AuthMongoDbProfileValuesStorage
 from .tags import AuthMongoDbTagsStorage
+from .values import AuthMongoDbProfileValuesStorage
 
 
 class AuthMongoDbProfilesStorage(AuthMongoDbCollectionMixin, AuthProfilesStorage):

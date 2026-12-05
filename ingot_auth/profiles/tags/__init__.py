@@ -16,8 +16,8 @@ from ingot_auth.storages import AuthTag, BaseAuthTagsStorage
 
 from .operations import (
     AuthCreateTagOperation,
-    AuthProvedDeleteTagOperation,
     AuthListTagsOperation,
+    AuthProvedDeleteTagOperation,
     AuthRenameTagOperation,
 )
 

@@ -11,9 +11,9 @@ from unittest import mock
 from ingots.defaults.operations import Caller, Permissions
 from ingots.puer import Factory, Slot, Unit
 
+from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
 from ingot_auth.contrib.policies import AuthPwnedConfig, AuthPwnedPolicy
 from ingot_auth.policies import AuthPolicyViolationError
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
 
 ANONYMOUS: t.Final = Caller(uid="anonymous", permissions=Permissions())
 LEAKED = "password123"

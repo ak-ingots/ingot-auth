@@ -18,6 +18,7 @@ from ingot_grpcio.grpc.services import GrpcService
 from ingot_auth.api.profiles.attrs.v1 import attrs_pb2_grpc
 from ingot_auth.api.profiles.tags.v1 import tags_pb2_grpc
 from ingot_auth.api.profiles.v1 import profiles_pb2_grpc
+
 from .attrs import AuthGrpcAttrsServicer
 from .profiles import AuthGrpcProfilesServicer
 from .tags import AuthGrpcTagsServicer

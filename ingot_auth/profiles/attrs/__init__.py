@@ -16,8 +16,8 @@ from ingot_auth.storages import AuthAttr, BaseAuthAttrsStorage
 
 from .operations import (
     AuthCreateAttrOperation,
-    AuthProvedDeleteAttrOperation,
     AuthListAttrsOperation,
+    AuthProvedDeleteAttrOperation,
     AuthRenameAttrOperation,
 )
 

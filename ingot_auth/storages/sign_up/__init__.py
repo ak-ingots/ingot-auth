@@ -9,8 +9,8 @@ __all__ = (
 
 from ingots.puer import Slot, Unit
 
-from .errors import AuthSignUpRecordNotFoundError
 from .data import AuthSignUpRecord
+from .errors import AuthSignUpRecordNotFoundError
 from .records import BaseAuthSignUpRecordsStorage
 
 

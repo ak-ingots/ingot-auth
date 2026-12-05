@@ -33,6 +33,7 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
+
 from tests import ROOT, find_activities, get_session
 from tests.methods.test_password import (
     TstAuthUnit,

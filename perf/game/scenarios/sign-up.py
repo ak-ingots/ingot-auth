@@ -5,10 +5,11 @@ import typing as t
 
 from ingots.perf import CsvSeed, LoadClient, LoadGroup, PerfUnit
 from ingots.puer import Slot
-from load import GamePerfProject, get_client
-from scenarios.steps import PASSWORD, new_nickname
 
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
+
+from load import GamePerfProject, get_client
+from scenarios.steps import PASSWORD, new_nickname
 
 
 @dataclasses.dataclass

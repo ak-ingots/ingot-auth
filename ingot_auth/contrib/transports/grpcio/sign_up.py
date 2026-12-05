@@ -8,8 +8,9 @@ from ingot_grpcio.grpc.services import GrpcService, GrpcServicer
 
 from ingot_auth.api import AuthSignUpRpc
 from ingot_auth.api.results import build_sign_up_result
-from .base import Context, GrpcAuthRpcContext
 from ingot_auth.api.sign_up.v1 import sign_up_pb2, sign_up_pb2_grpc
+
+from .base import Context, GrpcAuthRpcContext
 
 if t.TYPE_CHECKING:
     from ingot_auth.project import AuthProject

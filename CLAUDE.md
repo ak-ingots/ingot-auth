@@ -45,12 +45,12 @@ provides the environments and interpreters.
 
 ```bash
 make check        # what CI runs: lint, test, coverage, wheel-test, doc, cl-check
-make lint         # black --check, flake8, mypy --strict, buf lint (Buf of ingots-libs)
+make lint         # black --check, isort --check, flake8, mypy --strict, buf lint (Buf of ingots-libs)
 make test         # unittest on the working tree
 make coverage     # the same under coverage, with MongoDB and Redis; fails below 99%
 make integration  # the storage in MongoDB, a replica set, and the cache in Redis
 make wheel-test   # unittest on the built wheel, PYTHONS="3.14 3.15"
-make format       # black
+make format       # isort, black
 make proto        # the code of the contract, next to its .proto
 make doc          # apidoc, then Sphinx; warnings are errors
 make doc-serve    # doc, then serve docs/build/ [DOC_HOST=0.0.0.0 DOC_PORT=8000]

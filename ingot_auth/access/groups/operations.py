@@ -9,8 +9,9 @@ from ingots.defaults.operations import BaseOperation, OperationMetadata, Permiss
 from .data import AuthGroupInfo
 
 if t.TYPE_CHECKING:
-    from . import AuthGroupsUnit
     from ingot_auth.project import AuthProject
+
+    from . import AuthGroupsUnit
 
 
 class AuthListGroupsOperation(BaseOperation[None, tuple[AuthGroupInfo, ...]]):

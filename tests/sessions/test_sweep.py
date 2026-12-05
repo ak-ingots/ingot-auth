@@ -15,6 +15,7 @@ from ingot_auth.storages import (
     AuthMembership,
     AuthSessionNotFoundError,
 )
+
 from tests import CommandsMixin, OperationsMixin, find_activities
 from tests.sessions.test_record import SeededProject
 

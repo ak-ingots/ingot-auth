@@ -7,8 +7,9 @@ import typing as t
 from ingot_grpcio.grpc.services import GrpcService, GrpcServicer
 
 from ingot_auth.api import AuthMetadataRpc
-from .base import Context, GrpcAuthRpcContext
 from ingot_auth.api.metadata.v1 import metadata_pb2, metadata_pb2_grpc
+
+from .base import Context, GrpcAuthRpcContext
 
 if t.TYPE_CHECKING:
     from ingot_auth.project import AuthProject

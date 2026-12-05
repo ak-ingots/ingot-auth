@@ -8,8 +8,9 @@ from ingot_starlette.contrib.protobuf import StarletteProtobufRpc
 from starlette.requests import Request
 
 from ingot_auth.api import AuthEmailCodeRpc
-from ..base import BaseAuthStarletteEndpoint
 from ingot_auth.api.methods.email_code.v1 import email_code_pb2
+
+from ..base import BaseAuthStarletteEndpoint
 
 if t.TYPE_CHECKING:
     from collections.abc import Iterator

@@ -4,6 +4,8 @@ __all__ = ("AuthGrpcSessionPresetsServicer",)
 
 import typing as t
 
+from ingot_auth.api.sessions.presets.v1 import presets_pb2, presets_pb2_grpc
+from ingot_auth.api.step_up import parse_proof
 from ingot_auth.registry.operations import (
     AuthProvedDeleteItemParameters,
     AuthRenameItemParameters,
@@ -12,8 +14,6 @@ from ingot_auth.sessions.presets.operations import AuthUnbindSessionAttrParamete
 from ingot_auth.storages import AuthSessionPreset, AuthSessionPresetBinding
 
 from ..base import BaseAuthGrpcServicer, Context
-from ingot_auth.api.step_up import parse_proof
-from ingot_auth.api.sessions.presets.v1 import presets_pb2, presets_pb2_grpc
 
 
 class AuthGrpcSessionPresetsServicer(

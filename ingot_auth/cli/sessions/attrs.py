@@ -20,8 +20,8 @@ from ingot_auth.registry.operations import (
 )
 from ingot_auth.sessions.attrs.operations import (
     AuthCreateSessionAttrOperation,
-    AuthProvedDeleteSessionAttrOperation,
     AuthListSessionAttrsOperation,
+    AuthProvedDeleteSessionAttrOperation,
     AuthRenameSessionAttrOperation,
 )
 from ingot_auth.storages import AuthAttrType, AuthSessionAttr, AuthSessionAttrSource

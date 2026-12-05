@@ -19,17 +19,17 @@ from ingot_auth.contrib.storages.mongodb import (
 )
 from ingot_auth.methods import AuthMethodsUnit
 from ingot_auth.methods.email_code import AuthEmailCodeMethod
+from ingot_auth.methods.password import AuthScryptPasswordHasher
 from ingot_auth.sessions import (
     AuthEvictOldestLimit,
     AuthNoSessionAttrsDeriver,
     AuthSessionsUnit,
     AuthSlidingFixedLifetime,
 )
-from ingot_auth.methods.password import AuthScryptPasswordHasher
 from ingot_auth.sign_in import AuthFloorTiming, AuthSignInUnit
-from ingot_auth.storages import AuthMonthlySlicing
 from ingot_auth.step_up import AuthStepUpUnit
 from ingot_auth.step_up.pin import AuthPinUnit
+from ingot_auth.storages import AuthMonthlySlicing
 
 
 class AppMethodsUnit(AuthMethodsUnit):

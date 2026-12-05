@@ -5,13 +5,13 @@ import typing as t
 import unittest
 from unittest import mock
 
+from ingots.defaults import Project
+
 import ingot_auth
 from ingot_auth.__main__ import main
 from ingot_auth.auth import AuthUnit
 from ingot_auth.logging import AuthLoggingUnit
-from ingot_auth.settings import AuthSettingsUnit
-from ingot_auth.settings import AuthConfigs
-from ingots.defaults import Project
+from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 
 from tests import CommandsMixin
 

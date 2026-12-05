@@ -12,6 +12,7 @@ from ingot_grpcio.grpc.services import GrpcService
 
 from ingot_auth.api.access.groups.v1 import groups_pb2_grpc
 from ingot_auth.api.access.members.v1 import members_pb2_grpc
+
 from .groups import AuthGrpcGroupsServicer
 from .members import AuthGrpcMembersServicer
 

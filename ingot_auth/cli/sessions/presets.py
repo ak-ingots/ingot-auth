@@ -20,9 +20,9 @@ from ingots.puer import Slot
 from ingot_auth.sessions.presets.operations import (
     AuthBindSessionAttrOperation,
     AuthCreateSessionPresetOperation,
-    AuthProvedDeleteSessionPresetOperation,
     AuthListSessionPresetBindingsOperation,
     AuthListSessionPresetsOperation,
+    AuthProvedDeleteSessionPresetOperation,
     AuthRenameSessionPresetOperation,
     AuthUnbindSessionAttrOperation,
     AuthUnbindSessionAttrParameters,

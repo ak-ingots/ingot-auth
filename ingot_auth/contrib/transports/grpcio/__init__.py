@@ -76,17 +76,17 @@ __all__ = (
     "BaseAuthGrpcServicer",
 )
 
-from .activities import (
-    AuthGrpcActivitiesBinding,
-    AuthGrpcActivitiesServicer,
-    AuthGrpcActivitySlicesServicer,
-)
 from .access import (
     AuthGrpcAccessBinding,
     AuthGrpcGroupsBinding,
     AuthGrpcGroupsServicer,
     AuthGrpcMembersBinding,
     AuthGrpcMembersServicer,
+)
+from .activities import (
+    AuthGrpcActivitiesBinding,
+    AuthGrpcActivitiesServicer,
+    AuthGrpcActivitySlicesServicer,
 )
 from .base import BaseAuthGrpcServicer
 from .errors import AuthGrpcErrorsUnit
@@ -110,14 +110,14 @@ from .profiles import (
     AuthGrpcTagsServicer,
 )
 from .sessions import (
-    AuthGrpcSessionSlicesServicer,
     AuthGrpcSessionAttrsBinding,
     AuthGrpcSessionAttrsServicer,
-    AuthGrpcSessionRegistriesBinding,
-    AuthGrpcSessionsBinding,
-    AuthGrpcSessionsServicer,
     AuthGrpcSessionPresetsBinding,
     AuthGrpcSessionPresetsServicer,
+    AuthGrpcSessionRegistriesBinding,
+    AuthGrpcSessionsBinding,
+    AuthGrpcSessionSlicesServicer,
+    AuthGrpcSessionsServicer,
 )
 from .sign_in import AuthGrpcSignInBinding, AuthGrpcSignInServicer
 from .sign_out import AuthGrpcSignOutBinding, AuthGrpcSignOutServicer

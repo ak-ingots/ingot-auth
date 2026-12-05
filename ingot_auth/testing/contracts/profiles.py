@@ -17,12 +17,12 @@ import decimal
 import typing as t
 
 from ingot_auth.storages import (
-    AuthPin,
-    AuthPinNotFoundError,
     AuthAttrValue,
     AuthIdentity,
     AuthIdentityConflictError,
     AuthIdentityNotFoundError,
+    AuthPin,
+    AuthPinNotFoundError,
     AuthProfile,
     AuthProfileConflictError,
     AuthProfileNotFoundError,

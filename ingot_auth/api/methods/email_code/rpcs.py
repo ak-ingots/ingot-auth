@@ -4,12 +4,12 @@ __all__ = ("AuthEmailCodeRpc",)
 
 import typing as t
 
+from ingot_auth.api.attrs.values import SESSION_ATTRS, build_attr_values
+from ingot_auth.api.results import build_sign_in_result, build_sign_up_result
 from ingot_auth.methods.email_code import AuthEmailCodeStart
 from ingot_auth.sign_in import AuthStartSignInParameters
 from ingot_auth.sign_up import AuthStartSignUpParameters
 
-from ingot_auth.api.attrs.values import SESSION_ATTRS, build_attr_values
-from ingot_auth.api.results import build_sign_in_result, build_sign_up_result
 from ..base import BaseAuthMethodRpc
 from .v1 import email_code_pb2
 

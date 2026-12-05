@@ -10,8 +10,8 @@ from ingot_auth.methods.password import (
     AuthPassword,
     AuthPbkdf2PasswordHasher,
     AuthScryptPasswordHasher,
+    phc,
 )
-from ingot_auth.methods.password import phc
 
 
 class TstScryptHasher(AuthScryptPasswordHasher):

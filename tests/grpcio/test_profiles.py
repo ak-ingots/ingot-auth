@@ -7,17 +7,17 @@ import grpc
 from ingot_grpcio.grpc.errors import GrpcError
 
 from ingot_auth.api.attrs.v1 import attrs_pb2
-from ingot_auth.contrib.transports.grpcio.base import (
-    PROFILE_HASH_KEY,
-)
+from ingot_auth.api.metadata.v1 import metadata_pb2
+from ingot_auth.api.methods.nickname.v1 import nickname_pb2
+from ingot_auth.api.profiles.v1 import profiles_pb2
+from ingot_auth.api.sessions.v1 import sessions_pb2
 from ingot_auth.contrib.transports.grpcio.attrs import (
     build_attr_value,
     build_attr_value_message,
 )
-from ingot_auth.api.metadata.v1 import metadata_pb2
-from ingot_auth.api.methods.nickname.v1 import nickname_pb2
-from ingot_auth.api.sessions.v1 import sessions_pb2
-from ingot_auth.api.profiles.v1 import profiles_pb2
+from ingot_auth.contrib.transports.grpcio.base import (
+    PROFILE_HASH_KEY,
+)
 from ingot_auth.profiles import (
     AuthSetProfileTagsParameters,
 )
@@ -27,7 +27,6 @@ from ingot_auth.storages import (
     AuthMembership,
     AuthTag,
 )
-
 
 from .fixtures import GrpcTestCase, TstNicknameProject
 

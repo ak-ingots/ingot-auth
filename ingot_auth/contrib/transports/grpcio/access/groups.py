@@ -5,9 +5,9 @@ __all__ = ("AuthGrpcGroupsServicer",)
 import typing as t
 
 from ingot_auth.access.groups import AuthGroupInfo
+from ingot_auth.api.access.groups.v1 import groups_pb2, groups_pb2_grpc
 
 from ..base import BaseAuthGrpcServicer, Context
-from ingot_auth.api.access.groups.v1 import groups_pb2, groups_pb2_grpc
 
 
 class AuthGrpcGroupsServicer(BaseAuthGrpcServicer, groups_pb2_grpc.GroupsServicer):
