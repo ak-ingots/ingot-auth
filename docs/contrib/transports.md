@@ -105,6 +105,18 @@ nickname taken `ALREADY_EXISTS`, a policy broken `INVALID_ARGUMENT`, a flow
 closed `PERMISSION_DENIED`, an attempt gone, expired or over `NOT_FOUND`,
 the client starting again.
 
+### The context of a flow
+
+A start of a method gives the values of the context of its flow the client
+gives, `context`, an `AttrValue` of `ingot_auth.api.attrs.v1` each by the
+name of its attribute, and the purposes its user consented to, `consent`;
+the metadata lists the attributes of each flow, `contexts`. The transport
+reads the IP of the peer, the attribute `ip`, never of what the client
+sends; behind a proxy the peer is the proxy, and an application reads the
+IP the proxy tells, trusted from it alone, in a subclass of
+`GrpcAuthRpcContext`. A value refused is `INVALID_ARGUMENT`, the reason
+`CONTEXT_INVALID`, the context and the refusals in its metadata.
+
 ### The token
 
 The client sends the token of the sign-in with each call,

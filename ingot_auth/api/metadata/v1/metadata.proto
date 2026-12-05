@@ -63,4 +63,14 @@ message GetMetadataResponse {
   StepUp step_up = 4;
   // the attributes of a profile a signed-in user reads its own
   repeated ingot_auth.api.attrs.v1.AttrInfo profile_attrs = 5;
+  // what the client gives each flow
+  repeated Context contexts = 6;
+}
+
+// The context of a flow, its full name, `auth.sign_up.context`, and the
+// attributes the client gives it, a value each by its name, `device`, the
+// last part of its full name.
+message Context {
+  string name = 1;
+  repeated ingot_auth.api.attrs.v1.AttrInfo attrs = 2;
 }

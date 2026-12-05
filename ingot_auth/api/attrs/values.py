@@ -2,6 +2,7 @@
 
 __all__ = (
     "build_attr_info_message",
+    "build_attr_purposes",
     "build_attr_value",
     "build_attr_value_message",
     "build_attr_values",
@@ -112,3 +113,11 @@ def build_attr_info_message(info: AuthAttrInfo) -> attrs_pb2.AttrInfo:
     return attrs_pb2.AttrInfo(
         name=info.name, kind=KINDS[info.kind], purpose=PURPOSES[info.purpose]
     )
+
+
+def build_attr_purposes(
+    messages: "Iterable[attrs_pb2.AttrPurpose.ValueType]",
+) -> frozenset[AuthAttrPurpose]:
+    """Internal: the purposes a client gives, those it knows not passed by."""
+    purposes = {message: purpose for purpose, message in PURPOSES.items()}
+    return frozenset(purposes[m] for m in messages if m in purposes)

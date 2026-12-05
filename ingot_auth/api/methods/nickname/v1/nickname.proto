@@ -3,6 +3,7 @@ syntax = "proto3";
 package ingot_auth.api.methods.nickname.v1;
 
 import "google/api/annotations.proto";
+import "ingot_auth/api/attrs/v1/attrs.proto";
 import "ingot_auth/api/sign_in/v1/sign_in.proto";
 import "ingot_auth/api/sign_up/v1/sign_up.proto";
 
@@ -32,6 +33,11 @@ message SignUpRequest {
   string password = 2;
   reserved 3;
   reserved "attr_values";
+  // the values of the context of the flow the client gives, by the names of
+  // their attributes, as the metadata lists them
+  repeated ingot_auth.api.attrs.v1.AttrValue context = 4;
+  // the purposes the user consented to; necessary ones need none
+  repeated ingot_auth.api.attrs.v1.AttrPurpose consent = 5;
 }
 
 message SignUpResponse {
@@ -43,6 +49,11 @@ message SignInRequest {
   string password = 2;
   reserved 3;
   reserved "attr_values";
+  // the values of the context of the flow the client gives, by the names of
+  // their attributes, as the metadata lists them
+  repeated ingot_auth.api.attrs.v1.AttrValue context = 4;
+  // the purposes the user consented to; necessary ones need none
+  repeated ingot_auth.api.attrs.v1.AttrPurpose consent = 5;
 }
 
 message SignInResponse {

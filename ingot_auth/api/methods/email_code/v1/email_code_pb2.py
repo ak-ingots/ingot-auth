@@ -23,11 +23,12 @@ _sym_db = _symbol_database.Default()
 
 
 from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
+from ingot_auth.api.attrs.v1 import attrs_pb2 as ingot__auth_dot_api_dot_attrs_dot_v1_dot_attrs__pb2
 from ingot_auth.api.sign_in.v1 import sign_in_pb2 as ingot__auth_dot_api_dot_sign__in_dot_v1_dot_sign__in__pb2
 from ingot_auth.api.sign_up.v1 import sign_up_pb2 as ingot__auth_dot_api_dot_sign__up_dot_v1_dot_sign__up__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n5ingot_auth/api/methods/email_code/v1/email_code.proto\x12$ingot_auth.api.methods.email_code.v1\x1a\x1cgoogle/api/annotations.proto\x1a\'ingot_auth/api/sign_in/v1/sign_in.proto\x1a\'ingot_auth/api/sign_up/v1/sign_up.proto\"6\n\x12StartSignUpRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\tJ\x04\x08\x02\x10\x03R\x0b\x61ttr_values\"N\n\x13StartSignUpResponse\x12\x37\n\x06result\x18\x01 \x01(\x0b\x32\'.ingot_auth.api.sign_up.v1.SignUpResult\"6\n\x12StartSignInRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\tJ\x04\x08\x02\x10\x03R\x0b\x61ttr_values\"N\n\x13StartSignInResponse\x12\x37\n\x06result\x18\x01 \x01(\x0b\x32\'.ingot_auth.api.sign_in.v1.SignInResult*`\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x1a\n\x16PERMISSION_CAN_SIGN_UP\x10\x01\x12\x1a\n\x16PERMISSION_CAN_SIGN_IN\x10\x02\x32\xf1\x02\n\tEmailCode\x12\xb0\x01\n\x0bStartSignUp\x12\x38.ingot_auth.api.methods.email_code.v1.StartSignUpRequest\x1a\x39.ingot_auth.api.methods.email_code.v1.StartSignUpResponse\",\x82\xd3\xe4\x93\x02&\"!/v1/methods/emailCode:startSignUp:\x01*\x12\xb0\x01\n\x0bStartSignIn\x12\x38.ingot_auth.api.methods.email_code.v1.StartSignInRequest\x1a\x39.ingot_auth.api.methods.email_code.v1.StartSignInResponse\",\x82\xd3\xe4\x93\x02&\"!/v1/methods/emailCode:startSignIn:\x01*b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n5ingot_auth/api/methods/email_code/v1/email_code.proto\x12$ingot_auth.api.methods.email_code.v1\x1a\x1cgoogle/api/annotations.proto\x1a#ingot_auth/api/attrs/v1/attrs.proto\x1a\'ingot_auth/api/sign_in/v1/sign_in.proto\x1a\'ingot_auth/api/sign_up/v1/sign_up.proto\"\xa2\x01\n\x12StartSignUpRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\t\x12\x33\n\x07\x63ontext\x18\x03 \x03(\x0b\x32\".ingot_auth.api.attrs.v1.AttrValue\x12\x35\n\x07\x63onsent\x18\x04 \x03(\x0e\x32$.ingot_auth.api.attrs.v1.AttrPurposeJ\x04\x08\x02\x10\x03R\x0b\x61ttr_values\"N\n\x13StartSignUpResponse\x12\x37\n\x06result\x18\x01 \x01(\x0b\x32\'.ingot_auth.api.sign_up.v1.SignUpResult\"\xa2\x01\n\x12StartSignInRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\t\x12\x33\n\x07\x63ontext\x18\x03 \x03(\x0b\x32\".ingot_auth.api.attrs.v1.AttrValue\x12\x35\n\x07\x63onsent\x18\x04 \x03(\x0e\x32$.ingot_auth.api.attrs.v1.AttrPurposeJ\x04\x08\x02\x10\x03R\x0b\x61ttr_values\"N\n\x13StartSignInResponse\x12\x37\n\x06result\x18\x01 \x01(\x0b\x32\'.ingot_auth.api.sign_in.v1.SignInResult*`\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x1a\n\x16PERMISSION_CAN_SIGN_UP\x10\x01\x12\x1a\n\x16PERMISSION_CAN_SIGN_IN\x10\x02\x32\xf1\x02\n\tEmailCode\x12\xb0\x01\n\x0bStartSignUp\x12\x38.ingot_auth.api.methods.email_code.v1.StartSignUpRequest\x1a\x39.ingot_auth.api.methods.email_code.v1.StartSignUpResponse\",\x82\xd3\xe4\x93\x02&\"!/v1/methods/emailCode:startSignUp:\x01*\x12\xb0\x01\n\x0bStartSignIn\x12\x38.ingot_auth.api.methods.email_code.v1.StartSignInRequest\x1a\x39.ingot_auth.api.methods.email_code.v1.StartSignInResponse\",\x82\xd3\xe4\x93\x02&\"!/v1/methods/emailCode:startSignIn:\x01*b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -38,16 +39,16 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_EMAILCODE'].methods_by_name['StartSignUp']._serialized_options = b'\202\323\344\223\002&\"!/v1/methods/emailCode:startSignUp:\001*'
   _globals['_EMAILCODE'].methods_by_name['StartSignIn']._loaded_options = None
   _globals['_EMAILCODE'].methods_by_name['StartSignIn']._serialized_options = b'\202\323\344\223\002&\"!/v1/methods/emailCode:startSignIn:\001*'
-  _globals['_PERMISSION']._serialized_start=479
-  _globals['_PERMISSION']._serialized_end=575
-  _globals['_STARTSIGNUPREQUEST']._serialized_start=207
-  _globals['_STARTSIGNUPREQUEST']._serialized_end=261
-  _globals['_STARTSIGNUPRESPONSE']._serialized_start=263
-  _globals['_STARTSIGNUPRESPONSE']._serialized_end=341
-  _globals['_STARTSIGNINREQUEST']._serialized_start=343
-  _globals['_STARTSIGNINREQUEST']._serialized_end=397
-  _globals['_STARTSIGNINRESPONSE']._serialized_start=399
-  _globals['_STARTSIGNINRESPONSE']._serialized_end=477
-  _globals['_EMAILCODE']._serialized_start=578
-  _globals['_EMAILCODE']._serialized_end=947
+  _globals['_PERMISSION']._serialized_start=734
+  _globals['_PERMISSION']._serialized_end=830
+  _globals['_STARTSIGNUPREQUEST']._serialized_start=245
+  _globals['_STARTSIGNUPREQUEST']._serialized_end=407
+  _globals['_STARTSIGNUPRESPONSE']._serialized_start=409
+  _globals['_STARTSIGNUPRESPONSE']._serialized_end=487
+  _globals['_STARTSIGNINREQUEST']._serialized_start=490
+  _globals['_STARTSIGNINREQUEST']._serialized_end=652
+  _globals['_STARTSIGNINRESPONSE']._serialized_start=654
+  _globals['_STARTSIGNINRESPONSE']._serialized_end=732
+  _globals['_EMAILCODE']._serialized_start=833
+  _globals['_EMAILCODE']._serialized_end=1202
 # @@protoc_insertion_point(module_scope)

@@ -15,6 +15,7 @@ from ingot_auth.api import BaseAuthRpcContext
 if t.TYPE_CHECKING:
     from starlette.requests import Request
 
+    from ingot_auth.attrs import AuthAttrValue
     from ingot_auth.project import AuthProject
 
 # the key of the state of a request telling the hash of the profile of its
@@ -24,8 +25,10 @@ PROFILE_HASH_STATE: t.Final = "ingot_auth_profile_hash"
 
 class StarletteAuthRpcContext(BaseAuthRpcContext):
     """
-    A request of HTTP as the RPCs of the auth see it: its headers, the hash
-    of the profile in its state, for the middleware to tell it.
+    A request of HTTP as the RPCs of the auth see it: its headers, the IP of
+    its client, the forwarded one behind a proxy as the server tells it,
+    ``uvicorn --proxy-headers``, the hash of the profile in its state, for
+    the middleware to tell it.
     """
 
     def __init__(self, request: "Request") -> None:
@@ -34,6 +37,11 @@ class StarletteAuthRpcContext(BaseAuthRpcContext):
     @t.override
     def get_metadata(self, key: str) -> str | None:
         return self._request.headers.get(key)
+
+    @t.override
+    def get_transport_values(self) -> "dict[str, AuthAttrValue]":
+        client = self._request.client
+        return {} if client is None else {"ip": client.host}
 
     @t.override
     def set_profile_hash(self, profile_hash: str) -> None:

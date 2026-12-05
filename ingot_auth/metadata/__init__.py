@@ -5,6 +5,7 @@ read them.
 
 __all__ = (
     "AuthGetMetadataOperation",
+    "AuthContextMetadata",
     "AuthMetadata",
     "AuthMetadataUnit",
     "AuthMethodMetadata",
@@ -22,6 +23,7 @@ from ingots.defaults.operations import (
 from ingots.puer import Factory, Unit
 
 from .data import (
+    AuthContextMetadata,
     AuthMetadata,
     AuthMethodMetadata,
     AuthStepUpMetadata,

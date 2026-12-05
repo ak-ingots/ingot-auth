@@ -16,7 +16,7 @@ from ingot_auth.storages import (
 )
 
 from .base import BaseAuthContract
-from .profiles import NOW
+from .profiles import CONTEXT, NOW
 
 MINUTE: t.Final = datetime.timedelta(minutes=1)
 # the slice of NOW by the month
@@ -29,7 +29,7 @@ def create_session(
     uid: str = "a1",
     opened_at: datetime.datetime = NOW,
 ) -> AuthSessionRecord:
-    """An open session, its values one of each type."""
+    """An open session, the values of its context one of each kind."""
     return AuthSessionRecord(
         uid=session_uid,
         profile_uid=uid,
@@ -37,6 +37,7 @@ def create_session(
         token_hash=token_hash,
         opened_at=opened_at,
         seen_at=opened_at,
+        context=CONTEXT,
     )
 
 

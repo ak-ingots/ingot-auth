@@ -13,6 +13,7 @@ from ingot_auth.storages import (
 )
 
 from ..archive import AuthMongoDbArchiveMixin
+from ..values import build_bson_values, build_values
 
 if t.TYPE_CHECKING:
     from pymongo.asynchronous.collection import AsyncCollection
@@ -43,6 +44,7 @@ class AuthMongoDbClosedSessionsStorage(
                 "seen_at": record.seen_at,
                 "closed_at": record.closed_at,
                 "close_reason": record.close_reason and record.close_reason.value,
+                "context": build_bson_values(record.context),
             },
             session=self._mongodb_get_session(),
         )
@@ -82,4 +84,5 @@ def build_session(document: "Document") -> AuthSessionRecord:
         seen_at=document["seen_at"],
         closed_at=document.get("closed_at"),
         close_reason=close_reason and AuthSessionCloseReason(close_reason),
+        context=build_values(document.get("context", [])),
     )

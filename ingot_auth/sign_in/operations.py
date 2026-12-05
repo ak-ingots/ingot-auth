@@ -10,7 +10,7 @@ __all__ = (
 )
 
 import typing as t
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ingots.defaults.operations import OperationMetadata, Permissions
 
@@ -19,6 +19,7 @@ from ingot_auth.methods import (
     AuthMethodDeniedError,
     AuthMethodRefusedError,
     AuthStep,
+    AuthStepped,
     AuthVerified,
     BaseAuthFlowOperation,
 )
@@ -27,6 +28,10 @@ from ingot_auth.storages import AuthActivityAction, AuthIdentityNotFoundError
 from .data import AuthSignedIn, AuthSignInChallenge
 
 if t.TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from ingot_auth.attrs import AuthAttrPurpose, AuthAttrValue
+    from ingot_auth.contexts import BaseAuthContext
     from ingot_auth.methods import BaseAuthMethod
 
     from . import AuthSignInUnit
@@ -85,12 +90,21 @@ class BaseAuthSignInOperation[ParametersType](
         return AuthSignInChallenge(attempt_uid=attempt_uid, challenge=challenge)
 
     @t.override
+    def _get_context(self) -> "BaseAuthContext":
+        return self.parent.context
+
+    @t.override
+    def _publish(self, event: AuthStepped, metadata: OperationMetadata) -> None:
+        self.project.events.publish(self.parent.ev_stepped, event, metadata)
+
+    @t.override
     async def _complete(
         self,
         method: "BaseAuthMethod[t.Any, t.Any, t.Any]",
         verified: AuthVerified,
+        context: "Mapping[str, AuthAttrValue]",
         metadata: OperationMetadata,
-    ) -> AuthSignInResult:
+    ) -> tuple[AuthSignInResult, str]:
         """
         Ends the sign-in: finds the profile of the subject, an identifier of
         the kind of the method, checks the profile may sign in by the method,
@@ -115,7 +129,7 @@ class BaseAuthSignInOperation[ParametersType](
             raise AuthMethodDeniedError.for_name(method.get_name())
         async with auth.storage.transaction(owner=uid):
             closed = await auth.sessions.make_room(uid, metadata)
-            opened = await auth.sessions.open(uid, method.get_name())
+            opened = await auth.sessions.open(uid, method.get_name(), dict(context))
             await auth.activities.record(
                 auth.sessions,
                 opened.session_uid,
@@ -124,15 +138,24 @@ class BaseAuthSignInOperation[ParametersType](
                 context=AuthSessionSignedIn(uid=uid, method=method.get_name()),
             )
         await auth.sessions.forget_closed(closed)
-        return AuthSignedIn(session_uid=opened.session_uid, token=opened.token)
+        signed_in = AuthSignedIn(session_uid=opened.session_uid, token=opened.token)
+        return signed_in, uid
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthStartSignInParameters:
-    """A sign-in starting: the method, what the method starts with."""
+    """
+    A sign-in starting: the method, what the method starts with, the values
+    of the context of the flow, by their names, those of the client, of the
+    purposes its user consented to, and those the transport reads, never of
+    what the client sends.
+    """
 
     method: str
     parameters: object
+    context: "Mapping[str, AuthAttrValue]" = field(default_factory=dict)
+    consent: "frozenset[AuthAttrPurpose]" = frozenset()
+    transport: "Mapping[str, AuthAttrValue]" = field(default_factory=dict)
 
 
 class AuthStartSignInOperation(BaseAuthSignInOperation[AuthStartSignInParameters]):
@@ -155,6 +178,9 @@ class AuthStartSignInOperation(BaseAuthSignInOperation[AuthStartSignInParameters
             return await self.start(
                 parameters.method,
                 parameters.parameters,
+                parameters.context,
+                parameters.consent,
+                parameters.transport,
                 metadata,
             )
 

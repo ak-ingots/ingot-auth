@@ -9,6 +9,7 @@ from ingots.defaults.operations import BaseOperation, OperationMetadata, Permiss
 from ingot_auth.step_up.pin import AuthPinProof, AuthPinUnit
 
 from .data import (
+    AuthContextMetadata,
     AuthMetadata,
     AuthMethodMetadata,
     AuthStepUpMetadata,
@@ -26,7 +27,8 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
     The metadata: a client asks for it before signing in. The methods are
     those of the slots of the methods, each with its flows open or closed;
     the step-up its kinds of a proof; the attributes of a profile those a
-    signed-in user reads its own.
+    signed-in user reads its own; the contexts of the flows what a client
+    gives them.
     """
 
     project: "AuthProject"
@@ -43,6 +45,13 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
             methods=self._get_methods(),
             step_up=self._get_step_up(),
             profile_attrs=self._get_profile_attrs(),
+            contexts=tuple(
+                AuthContextMetadata(name=context.full_name, attrs=context.describe())
+                for context in (
+                    self.project.auth.sign_up.context,
+                    self.project.auth.sign_in.context,
+                )
+            ),
         )
 
     def _get_profile_attrs(self) -> "tuple[AuthAttrInfo, ...]":

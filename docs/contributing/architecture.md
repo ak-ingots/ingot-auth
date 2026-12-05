@@ -21,6 +21,13 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
 
 ## The domains
 
+- `contexts/`: the contexts of the flows, `BaseAuthContext`, a unit of
+  attributes in the slot `context` of a flow, taking the values of a
+  request by their sources, the client's of a consent, the transport's;
+  `contexts/attrs/` the attributes of the auth, the device, the locale, the
+  IP; the containers of the flows in `sign_up/contexts.py`,
+  `sign_in/contexts.py`; each step of a flow the event `AuthStepped`,
+  `methods/events.py`, to the listeners `ev_stepped` of the flow.
 - `attrs/`: the base of the attributes, `BaseAuthAttrUnit`, a unit bound by
   a slot where it is used, its full name its domain, its value a scalar of
   the kind of the parameter of its class, its purpose, its check; the

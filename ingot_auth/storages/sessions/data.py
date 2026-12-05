@@ -8,7 +8,13 @@ __all__ = (
 
 import datetime
 import enum
-from dataclasses import dataclass
+import typing as t
+from dataclasses import dataclass, field
+
+if t.TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from ingot_auth.attrs.data import AuthAttrValue
 
 
 class AuthSessionCloseReason(enum.StrEnum):
@@ -27,7 +33,8 @@ class AuthSessionRecord:
     A session, open or closed, the record of a sign-in: ``uid`` is public,
     and never authenticates; ``profile_uid`` is that of its profile, its own
     uid the one of a session; ``token_hash`` is the sha256 of the token, which the
-    server never keeps. ``seen_at`` is the time it was seen at last,
+    server never keeps. ``context`` are the values of the context of its
+    sign-in, by their names. ``seen_at`` is the time it was seen at last,
     that of its sign-in at first, written as the strategy of the lifetime
     says. A closed one has the time and the reason it closed at; who closed
     it, the activity log tells.
@@ -41,6 +48,7 @@ class AuthSessionRecord:
     seen_at: datetime.datetime
     closed_at: datetime.datetime | None = None
     close_reason: AuthSessionCloseReason | None = None
+    context: "Mapping[str, AuthAttrValue]" = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

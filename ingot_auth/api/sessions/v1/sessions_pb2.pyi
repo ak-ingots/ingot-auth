@@ -9,6 +9,7 @@ from google.protobuf import message as _message
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
+from ingot_auth.api.attrs.v1 import attrs_pb2 as _attrs_pb2
 import builtins as _builtins
 import sys
 import typing as _typing
@@ -80,6 +81,7 @@ class Session(_message.Message):
     OPENED_AT_FIELD_NUMBER: _builtins.int
     SEEN_AT_FIELD_NUMBER: _builtins.int
     IS_CURRENT_FIELD_NUMBER: _builtins.int
+    CONTEXT_FIELD_NUMBER: _builtins.int
     uid: _builtins.str
     is_current: _builtins.bool
     """that of the caller"""
@@ -87,6 +89,10 @@ class Session(_message.Message):
     def opened_at(self) -> _timestamp_pb2.Timestamp: ...
     @_builtins.property
     def seen_at(self) -> _timestamp_pb2.Timestamp: ...
+    @_builtins.property
+    def context(self) -> _containers.RepeatedCompositeFieldContainer[_attrs_pb2.AttrValue]:
+        """the values of the context of its sign-in, the device"""
+
     def __init__(
         self,
         *,
@@ -94,10 +100,11 @@ class Session(_message.Message):
         opened_at: _timestamp_pb2.Timestamp | None = ...,
         seen_at: _timestamp_pb2.Timestamp | None = ...,
         is_current: _builtins.bool = ...,
+        context: _abc.Iterable[_attrs_pb2.AttrValue] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["opened_at", b"opened_at", "seen_at", b"seen_at"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["is_current", b"is_current", "opened_at", b"opened_at", "seen_at", b"seen_at", "uid", b"uid"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["context", b"context", "is_current", b"is_current", "opened_at", b"opened_at", "seen_at", b"seen_at", "uid", b"uid"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -224,6 +231,7 @@ class SessionRecord(_message.Message):
     SEEN_AT_FIELD_NUMBER: _builtins.int
     CLOSED_AT_FIELD_NUMBER: _builtins.int
     CLOSE_REASON_FIELD_NUMBER: _builtins.int
+    CONTEXT_FIELD_NUMBER: _builtins.int
     uid: _builtins.str
     profile_uid: _builtins.str
     method: _builtins.str
@@ -236,6 +244,10 @@ class SessionRecord(_message.Message):
     def closed_at(self) -> _timestamp_pb2.Timestamp:
         """unset while open"""
 
+    @_builtins.property
+    def context(self) -> _containers.RepeatedCompositeFieldContainer[_attrs_pb2.AttrValue]:
+        """the values of the context of its sign-in"""
+
     def __init__(
         self,
         *,
@@ -246,10 +258,11 @@ class SessionRecord(_message.Message):
         seen_at: _timestamp_pb2.Timestamp | None = ...,
         closed_at: _timestamp_pb2.Timestamp | None = ...,
         close_reason: Global___CloseReason.ValueType = ...,
+        context: _abc.Iterable[_attrs_pb2.AttrValue] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["closed_at", b"closed_at", "opened_at", b"opened_at", "seen_at", b"seen_at"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["close_reason", b"close_reason", "closed_at", b"closed_at", "method", b"method", "opened_at", b"opened_at", "profile_uid", b"profile_uid", "seen_at", b"seen_at", "uid", b"uid"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["close_reason", b"close_reason", "closed_at", b"closed_at", "context", b"context", "method", b"method", "opened_at", b"opened_at", "profile_uid", b"profile_uid", "seen_at", b"seen_at", "uid", b"uid"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 

@@ -9,7 +9,7 @@ from ingot_auth.caches import BaseAuthSessionsCache
 from ingot_auth.storages import AuthSessionCloseReason, AuthSessionRecord
 
 from .base import AuthRedisCacheMixin
-from .values import build_json_time, build_time
+from .values import build_json_time, build_json_values, build_time, build_values
 
 
 class AuthRedisSessionsCache(AuthRedisCacheMixin, BaseAuthSessionsCache):
@@ -32,6 +32,7 @@ class AuthRedisSessionsCache(AuthRedisCacheMixin, BaseAuthSessionsCache):
             close_reason=(
                 None if close_reason is None else AuthSessionCloseReason(close_reason)
             ),
+            context=build_values(value["context"]),
         )
 
     @t.override
@@ -47,6 +48,7 @@ class AuthRedisSessionsCache(AuthRedisCacheMixin, BaseAuthSessionsCache):
             "seen_at": build_json_time(session.seen_at),
             "closed_at": None if closed_at is None else build_json_time(closed_at),
             "close_reason": session.close_reason,
+            "context": build_json_values(session.context),
         }
         key = self._redis_build_key("session", session.token_hash)
         await self._redis_put(key, value, expires_at)

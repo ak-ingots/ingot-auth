@@ -20,10 +20,16 @@ from ingot_auth.sessions import (
 )
 from ingot_auth.storages import AuthSessionCloseReason
 
+from ..attrs.v1 import attrs_pb2
+from ..attrs.values import build_attr_value_message
 from ..base import AuthSessionRpc
 from .v1 import sessions_pb2
 
 if t.TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from ingot_auth.attrs import AuthAttrValue
+
     from ..context import BaseAuthRpcContext
 
 #: The reason a session closed as the contract names it, each of the domain.
@@ -131,6 +137,7 @@ def build_session_message(session: AuthOwnSession) -> sessions_pb2.Session:
     message = sessions_pb2.Session(
         uid=session.uid,
         is_current=session.is_current,
+        context=_build_context(session.context),
     )
     message.opened_at.FromDatetime(session.opened_at)
     message.seen_at.FromDatetime(session.seen_at)
@@ -145,6 +152,7 @@ def build_session_record_message(
         uid=session.uid,
         profile_uid=session.profile_uid,
         method=session.method,
+        context=_build_context(session.context),
     )
     message.opened_at.FromDatetime(session.opened_at)
     message.seen_at.FromDatetime(session.seen_at)
@@ -153,3 +161,9 @@ def build_session_record_message(
     if session.close_reason is not None:
         message.close_reason = CLOSE_REASONS[session.close_reason]
     return message
+
+
+def _build_context(
+    values: "Mapping[str, AuthAttrValue]",
+) -> list[attrs_pb2.AttrValue]:
+    return [build_attr_value_message(name, value) for name, value in values.items()]

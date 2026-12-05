@@ -23,6 +23,7 @@ from ingot_auth.caches import (
 from ingot_auth.testing.methods import AuthTestingState
 
 from .base import BaseAuthContract
+from .profiles import CONTEXT
 from .sessions import create_session
 
 CALLER: t.Final = AuthCaller(
@@ -51,6 +52,7 @@ class AuthAttemptsCacheContract(BaseAuthContract):
             flow="sign_up",
             method="testing",
             state=AuthTestingState(subject="al", code="123456", secret=None),
+            context=CONTEXT,
             expires_at=now + datetime.timedelta(seconds=expires_in),
             failures=failures,
         )

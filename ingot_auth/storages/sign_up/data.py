@@ -3,16 +3,24 @@
 __all__ = ("AuthSignUpRecord",)
 
 import datetime
-from dataclasses import dataclass
+import typing as t
+from dataclasses import dataclass, field
+
+if t.TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from ingot_auth.attrs.data import AuthAttrValue
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthSignUpRecord:
     """
-    What a sign-up happened on: the profile, the method, the time. Not a
-    session: a sign-up opens none.
+    What a sign-up happened on: the profile, the method, the time and the
+    values of its context, by their names, the first touch. Not a session:
+    a sign-up opens none.
     """
 
     uid: str
     method: str
     signed_up_at: datetime.datetime
+    context: "Mapping[str, AuthAttrValue]" = field(default_factory=dict)

@@ -44,6 +44,13 @@ class AuthMetadataRpc(AuthRpc):
             profile_attrs=(
                 build_attr_info_message(info) for info in metadata.profile_attrs
             ),
+            contexts=(
+                metadata_pb2.Context(
+                    name=context.name,
+                    attrs=(build_attr_info_message(info) for info in context.attrs),
+                )
+                for context in metadata.contexts
+            ),
         )
 
 

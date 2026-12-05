@@ -4,6 +4,7 @@ contract, as problems of RFC 9457.
 """
 
 __all__ = (
+    "AuthStarletteContextInvalidPolicy",
     "AuthStarletteAttrInvalidPolicy",
     "AuthStarletteAttrValueInvalidPolicy",
     "AuthStarletteAttrNotFoundPolicy",
@@ -50,6 +51,7 @@ from ingot_auth.api.errors import (
     AuthAttrNotFoundStatus,
     AuthAttrRefusedStatus,
     AuthAttrValueInvalidStatus,
+    AuthContextInvalidStatus,
     AuthGroupNotFoundStatus,
     AuthIdentityConflictStatus,
     AuthMethodDeniedStatus,
@@ -122,6 +124,12 @@ class AuthStarletteAttrNotFoundPolicy(
 
 class AuthStarletteAttrRefusedPolicy(
     AuthAttrRefusedStatus, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
+class AuthStarletteContextInvalidPolicy(
+    AuthContextInvalidStatus, BaseAuthStarletteErrorPolicy
 ):
     pass
 
@@ -271,6 +279,7 @@ class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     auth_attr_invalid = Slot(AuthStarletteAttrInvalidPolicy)
     auth_attr_value_invalid = Slot(AuthStarletteAttrValueInvalidPolicy)
     auth_attr_not_found = Slot(AuthStarletteAttrNotFoundPolicy)
+    auth_context_invalid = Slot(AuthStarletteContextInvalidPolicy)
     auth_attr_refused = Slot(AuthStarletteAttrRefusedPolicy)
     auth_group_not_found = Slot(AuthStarletteGroupNotFoundPolicy)
     auth_profile_not_found = Slot(AuthStarletteProfileNotFoundPolicy)

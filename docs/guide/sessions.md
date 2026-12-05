@@ -35,6 +35,49 @@ its reason, and the request is refused. A strategy of the application's
 own extends `BaseAuthSessionLifetime`: a session of an operator living an
 hour, the others a month.
 
+## The context of a flow
+
+What a request gives a flow is its context, a unit in the slot `context` of
+the sign-up and of the sign-in, its attributes in its slots, each a unit of
+its own, its full name its domain, `auth.sign_up.context.device`: the
+device and the locale of the client, the IP of the transport, of
+`AuthFlowContext`. The start of a flow takes the values of the request by
+the names of the attributes, `context` of its parameters, those of the
+purposes the user consented to, `consent`, the necessary always, and those
+the transport reads, `transport`, never what the client sends of them; an
+attribute derived of the others computed after. A value of another kind, or
+refused by the check of its attribute, refuses the start,
+`AuthContextInvalidError`, every attribute named; a name it knows not
+passes by. The attempt keeps the values to the end of the flow: the record
+of a sign-up keeps them, the first touch, and the session of a sign-in, the
+device its user sees in the list of its sessions.
+
+An application or an addon adds its attributes by a subclass of the context
+of a flow, in the slot of the flow again, and reads a value typed by its
+attribute, `context.invite.get(values)`:
+
+```python
+class InviteAttrUnit(BaseAuthContextAttrUnit[str]):
+    PURPOSE = AuthAttrPurpose.NECESSARY
+
+
+class AppSignUpContext(AuthSignUpContext):
+    invite = Slot(InviteAttrUnit)
+
+
+class AppSignUpUnit(AuthSignUpUnit):
+    context = Slot(AppSignUpContext)
+    ev_stepped = Factories[BaseOperation[AuthStepped, None]](InviteBonuses)
+```
+
+Each step of a flow, done or refused, is the event `AuthStepped`, to the
+listeners in the slot `ev_stepped` of the flow: the method, the step, the
+attempt, the profile once done, the class of the error of a refusal, and
+the values of the context, which a listener reads by the attributes, or by
+their purposes, `context.select(values, AuthAttrPurpose.ANALYTICS)`: the
+funnel of the analytics, the touches of the marketing, apart from the
+activity log, which keeps the changes of state alone.
+
 ## Limit
 
 How many open sessions a profile keeps is the config `AUTH_SESSIONS_MAX`,
@@ -76,8 +119,9 @@ all extends `BaseAuthSessionsLimit` by `_make_room()`.
 ## Own sessions
 
 A signed-in user lists its open sessions, `auth.sessions.op_list_own`, by
-the time they opened, each with its public id, never its token, the times
-it opened and was seen at, and the current one marked; it revokes one, `op_revoke_own`, a
+the time they opened, each with its public id, never its token, the values
+of the context of its sign-in, the device, the times it opened and was seen
+at, and the current one marked; it revokes one, `op_revoke_own`, a
 lost phone, closed `REVOKED`, or all but the current one,
 `op_revoke_others`, which tells how many. A session of another, closed or
 unknown, is not found, `AuthOwnSessionNotFoundError`, the caller signed in

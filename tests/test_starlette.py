@@ -265,6 +265,26 @@ class StarletteTestCase(StarletteFixture):
         anonymous = self.client.get("/api/auth/v1/ownProfile")
         self.assertEqual(anonymous.status_code, 403)
 
+    def test_the_context_of_the_client_and_of_its_connection_is_kept(self) -> None:
+        device = {"name": "device", "str_value": "iPhone"}
+        credentials = {"nickname": "al", "password": PASSWORD, "context": [device]}
+        self.post("methods/nickname:signUp", credentials)
+        signed_in = self.post(
+            "methods/nickname:signIn",
+            {**credentials, "consent": ["ATTR_PURPOSE_FUNCTIONAL"]},
+        ).json()["result"]["signed_in"]
+        (session,) = self.get("ownSessions", signed_in["token"]).json()["sessions"]
+        self.assertEqual(
+            session["context"], [device, {"name": "ip", "str_value": "testclient"}]
+        )
+        refused = self.post(
+            "methods/nickname:signIn",
+            {**credentials, "context": [{"name": "device", "str_value": ""}]},
+        )
+        self.assertEqual(
+            (refused.status_code, refused.json()["reason"]), (400, "CONTEXT_INVALID")
+        )
+
     def test_the_caller_sets_its_own_attribute(self) -> None:
         token = self.sign_up_and_in()
         value = {"name": "auth.profiles.display_name", "str_value": "Al"}

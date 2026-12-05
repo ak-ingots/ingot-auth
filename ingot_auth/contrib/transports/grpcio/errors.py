@@ -1,6 +1,7 @@
 """The statuses of the exceptions of the auth, over gRPC: those of the contract."""
 
 __all__ = (
+    "AuthGrpcContextInvalidPolicy",
     "AuthGrpcAttrInvalidPolicy",
     "AuthGrpcAttrValueInvalidPolicy",
     "AuthGrpcAttrNotFoundPolicy",
@@ -44,6 +45,7 @@ from ingot_auth.api.errors import (
     AuthAttrNotFoundStatus,
     AuthAttrRefusedStatus,
     AuthAttrValueInvalidStatus,
+    AuthContextInvalidStatus,
     AuthGroupNotFoundStatus,
     AuthIdentityConflictStatus,
     AuthMethodDeniedStatus,
@@ -107,6 +109,10 @@ class AuthGrpcAttrNotFoundPolicy(AuthAttrNotFoundStatus, BaseAuthGrpcErrorPolicy
 
 
 class AuthGrpcAttrRefusedPolicy(AuthAttrRefusedStatus, BaseAuthGrpcErrorPolicy):
+    pass
+
+
+class AuthGrpcContextInvalidPolicy(AuthContextInvalidStatus, BaseAuthGrpcErrorPolicy):
     pass
 
 
@@ -218,6 +224,7 @@ class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     auth_attr_invalid = Slot(AuthGrpcAttrInvalidPolicy)
     auth_attr_value_invalid = Slot(AuthGrpcAttrValueInvalidPolicy)
     auth_attr_not_found = Slot(AuthGrpcAttrNotFoundPolicy)
+    auth_context_invalid = Slot(AuthGrpcContextInvalidPolicy)
     auth_attr_refused = Slot(AuthGrpcAttrRefusedPolicy)
     auth_group_not_found = Slot(AuthGrpcGroupNotFoundPolicy)
     auth_profile_not_found = Slot(AuthGrpcProfileNotFoundPolicy)
