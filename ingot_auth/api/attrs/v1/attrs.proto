@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package ingot_auth.api.attrs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+
+// A value of an attribute, of a context of a flow or of a profile, by the
+// name of the attribute, of the one variant of its kind.
+message AttrValue {
+  string name = 1;
+  oneof value {
+    bool bool_value = 2;
+    int64 int_value = 3;
+    // a decimal as a string, to keep its digits: "1.50"
+    string decimal_value = 4;
+    google.protobuf.Timestamp datetime_value = 5;
+    google.type.Date date_value = 6;
+    string str_value = 7;
+  }
+}
