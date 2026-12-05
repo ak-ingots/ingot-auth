@@ -20,7 +20,7 @@ The map of the package, part by part, is
 it before a change that crosses parts. `api/` and `contrib/` have a
 `CLAUDE.md` of their own.
 
-- `project.py`, `settings.py`, `logging.py`, `operations/`: `AuthProject` on
+- `project.py`, `settings.py`, `logging.py`: `AuthProject` on
   the `MailProject` of ingot-mail, its units, the configs `AUTH_*`.
 - `auth.py`: `AuthUnit`, the units of the domains: `profiles/`,
   `sessions/`, `access/`, `activities/`, `metadata/`, on `registry/`.

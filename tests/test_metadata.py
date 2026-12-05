@@ -16,8 +16,7 @@ from ingot_auth.methods.nickname import (
     AuthNicknameConfigs,
     AuthNicknameMethod,
 )
-from ingot_auth.settings import AuthSettingsUnit
-from ingot_auth.settings import AuthConfigs
+from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 
 from tests import ROOT, masks
 
@@ -60,7 +59,7 @@ class MetadataOfTheMethodsTestCase(unittest.IsolatedAsyncioTestCase):
         return await operations.runner.run(
             project.auth.metadata.op_get,
             None,
-            operations.create_metadata(ROOT),
+            operations.create_metadata(caller=ROOT),
         )
 
     async def test_the_methods_are_those_of_the_slots_with_their_flows(self) -> None:

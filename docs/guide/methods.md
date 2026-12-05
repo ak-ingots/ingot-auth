@@ -210,25 +210,23 @@ comes later, as a strategy.
 The flows of a method are permissions too, a domain a method,
 `AuthNicknameMethod.Flags` of `auth.methods.nickname`, a flag a flow: a
 sign-up by a method needs its `CAN_SIGN_UP` besides the `CAN_SIGN_UP` of
-the sign-up, and the toggles give the anonymous caller the flags of the
+the sign-up, and the toggles give the caller of the auth the flags of the
 flows open, so that a flow closed is refused as any operation the caller
-may not run. The anonymous caller is that of the project, of its
-`operations.callers`, `AuthCallersProvider` of `AuthProject`, with what the
-group `auth.grp_anonymous` of the core grants ({doc}`access`): what the units of
-the auth give anyone, the flags of the flows and of the methods open and
-the reading of the metadata. A transport runs what is open to anyone for
-it:
+may not run. The caller of the auth is `auth.system`, with what the group
+`auth.grp_system` of the core grants ({doc}`access`): what the units of the
+auth give anyone, the flags of the flows and of the methods open and the
+reading of the metadata. A transport runs a call bearing no token for it:
 
 ```python
-anonymous = project.operations.callers.get_anonymous()
+caller = project.auth.get_caller()
 ```
 
-An application grants anyone more, or less, by its own class of the group
-in the slot `grp_anonymous` of its auth, `super()` first: the metadata
-closed, for one,
+An application grants it more, or less, by its own class of the group in
+the slot `grp_system` of its auth, `super()` first: the metadata closed,
+for one,
 
 ```python
-class AppAnonymousGroup(AuthAnonymousGroup):
+class AppSystemGroup(AuthSystemGroup):
     @t.override
     def _get_permissions(self) -> Permissions:
         metadata = self.project.auth.metadata.permissions
@@ -236,5 +234,5 @@ class AppAnonymousGroup(AuthAnonymousGroup):
 
 
 class AppAuthUnit(AuthUnit):
-    grp_anonymous = Slot(AppAnonymousGroup)
+    grp_system = Slot(AppSystemGroup)
 ```

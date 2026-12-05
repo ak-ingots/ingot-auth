@@ -1,6 +1,6 @@
 """The groups: what each grants, declared in the code."""
 
-__all__ = ("AuthAnonymousGroup", "AuthGroup", "AuthSignedInGroup", "AuthSystemGroup")
+__all__ = ("AuthGroup", "AuthSignedInGroup", "AuthSystemGroup")
 
 import typing as t
 
@@ -70,17 +70,18 @@ class AuthSignedInGroup(AuthGroup):
         )
 
 
-class AuthAnonymousGroup(AuthGroup):
+class AuthSystemGroup(AuthGroup):
     """
-    The group of every caller that tells no one, of the core, a member none
-    stored, in the slot ``grp_anonymous`` of the auth: the anonymous caller
-    of the project has what it grants. It grants what anyone may of the
-    auth, as its units tell it: the flags of the sign-up and of the
-    sign-in, those of the methods their toggles open, the reading of the
-    metadata; what an application and its addons grant anyone, they add by
-    the hook, or take, the metadata closed for one, the application
-    declaring the class that joins them in the slot. A signed-in user is not
-    a member: it has what its groups grant.
+    The group of the server acting by itself, of the core, a member none
+    stored, in the slot ``grp_system`` of the auth: the caller
+    ``auth.system``, :meth:`~ingot_auth.auth.AuthUnit.get_caller`, has what
+    it grants, a call of the API bearing no token running as it. It grants
+    the least that such a call needs, as the units of the auth tell it: the
+    flags of the sign-up and of the sign-in, those of the methods their
+    toggles open, the reading of the metadata; what an application and its
+    addons grant it, they add by the hook, or take, the metadata closed for
+    one, the application declaring the class that joins them in the slot. A
+    signed-in user is not a member: it has what its groups grant.
     """
 
     @t.override
@@ -93,19 +94,3 @@ class AuthAnonymousGroup(AuthGroup):
             | auth.methods.get_anonymous_permissions()
             | auth.metadata.get_anonymous_permissions()
         )
-
-
-class AuthSystemGroup(AuthGroup):
-    """
-    The group of the server acting by itself, of the core, a member none
-    stored, in the slot ``grp_system`` of the auth: the caller ``auth.system``
-    of the project has what it grants, a job of a schedule running as it. It
-    grants the sweep of the expired sessions; what an application gives a
-    job of its own, it adds by the hook, the application declaring the class
-    that joins them in the slot.
-    """
-
-    @t.override
-    def _get_permissions(self) -> Permissions:
-        sessions = self.project.auth.sessions.permissions
-        return super()._get_permissions() | sessions(sessions.flags.CAN_SWEEP)

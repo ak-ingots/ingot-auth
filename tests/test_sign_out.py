@@ -3,11 +3,11 @@ import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults.operations import Caller
+from ingots.defaults.operations import ANONYMOUS, Caller
 
 from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.storages import AuthSessionCloseReason, AuthSessionNotFoundError
-from tests import ANONYMOUS, ROOT, get_session
+from tests import ROOT, get_session
 
 
 class SignOutTestCase(unittest.IsolatedAsyncioTestCase):
@@ -19,7 +19,7 @@ class SignOutTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def sign_out(self, caller: Caller) -> None:
         operations = self.project.operations
-        metadata = operations.create_metadata(caller)
+        metadata = operations.create_metadata(caller=caller)
         await operations.runner.run(
             self.project.auth.sign_out.op_sign_out, None, metadata
         )

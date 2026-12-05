@@ -101,7 +101,7 @@ class CommandsTestCase(CommandsMixin, unittest.TestCase):
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(os.environ, clear=True))
 
-    def test_a_job_sweeps_as_the_auth_system(self) -> None:
+    def test_the_operator_sweeps_as_the_root(self) -> None:
         with (
             mock.patch.object(AuthSessionsUnit, "_get_now", return_value=LATER),
             mock.patch.object(AuthActivitiesUnit, "record", autospec=True) as record,
@@ -111,5 +111,5 @@ class CommandsTestCase(CommandsMixin, unittest.TestCase):
         _, _, entity_uid, action, metadata = call.args
         self.assertEqual(
             (entity_uid, action, metadata.caller.uid),
-            ("s3", AuthActivityAction.EXPIRE, "auth.system"),
+            ("s3", AuthActivityAction.EXPIRE, "cli"),
         )

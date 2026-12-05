@@ -13,8 +13,7 @@ import datetime
 import json
 import typing as t
 
-from ingots.defaults.cli import CommandsUnit
-from ingots.defaults.operations import BaseOperationCommand
+from ingots.defaults.cli import BaseOperationCommand, CommandsUnit
 from ingots.puer import Slot
 
 from ingot_auth.activities.operations import AuthListActivitiesParameters

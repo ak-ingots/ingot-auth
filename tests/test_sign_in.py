@@ -171,7 +171,7 @@ class BaseSignInTestCase(unittest.IsolatedAsyncioTestCase):
 
     def create_caller(self) -> Caller:
         """The anonymous caller of a server whose flows are open."""
-        return self.project.operations.callers.get_anonymous()
+        return self.project.auth.get_caller()
 
     async def sign_up(self, subject: str) -> str:
         start = AuthStartSignUpParameters(
@@ -180,7 +180,7 @@ class BaseSignInTestCase(unittest.IsolatedAsyncioTestCase):
         result = await self.project.operations.runner.run(
             self.project.auth.sign_up.op_start,
             start,
-            self.project.operations.create_metadata(self.create_caller()),
+            self.project.operations.create_metadata(caller=self.create_caller()),
         )
         assert isinstance(result, AuthSignedUp)
         return result.uid
@@ -201,7 +201,9 @@ class BaseSignInTestCase(unittest.IsolatedAsyncioTestCase):
         return await self.project.operations.runner.run(
             self.project.auth.sign_in.op_start,
             parameters,
-            self.project.operations.create_metadata(caller or self.create_caller()),
+            self.project.operations.create_metadata(
+                caller=caller or self.create_caller()
+            ),
         )
 
     async def answer(self, attempt_uid: str, answer: str) -> AuthSignInResult:
@@ -209,7 +211,7 @@ class BaseSignInTestCase(unittest.IsolatedAsyncioTestCase):
         return await self.project.operations.runner.run(
             self.project.auth.sign_in.op_answer,
             parameters,
-            self.project.operations.create_metadata(self.create_caller()),
+            self.project.operations.create_metadata(caller=self.create_caller()),
         )
 
 
@@ -251,7 +253,7 @@ class SignInTestCase(BaseSignInTestCase):
         result = await self.project.operations.runner.run(
             self.project.auth.sign_in.op_start,
             parameters,
-            self.project.operations.create_metadata(self.create_caller()),
+            self.project.operations.create_metadata(caller=self.create_caller()),
         )
         assert isinstance(result, AuthSignedIn)
         session = await self.project.auth.storage.sessions.find(
@@ -282,7 +284,7 @@ class SignInTestCase(BaseSignInTestCase):
         challenge = await self.project.operations.runner.run(
             self.project.auth.sign_up.op_start,
             start,
-            self.project.operations.create_metadata(self.create_caller()),
+            self.project.operations.create_metadata(caller=self.create_caller()),
         )
         assert isinstance(challenge, AuthSignUpChallenge)
         with self.assertRaises(AuthAttemptNotFoundError):
@@ -358,7 +360,7 @@ class DerivingTestCase(BaseSignInTestCase):
             result = await self.project.operations.runner.run(
                 self.project.auth.sign_in.op_start,
                 parameters,
-                self.project.operations.create_metadata(self.create_caller()),
+                self.project.operations.create_metadata(caller=self.create_caller()),
             )
         assert isinstance(result, AuthSignedIn)
         session = await self.project.auth.storage.sessions.find(

@@ -79,7 +79,7 @@ class PwnedTestCase(unittest.IsolatedAsyncioTestCase):
         await super().asyncSetUp()
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project = TstProject()
-        self.metadata = self.project.operations.create_metadata(ANONYMOUS)
+        self.metadata = self.project.operations.create_metadata(caller=ANONYMOUS)
 
     async def get_broken(self, policy: t.Any, value: str) -> str | None:
         try:
@@ -151,7 +151,7 @@ class FetchTestCase(unittest.IsolatedAsyncioTestCase):
             auth = Slot(LocalAuth)
 
         project = LocalProject()
-        metadata = project.operations.create_metadata(ANONYMOUS)
+        metadata = project.operations.create_metadata(caller=ANONYMOUS)
         with self.assertRaises(AuthPolicyViolationError) as error:
             await project.operations.runner.run(
                 project.auth.policies.pwned, Value(value=LEAKED), metadata

@@ -366,8 +366,7 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         own, which the line of the log tells, to link them.
         """
         auth = self.project.auth
-        operations = self.project.operations
-        metadata = operations.create_metadata(operations.callers.get_auth_system())
+        metadata = self.project.operations.create_metadata(caller=auth.get_caller())
         logger.info(
             "the session %s expired, %s, run %s", session.uid, reason, metadata.run_uid
         )

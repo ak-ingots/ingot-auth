@@ -153,7 +153,7 @@ class OperatorScenario(GameMixin, ProjectTestCase):
         )
         self.assertEqual(
             [(row[1], row[3], row[7]) for row in rows],
-            [("root", "bind", f'group="{group}"')],
+            [("cli", "bind", f'group="{group}"')],
         )
         sign_ins = read_lines(
             await self.operator.run(

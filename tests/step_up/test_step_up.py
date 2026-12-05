@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 from ingots.defaults.operations import (
+    ANONYMOUS,
     BaseOperation,
     Caller,
     OperationMetadata,
@@ -26,7 +27,7 @@ from ingot_auth.step_up import (
     BaseAuthProofGuard,
     BaseAuthProvedOperation,
 )
-from tests import ANONYMOUS, ROOT
+from tests import ROOT
 from tests.methods.test_password import TstAuthUnit, TstProject
 
 PASSWORD: t.Final = "correct horse battery staple"
@@ -218,7 +219,7 @@ class StepUpFixture(unittest.IsolatedAsyncioTestCase):
         return await operations.run(
             shop.op_pay,
             ProvedPayParameters(order_uid=order_uid, proof=proof),
-            operations.create_metadata(caller),
+            operations.create_metadata(caller=caller),
         )
 
 
@@ -282,10 +283,10 @@ class EveryCallTestCase(StepUpFixture):
         with self.assertRaises(AuthProofNotConfiguredError):
             await self.pay(ANONYMOUS, RIGHT)
 
-    async def test_root_and_the_system_prove_nothing(self) -> None:
-        system = self.project.operations.callers.get_auth_system()
+    async def test_root_alone_proves_nothing(self) -> None:
         self.assertEqual(await self.pay(ROOT), "paid o1")
-        self.assertEqual(await self.pay(system), "paid o1")
+        with self.assertRaises(AuthProofNotConfiguredError):
+            await self.pay(self.project.auth.get_caller(), RIGHT)
 
     async def test_a_guard_of_a_unit_narrows_the_kinds(self) -> None:
         shop = self.project.by_password

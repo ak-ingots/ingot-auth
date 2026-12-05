@@ -2,7 +2,7 @@ import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults.operations import Caller, OperationPermissionsError
+from ingots.defaults.operations import ANONYMOUS, Caller, OperationPermissionsError
 
 from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.sessions import (
@@ -10,7 +10,7 @@ from ingot_auth.sessions import (
     AuthRevokeOwnSessionParameters,
 )
 from ingot_auth.storages import AuthSessionCloseReason, AuthSessionNotFoundError
-from tests import ANONYMOUS, ROOT, get_session
+from tests import ROOT, get_session
 
 
 class OwnSessionsTestCase(unittest.IsolatedAsyncioTestCase):
@@ -28,7 +28,7 @@ class OwnSessionsTestCase(unittest.IsolatedAsyncioTestCase):
         self, factory: t.Any, parameters: t.Any, caller: Caller | None = None
     ) -> t.Any:
         operations = self.project.operations
-        metadata = operations.create_metadata(caller or self.caller)
+        metadata = operations.create_metadata(caller=caller or self.caller)
         return await operations.runner.run(factory, parameters, metadata)
 
     async def test_a_user_lists_its_open_sessions_the_current_marked(self) -> None:

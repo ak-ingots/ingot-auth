@@ -68,7 +68,7 @@ class TransactionEventsTestCase(unittest.IsolatedAsyncioTestCase):
     @t.override
     async def asyncSetUp(self) -> None:
         self.project = ShopProject()
-        self.metadata = self.project.operations.create_metadata(Caller(uid="u"))
+        self.metadata = self.project.operations.create_metadata(caller=Caller(uid="u"))
 
     def publish(self, uid: str) -> None:
         shop = self.project.shop

@@ -62,7 +62,7 @@ class MemoryDispatcherTestCase(unittest.IsolatedAsyncioTestCase):
         )
         self.project = TstProject()
         self.dispatcher = self.project.auth.dispatcher
-        self.metadata = self.project.operations.create_metadata(ROOT)
+        self.metadata = self.project.operations.create_metadata(caller=ROOT)
         self.done: list[str] = []
 
     async def dispatch(self, record: Record) -> None:

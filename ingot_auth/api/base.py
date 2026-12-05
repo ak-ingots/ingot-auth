@@ -29,8 +29,8 @@ class AuthRpc:
     servicer of gRPC and the endpoint of HTTP alike: an RPC turns its
     request, a message, into the parameters of an operation and the result
     into its reply, nothing else. The operation runs by
-    :meth:`rpc_run_operation` for the caller of :meth:`_rpc_get_caller`, the
-    anonymous one of the project here, whatever the call bears: what is open
+    :meth:`rpc_run_operation` for the caller of :meth:`_rpc_get_caller`, that
+    of the auth, ``auth.system``, here, whatever the call bears: what is open
     to anyone, the metadata, the flows.
     """
 
@@ -45,19 +45,21 @@ class AuthRpc:
     ) -> ResultType:
         """Runs an operation for the caller of a call."""
         operations = self.project.operations
-        metadata = operations.create_metadata(await self._rpc_get_caller(context))
+        metadata = operations.create_metadata(
+            caller=await self._rpc_get_caller(context)
+        )
         return await operations.runner.run(factory, parameters, metadata)
 
     async def _rpc_get_caller(self, context: "BaseAuthRpcContext") -> "Caller":
-        """The caller of a call: the anonymous one of the project, here."""
-        return self.project.operations.callers.get_anonymous()
+        """The caller of a call: that of the auth, ``auth.system``, here."""
+        return self.project.auth.get_caller()
 
 
 class AuthSessionRpc(AuthRpc):
     """
     The RPCs of a service of the signed-in callers: the caller of a call is
     that of the session of its token, ``Bearer <token>`` in the key
-    ``authorization``, or with no token the anonymous one; every reply to one
+    ``authorization``, or with no token ``auth.system``; every reply to one
     tells the hash of its profile, ``PROFILE_HASH_KEY``; a reply refused tells
     it not, the refusal itself telling the client to ask again.
     """

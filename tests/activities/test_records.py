@@ -60,18 +60,18 @@ class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase)
         return await find_activities(self.project, query)
 
     async def sign_up_and_in(self) -> tuple[str, AuthSignedIn]:
-        anonymous = self.project.operations.callers.get_anonymous()
+        caller = self.project.auth.get_caller()
         start = AuthTestingStart(subject="a@b.c")
         signed_up = await self.run_operation(
             self.auth.sign_up.op_start,
             AuthStartSignUpParameters(method="testing", parameters=start),
-            anonymous,
+            caller,
         )
         assert isinstance(signed_up, AuthSignedUp)
         signed_in = await self.run_operation(
             self.auth.sign_in.op_start,
             AuthStartSignInParameters(method="testing", parameters=start),
-            anonymous,
+            caller,
         )
         assert isinstance(signed_in, AuthSignedIn)
         return signed_up.uid, signed_in
@@ -82,8 +82,8 @@ class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase)
         self.assertEqual(
             [(r.who, r.action, r.entity_type, r.entity_uid) for r in (created, bound)],
             [
-                ("anonymous", AuthActivityAction.CREATE, "auth.profiles", uid),
-                ("anonymous", AuthActivityAction.BIND, "auth.profiles", uid),
+                ("auth.system", AuthActivityAction.CREATE, "auth.profiles", uid),
+                ("auth.system", AuthActivityAction.BIND, "auth.profiles", uid),
             ],
         )
         self.assertEqual(

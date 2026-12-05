@@ -14,8 +14,7 @@ __all__ = (
 import argparse
 import typing as t
 
-from ingots.defaults.cli import CommandsUnit
-from ingots.defaults.operations import BaseOperationCommand
+from ingots.defaults.cli import BaseOperationCommand, CommandsUnit
 from ingots.puer import Slot
 
 from ingot_auth.sessions.data import AuthSessionInfo
@@ -39,7 +38,6 @@ from .slices import (
 )
 
 if t.TYPE_CHECKING:
-    from ingots.defaults.operations import Caller
     from ingots.puer import BoundFactory
 
     from ingot_auth.project import AuthProject
@@ -202,10 +200,6 @@ class AuthSweepSessionsCommand(BaseOperationCommand[AuthSweepSessionsParameters,
     @t.override
     def _get_operation(self) -> "BoundFactory[AuthSweepSessionsOperation]":
         return self.project.auth.sessions.op_sweep
-
-    @t.override
-    def _get_caller(self) -> "Caller":
-        return self.project.operations.callers.get_auth_system()
 
     @t.override
     async def _run(self) -> None:

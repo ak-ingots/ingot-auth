@@ -19,7 +19,7 @@ if t.TYPE_CHECKING:
 class AuthSignOutRpc(AuthSessionRpc):
     """
     The sign-out of the caller of the token of a call, open to any caller: a
-    token closed, expired or unknown gives the anonymous one, which signs out
+    token closed, expired or unknown gives ``auth.system``, which signs out
     of nothing, so that a client may retry and learns nothing.
     """
 
@@ -36,4 +36,4 @@ class AuthSignOutRpc(AuthSessionRpc):
         try:
             return await super()._rpc_get_caller(context)
         except AuthSessionNotFoundError, AuthSessionExpiredError:
-            return self.project.operations.callers.get_anonymous()
+            return self.project.auth.get_caller()

@@ -4,18 +4,17 @@ A signed-in user has what its groups grant, `auth.grp_signed_in` first, a group
 of the core every signed-in user is a member of, none stored, granting the
 `CAN_SIGN_IN` of each method open; an application grants every signed-in
 user more by its own `AuthSignedInGroup` in the slot `grp_signed_in` of
-its auth. A caller that tells no one has what the group `auth.grp_anonymous`
-of the core grants, none stored either: what anyone may of the auth, the
-flags of the sign-up and of the sign-in, those of the methods open, the
-reading of the metadata; an application grants anyone more, or less, by
-its own `AuthAnonymousGroup` in the slot `grp_anonymous`. A signed-in user
-is not a member of `auth.grp_anonymous`: one its groups do not let in uses
-what is open to anyone until it signs in, refused once it has. The server
-acting by itself, a job of a schedule, is the caller `auth.system` of
-`project.operations.callers.get_auth_system()`, with what the group
-`auth.grp_system` of the core grants, none stored either: the sweep of the
-expired sessions; an application gives its jobs more by its own
-`AuthSystemGroup` in the slot `grp_system`.
+its auth. The auth has one caller of its own, `auth.system` of
+`project.auth.get_caller()`: a call of the API bearing no token runs as it,
+and what the server does by itself, a session expiring. It has what the
+group `auth.grp_system` of the core grants, none stored either: the least
+such a call needs, the flags of the sign-up and of the sign-in, those of
+the methods open, the reading of the metadata; an application grants it
+more, or less, by its own `AuthSystemGroup` in the slot `grp_system`. A
+signed-in user is not a member of `auth.grp_system`: one its groups do not
+let in uses what is open to anyone until it signs in, refused once it has.
+The step-up lets no caller through unproved but the root. A command of the
+command line runs as the operator, the root of ingots.
 
 ## Groups
 

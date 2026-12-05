@@ -5,11 +5,12 @@ import unittest
 from unittest import mock
 
 from ingots.defaults.operations import (
-    PermissionsSlot,
+    ANONYMOUS,
     OperationMetadata,
     OperationPermissionsError,
     PermissionFlags,
     Permissions,
+    PermissionsSlot,
 )
 from ingots.puer import Slot
 
@@ -54,7 +55,7 @@ from ingot_auth.testing.methods import (
     AuthTestingStart,
 )
 
-from tests import ANONYMOUS, DOMAINS, masks
+from tests import DOMAINS, masks
 
 
 class OneStepMethod(BaseAuthMethod[str, str, None]):
@@ -122,8 +123,8 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project = TstProject()
         # the anonymous caller of a server whose sign-up is open
-        self.caller = self.project.operations.callers.get_anonymous()
-        self.metadata = self.project.operations.create_metadata(self.caller)
+        self.caller = self.project.auth.get_caller()
+        self.metadata = self.project.operations.create_metadata(caller=self.caller)
         await self.project.auth.storage.sessions.attrs.create(
             AuthSessionAttr(
                 uid=1,
@@ -379,7 +380,7 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 factory().get_permissions(), masks(AuthSignUpUnit.Flags.CAN_SIGN_UP)
             )
-        self.metadata = self.project.operations.create_metadata(ANONYMOUS)
+        self.metadata = self.project.operations.create_metadata(caller=ANONYMOUS)
         with self.assertRaises(OperationPermissionsError):
             await self.start(AuthTestingStart(subject="a"))
 
@@ -418,7 +419,7 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
         challenge = await self.start(AuthTestingStart(subject="a", code="1"))
         assert isinstance(challenge, AuthSignUpChallenge)
         self.metadata = self.project.operations.create_metadata(
-            dataclasses.replace(
+            caller=dataclasses.replace(
                 self.caller,
                 permissions=self.caller.permissions
                 - masks(AuthTestingMethod.Flags.CAN_SIGN_UP),

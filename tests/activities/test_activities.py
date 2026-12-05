@@ -149,7 +149,7 @@ class ActivitiesTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
 
     async def test_a_context_is_kept_as_plain_values(self) -> None:
         auth = self.project.auth
-        metadata = self.project.operations.create_metadata(ROOT, run_uid="r1")
+        metadata = self.project.operations.create_metadata(caller=ROOT, run_uid="r1")
         context = ManyKindsSet(
             tag_uids=frozenset({3, 1}), attr_uids=(2, 1), values={"a": [1]}
         )

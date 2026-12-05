@@ -36,21 +36,21 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "ingot-mail>=0.6.0,<0.7",
-    "ingots>=0.38.0,<0.39",
+    "ingot-mail>=0.7.0,<0.8",
+    "ingots>=0.39.0,<0.40",
 ]
 
 [project.optional-dependencies]
-grpcio = ["ingot-grpcio>=0.18.0,<0.19"]
-pymongo = ["ingot-pymongo>=0.18.0,<0.19"]
-redis = ["ingot-redis>=0.6.0,<0.7"]
+grpcio = ["ingot-grpcio>=0.19.0,<0.20"]
+pymongo = ["ingot-pymongo>=0.19.0,<0.20"]
+redis = ["ingot-redis>=0.7.0,<0.8"]
 # The transport of HTTP and JSON, transcoding the contract: no grpcio.
-starlette = ["ingot-starlette[protobuf]>=0.5.0,<0.6"]
+starlette = ["ingot-starlette[protobuf]>=0.6.0,<0.7"]
 # The stacks of the kinds of applications, run by examples/<kind>/.
-game = ["ingot-auth[grpcio,pymongo,redis]", "ingot-mail[aiosmtplib]>=0.6.0,<0.7"]
+game = ["ingot-auth[grpcio,pymongo,redis]", "ingot-mail[aiosmtplib]>=0.7.0,<0.8"]
 web = [
     "ingot-auth[pymongo,redis,starlette]",
-    "ingot-mail[aiosmtplib]>=0.6.0,<0.7",
+    "ingot-mail[aiosmtplib]>=0.7.0,<0.8",
     "uvicorn[standard]>=0.54,<1",
 ]
 
@@ -82,11 +82,11 @@ dev = [
     "flake8-class-attributes-order",
     "flake8-pyproject",
     "grpcio-tools>=1.84.1",
-    "ingot-mail[aiosmtplib]>=0.6.0,<0.7",
-    "ingot-grpcio>=0.18.0,<0.19",
-    "ingot-pymongo>=0.18.0,<0.19",
-    "ingot-redis>=0.6.0,<0.7",
-    "ingot-starlette[protobuf]>=0.5.0,<0.6",
+    "ingot-mail[aiosmtplib]>=0.7.0,<0.8",
+    "ingot-grpcio>=0.19.0,<0.20",
+    "ingot-pymongo>=0.19.0,<0.20",
+    "ingot-redis>=0.7.0,<0.8",
+    "ingot-starlette[protobuf]>=0.6.0,<0.7",
     "httpx",
     "mypy",
     "mypy-protobuf>=5.1.0",

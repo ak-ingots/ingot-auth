@@ -34,11 +34,11 @@ the middleware telling the hash of the profile of the caller::
         pass
 
 A request bears the token of its session, ``Authorization: Bearer <token>``,
-and runs for its caller; the metadata and the methods run for the anonymous
-one, whatever it bears; the change of the password for the caller of the
-token, :class:`AuthStarlettePasswordEndpoint`; the sign-out for the caller of
-the token, the anonymous one of a token closed, expired or unknown, which
-signs out of nothing: as over gRPC, the RPCs being the same.
+and runs for its caller; the metadata and the methods run for the caller of
+the auth, ``auth.system``, whatever it bears; the change of the password for
+the caller of the token, :class:`AuthStarlettePasswordEndpoint`; the
+sign-out for the caller of the token, ``auth.system`` for a token closed,
+expired or unknown, which signs out of nothing: as over gRPC, the RPCs being the same.
 """
 
 __all__ = (

@@ -12,7 +12,6 @@ from collections.abc import Mapping
 from ingots.defaults.cli import CommandRunner
 from ingots.defaults.operations import (
     Caller,
-    CallersProvider,
     PermissionFlags,
     Permissions,
 )
@@ -76,8 +75,7 @@ QUIET: t.Final = (
     *("--config", "IS_PRINT_CONFIGS=off"),
     *("--config", "IS_CONFIGURE_LOGGING=off"),
 )
-ROOT: t.Final = CallersProvider.ROOT
-ANONYMOUS: t.Final = Caller(uid="anonymous")
+ROOT: t.Final = Caller(uid="root", is_root=True)
 
 # the domain of the flags of each unit, its full name; a test registers its own
 DOMAINS: t.Final[dict[type[PermissionFlags], str]] = {
@@ -182,7 +180,7 @@ class OperationsMixin:
         self, factory: t.Any, parameters: t.Any, caller: Caller = ROOT
     ) -> t.Any:
         operations = self.project.operations
-        metadata = operations.create_metadata(caller, run_uid=self.RUN_UID)
+        metadata = operations.create_metadata(caller=caller, run_uid=self.RUN_UID)
         return await operations.runner.run(factory, parameters, metadata)
 
 
