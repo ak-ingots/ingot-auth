@@ -8,24 +8,12 @@ from ingots.puer import Slot
 from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
 from ingot_auth.activities import AuthListActivitiesParameters
 from ingot_auth.methods import AuthMethodsUnit
-from ingot_auth.profiles import (
-    AuthSetProfileAttrValuesParameters,
-    AuthSetProfileTagsParameters,
-)
 from ingot_auth.sessions import AuthRevokeOwnSessionParameters
-from ingot_auth.sessions.presets.operations import AuthUnbindSessionAttrParameters
 from ingot_auth.sign_in import AuthSignedIn, AuthStartSignInParameters
 from ingot_auth.sign_up import AuthSignedUp, AuthStartSignUpParameters
 from ingot_auth.storages import (
     AuthActivityAction,
-    AuthAttr,
-    AuthAttrType,
     AuthMembership,
-    AuthSessionAttr,
-    AuthSessionAttrSource,
-    AuthSessionPreset,
-    AuthSessionPresetBinding,
-    AuthTag,
 )
 from ingot_auth.testing.methods import AuthTestingMethod, AuthTestingStart
 
@@ -105,8 +93,8 @@ class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase)
         uid, signed_in = await self.sign_up_and_in()
         sessions = self.auth.sessions
         caller = await sessions.authenticate(signed_in.token)
-        other = await sessions.open(uid, "testing", {})
-        another = await sessions.open(uid, "testing", {})
+        other = await sessions.open(uid, "testing")
+        another = await sessions.open(uid, "testing")
         await self.run_operation(
             sessions.op_revoke_own,
             AuthRevokeOwnSessionParameters(session_uid=other.session_uid),
@@ -150,33 +138,13 @@ class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase)
         )
         self.assertIn(expired.run_uid, logs.output[0])
 
-    async def test_the_members_and_the_presets_are_recorded(self) -> None:
+    async def test_the_members_are_recorded(self) -> None:
         uid, _ = await self.sign_up_and_in()
         members = self.auth.access.members
-        membership = AuthMembership(group="auth.profiles.grp_managers", profile_uid=uid)
+        membership = AuthMembership(group="auth.sessions.grp_admins", profile_uid=uid)
         await self.run_operation(members.op_add, membership)
         await self.run_operation(members.op_remove, membership)
-        presets = self.auth.sessions.presets
-        await self.run_operation(
-            self.auth.sessions.attrs.op_create,
-            AuthSessionAttr(
-                uid=1,
-                name="device",
-                type=AuthAttrType.STR,
-                source=AuthSessionAttrSource.CLIENT,
-            ),
-        )
-        await self.run_operation(
-            presets.op_create, AuthSessionPreset(uid=1, name="web")
-        )
-        await self.run_operation(
-            presets.op_bind,
-            AuthSessionPresetBinding(preset_uid=1, attr_uid=1, required=False),
-        )
-        await self.run_operation(
-            presets.op_unbind, AuthUnbindSessionAttrParameters(preset_uid=1, attr_uid=1)
-        )
-        unbind, bind, _, _, unbound, bound = await self.last(6)
+        unbound, bound = await self.last(2)
         self.assertEqual(
             [
                 (r.action, r.entity_type, r.entity_uid, r.context)
@@ -187,64 +155,13 @@ class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase)
                     AuthActivityAction.BIND,
                     "auth.access.members",
                     uid,
-                    {"group": "auth.profiles.grp_managers"},
+                    {"group": "auth.sessions.grp_admins"},
                 ),
                 (
                     AuthActivityAction.UNBIND,
                     "auth.access.members",
                     uid,
-                    {"group": "auth.profiles.grp_managers"},
-                ),
-            ],
-        )
-        self.assertEqual(
-            [
-                (r.action, r.entity_type, r.entity_uid, r.context)
-                for r in (bind, unbind)
-            ],
-            [
-                (
-                    AuthActivityAction.BIND,
-                    "auth.sessions.presets",
-                    "1",
-                    {"attr_uid": 1, "required": False},
-                ),
-                (
-                    AuthActivityAction.UNBIND,
-                    "auth.sessions.presets",
-                    "1",
-                    {"attr_uid": 1},
-                ),
-            ],
-        )
-
-    async def test_the_values_of_a_profile_are_recorded(self) -> None:
-        uid, _ = await self.sign_up_and_in()
-        storage = self.auth.storage.profiles
-        await storage.tags.create(AuthTag(uid=1, name="beta"))
-        await storage.attrs.create(AuthAttr(uid=2, name="name", type=AuthAttrType.STR))
-        profiles = self.auth.profiles
-        await self.run_operation(
-            profiles.op_set_tags,
-            AuthSetProfileTagsParameters(uid=uid, tag_uids=frozenset({1})),
-        )
-        await self.run_operation(
-            profiles.op_set_attr_values,
-            AuthSetProfileAttrValuesParameters(uid=uid, attr_values={2: "Ann"}),
-        )
-        values, tags = await self.last(2)
-        self.assertEqual(
-            [
-                (r.action, r.entity_type, r.entity_uid, r.context)
-                for r in (tags, values)
-            ],
-            [
-                (AuthActivityAction.UPDATE, "auth.profiles", uid, {"tag_uids": [1]}),
-                (
-                    AuthActivityAction.UPDATE,
-                    "auth.profiles",
-                    uid,
-                    {"attr_values": {"2": "Ann"}},
+                    {"group": "auth.sessions.grp_admins"},
                 ),
             ],
         )

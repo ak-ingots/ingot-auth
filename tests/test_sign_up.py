@@ -27,7 +27,6 @@ from ingot_auth.methods import (
     AuthVerified,
     BaseAuthMethod,
 )
-from ingot_auth.registry import AuthItemInvalidError
 from ingot_auth.sign_up import (
     AuthAnswerSignUpParameters,
     AuthSignedUp,
@@ -38,14 +37,10 @@ from ingot_auth.sign_up import (
 )
 from ingot_auth.sign_up.operations import BaseAuthSignUpOperation
 from ingot_auth.storages import (
-    AuthAttrType,
     AuthIdentityConflictError,
     AuthIdentityNotFoundError,
-    AuthItemNotFoundError,
     AuthProfileNotFoundError,
     AuthSecretNotFoundError,
-    AuthSessionAttr,
-    AuthSessionAttrSource,
     AuthSignUpRecord,
     AuthSignUpRecordNotFoundError,
     AuthTransactionError,
@@ -125,33 +120,11 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
         # the anonymous caller of a server whose sign-up is open
         self.caller = self.project.auth.get_caller()
         self.metadata = self.project.operations.create_metadata(caller=self.caller)
-        await self.project.auth.storage.sessions.attrs.create(
-            AuthSessionAttr(
-                uid=1,
-                name="device",
-                type=AuthAttrType.STR,
-                source=AuthSessionAttrSource.CLIENT,
-            )
-        )
-        await self.project.auth.storage.sessions.attrs.create(
-            AuthSessionAttr(
-                uid=2,
-                name="ip",
-                type=AuthAttrType.STR,
-                source=AuthSessionAttrSource.TRANSPORT,
-            )
-        )
 
     async def start(
-        self, parameters: object, method: str = "testing", **attr_values: t.Any
+        self, parameters: object, method: str = "testing"
     ) -> AuthSignUpResult:
-        start = AuthStartSignUpParameters(
-            method=method,
-            parameters=parameters,
-            attr_values={
-                int(key.removeprefix("a")): value for key, value in attr_values.items()
-            },
-        )
+        start = AuthStartSignUpParameters(method=method, parameters=parameters)
         return await self.project.operations.runner.run(
             self.project.auth.sign_up.op_start, start, self.metadata
         )
@@ -163,7 +136,7 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_a_method_of_one_step_signs_up_at_once(self) -> None:
-        result = await self.start(AuthTestingStart(subject="a@b.c"), a1="iPhone")
+        result = await self.start(AuthTestingStart(subject="a@b.c"))
         assert isinstance(result, AuthSignedUp)
         storage = self.project.auth.storage
         self.assertEqual(
@@ -177,20 +150,15 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
                 uid=result.uid,
                 method="testing",
                 signed_up_at=profile.created_at,
-                attr_values={1: "iPhone"},
             ),
         )
 
     async def test_a_challenge_is_answered_to_its_attempt(self) -> None:
-        challenge = await self.start(
-            AuthTestingStart(subject="a@b.c", code="1234"), a1="iPhone"
-        )
+        challenge = await self.start(AuthTestingStart(subject="a@b.c", code="1234"))
         assert isinstance(challenge, AuthSignUpChallenge)
         self.assertEqual(challenge.challenge, "code")
         result = await self.answer(challenge.attempt_uid, "1234")
         assert isinstance(result, AuthSignedUp)
-        record = await self.project.auth.storage.sign_up.records.get(result.uid)
-        self.assertEqual(record.attr_values, {1: "iPhone"})
         with self.assertRaises(AuthAttemptNotFoundError):
             await self.answer(challenge.attempt_uid, "1234")
 
@@ -278,7 +246,6 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
                 flow="sign_in",
                 method="testing",
                 state=None,
-                attr_values={},
                 expires_at=datetime.datetime.now(datetime.UTC)
                 + datetime.timedelta(minutes=1),
             )
@@ -310,62 +277,6 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(AuthMethodNotFoundError) as error:
             await self.start("a", method="password")
         self.assertEqual(error.exception.name, "password")
-
-    async def test_the_values_are_the_clients_and_of_their_types(self) -> None:
-        for attr_values, error_cls in (
-            ({"a3": "x"}, AuthItemNotFoundError),
-            ({"a2": "10.0.0.1"}, AuthItemInvalidError),
-            ({"a1": 7}, AuthItemInvalidError),
-        ):
-            with self.assertRaises(error_cls):
-                await self.start(AuthTestingStart(subject="a"), **attr_values)
-
-    async def test_the_values_of_the_transport_are_kept_by_the_registry(
-        self,
-    ) -> None:
-        start = AuthStartSignUpParameters(
-            method="testing",
-            parameters=AuthTestingStart(subject="a@b.c", code="1234"),
-            attr_values={1: "iPhone"},
-            transport_attr_values={"ip": "10.0.0.1", "country": "BY"},
-        )
-        challenge = await self.project.operations.runner.run(
-            self.project.auth.sign_up.op_start, start, self.metadata
-        )
-        assert isinstance(challenge, AuthSignUpChallenge)
-        result = await self.answer(challenge.attempt_uid, "1234")
-        assert isinstance(result, AuthSignedUp)
-        record = await self.project.auth.storage.sign_up.records.get(result.uid)
-        # country is of no attribute: the application keeps none
-        self.assertEqual(record.attr_values, {1: "iPhone", 2: "10.0.0.1"})
-
-    async def test_a_value_of_the_transport_the_registry_has_not_so_is_dropped(
-        self,
-    ) -> None:
-        for subject, transport_attr_values, message in (
-            (
-                "a",
-                {"device": "iPhone"},
-                "'device' of the sessions is of the source client",
-            ),
-            ("b", {"ip": 7}, "'ip' of the sessions is of the type str, the value "),
-        ):
-            with self.subTest(transport_attr_values=transport_attr_values):
-                start = AuthStartSignUpParameters(
-                    method="testing",
-                    parameters=AuthTestingStart(subject=subject),
-                    transport_attr_values=transport_attr_values,
-                )
-                with self.assertLogs(
-                    "ingot_auth.sessions.attrs.values", "WARNING"
-                ) as logs:
-                    result = await self.project.operations.runner.run(
-                        self.project.auth.sign_up.op_start, start, self.metadata
-                    )
-                assert isinstance(result, AuthSignedUp)
-                records = self.project.auth.storage.sign_up.records
-                self.assertEqual((await records.get(result.uid)).attr_values, {})
-                self.assertIn(message, logs.output[0])
 
     async def test_a_method_of_one_step_takes_no_answer(self) -> None:
         method = self.project.auth.methods.get("one_step")

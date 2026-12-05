@@ -23,7 +23,7 @@ it before a change that crosses parts. `api/` and `contrib/` have a
 - `project.py`, `settings.py`, `logging.py`: `AuthProject` on
   the `MailProject` of ingot-mail, its units, the configs `AUTH_*`.
 - `auth.py`: `AuthUnit`, the units of the domains: `profiles/`,
-  `sessions/`, `access/`, `activities/`, `metadata/`, on `registry/`.
+  `sessions/`, `access/`, `activities/`, `metadata/`.
 - `cli/`: `AuthCliUnit`, the command line, `auth ...`, the domain of the
   commands, its folders as the tree goes: `cli/profiles/attrs/values.py`
   the commands of `auth profiles attrs values`.
@@ -142,7 +142,7 @@ Of this package:
   it holds no command: the commands go in `cli/`, at the path of their
   group in the tree, `Auth*CommandsUnit`, the slot its sub-command, all
   under `AuthCliUnit`, the unit `cli` of `AuthProject`; a base of commands
-  of several groups in a module beside them, `cli/registry.py`.
+  of several groups in a module beside them.
 - A set of operations has its flags in its unit, a `PermissionFlags` nested
   as `Flags`, bound by the slot `permissions` (`PermissionsSlot`) of the
   unit, an `OperationsOwner`, their domain the full name of the unit; an
@@ -157,10 +157,9 @@ Of this package:
   `*Result`, live in its `operations.py`, above it, or above the base of
   a family of operations they serve; `data.py` holds the data of a
   package, bare nouns, what several parts pass around: a token, what a
-  client sees, the context of an activity, the records of a storage, the
-  items of a registry.
+  client sees, the context of an activity, the records of a storage.
 - An entity names its own identifier `uid`, a reference to another
-  `<entity>_uid`, `profile_uid`, `session_uid`, `attr_uid`, never `id`, a
+  `<entity>_uid`, `profile_uid`, `session_uid`, never `id`, a
   builtin of Python; the fields a backend stores are named alike, MongoDB
   keeping its `_id`.
 

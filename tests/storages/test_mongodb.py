@@ -41,23 +41,17 @@ from ingot_auth.storages import (
     AuthIdentityNotFoundError,
     AuthMonthlySlicing,
     AuthSecretNotFoundError,
-    AuthTag,
 )
 from ingot_auth.testing.contracts import (
     AuthActivitiesStorageContract,
-    AuthAttrsStorageContract,
     AuthIdentitiesStorageContract,
     AuthMembersStorageContract,
     AuthPinsStorageContract,
     AuthProfilesStorageContract,
-    AuthProfileValuesStorageContract,
     AuthSecretsStorageContract,
-    AuthSessionAttrsStorageContract,
-    AuthSessionPresetsStorageContract,
     AuthSessionsStorageContract,
     AuthSignUpRecordsStorageContract,
     AuthStorageTransactionsContract,
-    AuthTagsStorageContract,
 )
 from ingot_auth.testing.methods import (
     AuthTestingMethod,
@@ -140,37 +134,9 @@ class ServerMixin:
 
 
 @unittest.skipUnless(PORT, "no MongoDB: run make integration")
-class MongoDbTagsStorageTestCase(ServerMixin, AuthTagsStorageContract, ProjectTestCase):
-    other = ProjectFixture(TstProject, configs=SERVER_CONFIGS)
-
-    async def test_the_items_outlive_the_project(self) -> None:
-        tag = AuthTag(uid=1, name="beta")
-        await self.storage.create(tag)
-        storage = self.other.auth.storage
-        self.assertEqual(await storage.profiles.tags.get_all(), (tag,))
-
-
 @unittest.skipUnless(PORT, "no MongoDB: run make integration")
-class MongoDbAttrsStorageTestCase(
-    ServerMixin, AuthAttrsStorageContract, ProjectTestCase
-):
-    pass
-
-
 @unittest.skipUnless(PORT, "no MongoDB: run make integration")
-class MongoDbSessionAttrsStorageTestCase(
-    ServerMixin, AuthSessionAttrsStorageContract, ProjectTestCase
-):
-    pass
-
-
 @unittest.skipUnless(PORT, "no MongoDB: run make integration")
-class MongoDbSessionPresetsStorageTestCase(
-    ServerMixin, AuthSessionPresetsStorageContract, ProjectTestCase
-):
-    pass
-
-
 @unittest.skipUnless(PORT, "no MongoDB: run make integration")
 class MongoDbStorageTransactionsTestCase(
     ServerMixin, AuthStorageTransactionsContract, ProjectTestCase
@@ -193,12 +159,6 @@ class MongoDbIdentitiesStorageTestCase(
 
 
 @unittest.skipUnless(PORT, "no MongoDB: run make integration")
-class MongoDbProfileValuesStorageTestCase(
-    ServerMixin, AuthProfileValuesStorageContract, ProjectTestCase
-):
-    pass
-
-
 @unittest.skipUnless(PORT, "no MongoDB: run make integration")
 class MongoDbActivitiesStorageTestCase(
     ServerMixin, AuthActivitiesStorageContract, ProjectTestCase

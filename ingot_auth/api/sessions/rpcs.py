@@ -20,7 +20,6 @@ from ingot_auth.sessions import (
 )
 from ingot_auth.storages import AuthSessionCloseReason
 
-from ..attrs.values import build_attr_value_message
 from ..base import AuthSessionRpc
 from .v1 import sessions_pb2
 
@@ -131,10 +130,6 @@ def build_session_message(session: AuthOwnSession) -> sessions_pb2.Session:
     """Internal: the message of an open session of the caller's own."""
     message = sessions_pb2.Session(
         uid=session.uid,
-        attr_values=[
-            build_attr_value_message(attr_uid, value)
-            for attr_uid, value in session.attr_values.items()
-        ],
         is_current=session.is_current,
     )
     message.opened_at.FromDatetime(session.opened_at)
@@ -150,10 +145,6 @@ def build_session_record_message(
         uid=session.uid,
         profile_uid=session.profile_uid,
         method=session.method,
-        attr_values=[
-            build_attr_value_message(attr_uid, value)
-            for attr_uid, value in session.attr_values.items()
-        ],
     )
     message.opened_at.FromDatetime(session.opened_at)
     message.seen_at.FromDatetime(session.seen_at)

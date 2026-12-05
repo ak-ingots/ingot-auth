@@ -2,18 +2,12 @@
 
 __all__ = (
     "AuthClosedSessionQuery",
-    "AuthSessionAttr",
-    "AuthSessionAttrSource",
     "AuthSessionCloseReason",
     "AuthSessionError",
     "AuthSessionNotFoundError",
-    "AuthSessionPreset",
-    "AuthSessionPresetBinding",
     "AuthSessionRecord",
     "AuthSessionsStorage",
     "BaseAuthClosedSessionsStorage",
-    "BaseAuthSessionAttrsStorage",
-    "BaseAuthSessionPresetsStorage",
 )
 
 import abc
@@ -27,32 +21,24 @@ if t.TYPE_CHECKING:
     from .. import AuthStorage
 
 from ..owners import check_owner
-from .attrs import BaseAuthSessionAttrsStorage
 from .closed import BaseAuthClosedSessionsStorage
 from .data import (
     AuthClosedSessionQuery,
-    AuthSessionAttr,
-    AuthSessionAttrSource,
     AuthSessionCloseReason,
-    AuthSessionPreset,
-    AuthSessionPresetBinding,
     AuthSessionRecord,
 )
 from .errors import AuthSessionError, AuthSessionNotFoundError
-from .presets import BaseAuthSessionPresetsStorage
 
 
 class AuthSessionsStorage(Unit):
     """
     The storage of the sessions: the open sessions, what a backend implements,
     and as slots the archive of the closed ones, ``closed``, the records of
-    the sign-ins, and the registries, each abstract.
+    the sign-ins, abstract.
     """
 
     parent: "AuthStorage"
 
-    attrs = Slot(BaseAuthSessionAttrsStorage)  # type: ignore[type-abstract]
-    presets = Slot(BaseAuthSessionPresetsStorage)  # type: ignore[type-abstract]
     closed = Slot(BaseAuthClosedSessionsStorage)  # type: ignore[type-abstract]
 
     @t.final

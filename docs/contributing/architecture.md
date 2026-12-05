@@ -14,22 +14,19 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
     below, and its caller, `auth.system` of `get_caller()`, of a call
     bearing no token and of the server, with what `auth.grp_system` grants;
   - `AuthCliUnit` (`cli/`), its command line, `auth ...`: the commands of
-    the domains, in folders as the tree goes, `cli/sessions/presets.py`
-    those of `auth sessions presets`.
+    the domains, in folders as the tree goes, `cli/sessions/slices.py`
+    those of `auth sessions slices`.
 - `python -m ingot_auth` runs the addon on its own, the prefix `INGOT`, the
   storage in memory.
 
 ## The domains
 
-- `profiles/`: the registries `tags/` and `attrs/`; the values of a profile
-  an operator sets, the whole set each time.
-- `sessions/`: the registries `attrs/`, each attribute with its source, and
-  `presets/`, bound to the attributes many to many, all on the shared
-  `registry/`. A session is kept by the hash of its token. Strategies in
+- `profiles/`: the profile of the caller, as its client sees it, and its
+  hash, `hashes.py`.
+- `sessions/`: a session is kept by the hash of its token. Strategies in
   slots, none by default:
   - `lifetime`: sliding, fixed or both; the time seen written once an
     interval;
-  - `deriver`: the values of the attributes of the source `derived`;
   - `limit`: over `AUTH_SESSIONS_MAX` a sign-in evicts or is refused.
 
   A user lists and revokes its own by the flags `auth.grp_signed_in`
@@ -38,12 +35,12 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
   `slices.py`, `auth.sessions.slices`. `authenticate()` turns a token into an `AuthCaller`; the session
   and the caller are cached apart, the caller by the digest of the groups
   too, forgotten by `forget_callers()` on a change of the memberships or of
-  the values of the profile. A caller carries `profile_hash`, which the
+  the step-up of the profile. A caller carries `profile_hash`, which the
   transports tell in every reply.
 - `access/`: `groups/`, entities in slots `grp_*` of the units of their
   domains (`AuthGroupsOwner`), found by a walk from the project down the
   owners by `AuthGroupsUnit`, each named by its full name
-  (`auth.profiles.grp_managers`), granting by a hook; `members/`, the
+  (`auth.sessions.grp_admins`), granting by a hook; `members/`, the
   memberships in the storage; `AuthGroupsGrants`, the permissions of a user
   from its groups. Of the core: `auth.grp_signed_in`, every signed-in user,
   none stored; `auth.grp_system`, the caller of the auth.
@@ -78,8 +75,8 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
     setup of a kind by a fresh sign-in, the opening of the session.
   - `operations.py`: `BaseAuthProvedOperation`, a wrapper of an operation
     as it is, created at its place, proved by the guard of its hook
-    `_get_proof_guard()`; the deletions of the registries are such
-    wrappers, `AuthProvedDeleteItemParameters` their parameters.
+    `_get_proof_guard()`; the setup of the PIN is such a wrapper,
+    `AuthProvedSetOwnPinOperation`.
   - Its contract, `api/step_up/`: `Proof`, a field of the request of a
     protected operation, mapped to the dataclasses of the kinds there, the
     one place that knows their names; the part `step_up` of the metadata
@@ -136,9 +133,7 @@ The core holds the facades, `contrib/` their implementations:
   `BaseAuthArchiveStorage`, the records in slices of time, its slicing a
   strategy in its slot, the activity log one.
 - `caches/`: the same for what lives minutes, the attempts, the sessions and
-  their callers, the registries, read whole by `BaseAuthRegistryUnit` of
-  `registry/` and dropped after a change, the codecs of their items in
-  `codecs.py`; `AuthCache` the facade, depending on the storages alone.
+  their callers; `AuthCache` the facade, depending on the storages alone.
 - `dispatchers.py`: operations run in the background, `BaseAuthDispatcher`
   the facade; the mail of a method is a `Mail` of ingot-mail, sent by an
   operation of the dispatcher by the mailer of the project.
@@ -152,15 +147,14 @@ The core holds the facades, `contrib/` their implementations:
 protobuf alone (ADRs 0009, 0011, 0013):
 
 - a file per service at the path of its package, the tree that of the
-  subdomains of the core: `api/profiles/tags/v1/tags.proto` for
-  `ingot_auth.api.profiles.tags.v1`;
+  subdomains of the core: `api/access/groups/v1/groups.proto` for
+  `ingot_auth.api.access.groups.v1`;
 - the RPCs of a service as mixins in the `rpcs.py` next to its `v1/`
   (`rpc_*`, a call told by `BaseAuthRpcContext`), all exported by
   `ingot_auth.api`;
 - the statuses of the errors in `api/errors.py`;
 - what a step asks for, `Challenge`, in `api/methods/v1/`; the results and
-  the answers of the flows in `api/sign_up/v1/`, `api/sign_in/v1/`; the
-  values of the attributes, `AttrValue`, in `api/attrs/v1/`.
+  the answers of the flows in `api/sign_up/v1/`, `api/sign_in/v1/`.
 
 `contrib/transports/grpcio/` mixes the RPCs into its servicers,
 `contrib/transports/starlette/` into the endpoints ingot-starlette

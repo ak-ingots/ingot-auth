@@ -4,7 +4,6 @@ import dataclasses
 import hashlib
 import typing as t
 import unittest
-from collections.abc import Mapping
 from unittest import mock
 
 from ingots.defaults.operations import (
@@ -17,7 +16,6 @@ from ingots.puer import Slot
 from ingot_auth.__main__ import (
     AuthMemoryProject,
     AuthMemorySessionsUnit,
-    AuthMemorySignInUnit,
     AuthMemoryUnit,
     AuthMonthlyMemoryStorage,
 )
@@ -31,12 +29,6 @@ from ingot_auth.methods import (
     AuthMethodsUnit,
 )
 from ingot_auth.project import AuthProject
-from ingot_auth.sessions import (
-    AuthEvictOldestLimit,
-    AuthFixedLifetime,
-    AuthSessionsUnit,
-    BaseAuthSessionAttrsDeriver,
-)
 from ingot_auth.sign_in import (
     AuthAnswerSignInParameters,
     AuthFloorTiming,
@@ -52,12 +44,6 @@ from ingot_auth.sign_up import (
     AuthSignedUp,
     AuthSignUpChallenge,
     AuthStartSignUpParameters,
-)
-from ingot_auth.storages import (
-    AuthAttrType,
-    AuthAttrValue,
-    AuthSessionAttr,
-    AuthSessionAttrSource,
 )
 from ingot_auth.testing.methods import (
     AuthTestingMethod,
@@ -117,36 +103,6 @@ class ClosedProject(AuthMemoryProject):
     auth = Slot(ClosedAuthUnit)
 
 
-class CountryDeriver(BaseAuthSessionAttrsDeriver):
-    """The country of an IP, as a base of GeoIP tells it, and wrong values."""
-
-    @t.override
-    async def _derive(
-        self, attr_values: "Mapping[str, AuthAttrValue]"
-    ) -> "Mapping[str, AuthAttrValue]":
-        if attr_values.get("ip") != "192.0.2.1":
-            return {}
-        return {"country": "PL", "device": "derived", "city": 7, "unknown": 1}
-
-
-class DerivingSessionsUnit(AuthSessionsUnit):
-    lifetime = Slot(AuthFixedLifetime)
-    deriver = Slot(CountryDeriver)
-    limit = Slot(AuthEvictOldestLimit)
-
-
-class DerivingAuthUnit(AuthUnit):
-    storage = Slot(AuthMonthlyMemoryStorage)
-    cache = Slot(AuthMemoryCache)
-    sessions = Slot(DerivingSessionsUnit)
-    methods = Slot(TstMethodsUnit)
-    sign_in = Slot(AuthMemorySignInUnit)
-
-
-class DerivingProject(AuthProject):
-    auth = Slot(DerivingAuthUnit)
-
-
 class BaseSignInTestCase(unittest.IsolatedAsyncioTestCase):
     """The project of a test case and the calls of the sign-in, no test."""
 
@@ -157,14 +113,6 @@ class BaseSignInTestCase(unittest.IsolatedAsyncioTestCase):
         await super().asyncSetUp()
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project = self.create_project()
-        await self.project.auth.storage.sessions.attrs.create(
-            AuthSessionAttr(
-                uid=1,
-                name="device",
-                type=AuthAttrType.STR,
-                source=AuthSessionAttrSource.CLIENT,
-            )
-        )
 
     def create_project(self) -> AuthProject:
         return TstProject()
@@ -189,15 +137,8 @@ class BaseSignInTestCase(unittest.IsolatedAsyncioTestCase):
         self,
         start: AuthTestingStart,
         caller: Caller | None = None,
-        **attr_values: t.Any,
     ) -> AuthSignInResult:
-        parameters = AuthStartSignInParameters(
-            method="testing",
-            parameters=start,
-            attr_values={
-                int(key.removeprefix("a")): value for key, value in attr_values.items()
-            },
-        )
+        parameters = AuthStartSignInParameters(method="testing", parameters=start)
         return await self.project.operations.runner.run(
             self.project.auth.sign_in.op_start,
             parameters,
@@ -218,7 +159,7 @@ class BaseSignInTestCase(unittest.IsolatedAsyncioTestCase):
 class SignInTestCase(BaseSignInTestCase):
     async def test_a_profile_signs_in_and_its_token_gives_its_caller(self) -> None:
         uid = await self.sign_up("a@b.c")
-        result = await self.start(AuthTestingStart(subject="a@b.c"), a1="iPhone")
+        result = await self.start(AuthTestingStart(subject="a@b.c"))
         assert isinstance(result, AuthSignedIn)
         caller = await self.project.auth.sessions.authenticate(result.token)
         self.assertEqual((caller.uid, caller.session_uid), (uid, result.session_uid))
@@ -228,38 +169,8 @@ class SignInTestCase(BaseSignInTestCase):
         session = await self.project.auth.storage.sessions.find(
             hash_token(result.token)
         )
-        self.assertEqual(
-            (session.profile_uid, session.method, session.attr_values),
-            (uid, "testing", {1: "iPhone"}),
-        )
+        self.assertEqual((session.profile_uid, session.method), (uid, "testing"))
         self.assertNotIn(result.token, repr(result))
-
-    async def test_the_session_keeps_the_values_of_the_transport(self) -> None:
-        await self.project.auth.storage.sessions.attrs.create(
-            AuthSessionAttr(
-                uid=2,
-                name="ip",
-                type=AuthAttrType.STR,
-                source=AuthSessionAttrSource.TRANSPORT,
-            )
-        )
-        await self.sign_up("a@b.c")
-        parameters = AuthStartSignInParameters(
-            method="testing",
-            parameters=AuthTestingStart(subject="a@b.c"),
-            attr_values={1: "iPhone"},
-            transport_attr_values={"ip": "10.0.0.1"},
-        )
-        result = await self.project.operations.runner.run(
-            self.project.auth.sign_in.op_start,
-            parameters,
-            self.project.operations.create_metadata(caller=self.create_caller()),
-        )
-        assert isinstance(result, AuthSignedIn)
-        session = await self.project.auth.storage.sessions.find(
-            hash_token(result.token)
-        )
-        self.assertEqual(session.attr_values, {1: "iPhone", 2: "10.0.0.1"})
 
     async def test_a_method_of_two_steps_signs_in_by_the_answer(self) -> None:
         uid = await self.sign_up("a@b.c")
@@ -328,47 +239,6 @@ class SignInTestCase(BaseSignInTestCase):
         self.assertEqual(
             str(error.exception), "the method 'testing' is closed to the profile"
         )
-
-
-class DerivingTestCase(BaseSignInTestCase):
-    @t.override
-    def create_project(self) -> AuthProject:
-        return DerivingProject()
-
-    async def test_the_session_keeps_the_values_derived_from_the_others(
-        self,
-    ) -> None:
-        attrs = self.project.auth.storage.sessions.attrs
-        for attr_uid, name, source in (
-            (2, "ip", AuthSessionAttrSource.TRANSPORT),
-            (3, "country", AuthSessionAttrSource.DERIVED),
-            (4, "city", AuthSessionAttrSource.DERIVED),
-        ):
-            await attrs.create(
-                AuthSessionAttr(
-                    uid=attr_uid, name=name, type=AuthAttrType.STR, source=source
-                )
-            )
-        await self.sign_up("a@b.c")
-        parameters = AuthStartSignInParameters(
-            method="testing",
-            parameters=AuthTestingStart(subject="a@b.c"),
-            attr_values={1: "iPhone"},
-            transport_attr_values={"ip": "192.0.2.1"},
-        )
-        with self.assertLogs("ingot_auth.sessions.attrs.values", "WARNING") as logs:
-            result = await self.project.operations.runner.run(
-                self.project.auth.sign_in.op_start,
-                parameters,
-                self.project.operations.create_metadata(caller=self.create_caller()),
-            )
-        assert isinstance(result, AuthSignedIn)
-        session = await self.project.auth.storage.sessions.find(
-            hash_token(result.token)
-        )
-        # the device is of the client, the city a str: both dropped, warned
-        self.assertEqual(session.attr_values, {1: "iPhone", 2: "192.0.2.1", 3: "PL"})
-        self.assertEqual(len(logs.records), 2)
 
 
 class TimingTestCase(BaseSignInTestCase):

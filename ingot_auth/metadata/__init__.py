@@ -1,5 +1,5 @@
 """
-The metadata of the auth: the registries and the methods, as its consumers
+The metadata of the auth: the methods and the step-up, as its consumers
 read them.
 """
 
@@ -8,8 +8,6 @@ __all__ = (
     "AuthMetadata",
     "AuthMetadataUnit",
     "AuthMethodMetadata",
-    "AuthProfileMetadata",
-    "AuthSessionMetadata",
     "AuthStepUpMetadata",
 )
 
@@ -26,8 +24,6 @@ from ingots.puer import Factory, Unit
 from .data import (
     AuthMetadata,
     AuthMethodMetadata,
-    AuthProfileMetadata,
-    AuthSessionMetadata,
     AuthStepUpMetadata,
 )
 from .operations import AuthGetMetadataOperation

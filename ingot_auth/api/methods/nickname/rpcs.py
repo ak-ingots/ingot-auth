@@ -4,7 +4,6 @@ __all__ = ("AuthNicknameRpc",)
 
 import typing as t
 
-from ingot_auth.api.attrs.values import SESSION_ATTRS, build_attr_values
 from ingot_auth.api.results import build_sign_in_result, build_sign_up_result
 from ingot_auth.methods.nickname import AuthNicknameStart
 from ingot_auth.sign_in import AuthStartSignInParameters
@@ -34,8 +33,6 @@ class AuthNicknameRpc(BaseAuthMethodRpc):
             parameters=AuthNicknameStart(
                 nickname=request.nickname, password=request.password
             ),
-            attr_values=build_attr_values(request.attr_values, SESSION_ATTRS),
-            transport_attr_values=context.get_transport_attr_values(),
         )
         factory = self.project.auth.sign_up.op_start
         result = await self.rpc_run_operation(factory, parameters, context)
@@ -50,8 +47,6 @@ class AuthNicknameRpc(BaseAuthMethodRpc):
             parameters=AuthNicknameStart(
                 nickname=request.nickname, password=request.password
             ),
-            attr_values=build_attr_values(request.attr_values, SESSION_ATTRS),
-            transport_attr_values=context.get_transport_attr_values(),
         )
         factory = self.project.auth.sign_in.op_start
         result = await self.rpc_run_operation(factory, parameters, context)

@@ -116,7 +116,6 @@ class ActivitiesTestCase(GrpcTestCase):
             profile_uid="a0",
             method="nickname",
             token_hash="h0",
-            attr_values={},
             opened_at=NOW,
             seen_at=NOW,
             closed_at=NOW,

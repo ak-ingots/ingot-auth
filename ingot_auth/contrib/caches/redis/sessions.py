@@ -9,12 +9,7 @@ from ingot_auth.caches import BaseAuthSessionsCache
 from ingot_auth.storages import AuthSessionCloseReason, AuthSessionRecord
 
 from .base import AuthRedisCacheMixin
-from .values import (
-    build_attr_values,
-    build_json_attr_values,
-    build_json_time,
-    build_time,
-)
+from .values import build_json_time, build_time
 
 
 class AuthRedisSessionsCache(AuthRedisCacheMixin, BaseAuthSessionsCache):
@@ -31,7 +26,6 @@ class AuthRedisSessionsCache(AuthRedisCacheMixin, BaseAuthSessionsCache):
             profile_uid=value["profile_uid"],
             method=value["method"],
             token_hash=token_hash,
-            attr_values=build_attr_values(value["attr_values"]),
             opened_at=build_time(value["opened_at"]),
             seen_at=build_time(value["seen_at"]),
             closed_at=None if closed_at is None else build_time(closed_at),
@@ -49,7 +43,6 @@ class AuthRedisSessionsCache(AuthRedisCacheMixin, BaseAuthSessionsCache):
             "uid": session.uid,
             "profile_uid": session.profile_uid,
             "method": session.method,
-            "attr_values": build_json_attr_values(session.attr_values),
             "opened_at": build_json_time(session.opened_at),
             "seen_at": build_json_time(session.seen_at),
             "closed_at": None if closed_at is None else build_json_time(closed_at),

@@ -1,7 +1,7 @@
 """
 The auth over gRPC, with the extra ``grpcio``, laid out by the subdomains of the
 auth, ``profiles``, ``sessions``, ``access``, ``metadata`` and ``methods``: a
-service per registry and per method, each in a binding of its own, so that a
+service per subdomain and per method, each in a binding of its own, so that a
 server serves the ones it should; a public server the metadata and the
 methods the application takes, with the answers of the flows for a method
 of more steps and the sign-out, an internal one the administration too::
@@ -35,8 +35,6 @@ __all__ = (
     "AuthGrpcActivitiesServicer",
     "AuthGrpcActivitySlicesServicer",
     "AuthGrpcAdminBinding",
-    "AuthGrpcAttrsBinding",
-    "AuthGrpcAttrsServicer",
     "AuthGrpcEmailCodeBinding",
     "AuthGrpcEmailCodeServicer",
     "AuthGrpcErrorsUnit",
@@ -53,25 +51,17 @@ __all__ = (
     "AuthGrpcPasswordServicer",
     "AuthGrpcPinBinding",
     "AuthGrpcPinServicer",
-    "AuthGrpcProfileRegistriesBinding",
     "AuthGrpcProfilesBinding",
     "AuthGrpcProfilesServicer",
-    "AuthGrpcSessionAttrsBinding",
-    "AuthGrpcSessionAttrsServicer",
-    "AuthGrpcSessionRegistriesBinding",
     "AuthGrpcSessionSlicesServicer",
     "AuthGrpcSessionsBinding",
     "AuthGrpcSessionsServicer",
-    "AuthGrpcSessionPresetsBinding",
-    "AuthGrpcSessionPresetsServicer",
     "AuthGrpcSignInBinding",
     "AuthGrpcSignInServicer",
     "AuthGrpcSignOutBinding",
     "AuthGrpcSignOutServicer",
     "AuthGrpcSignUpBinding",
     "AuthGrpcSignUpServicer",
-    "AuthGrpcTagsBinding",
-    "AuthGrpcTagsServicer",
     "BaseAuthGrpcMethodServicer",
     "BaseAuthGrpcServicer",
 )
@@ -101,20 +91,10 @@ from .methods import (
     BaseAuthGrpcMethodServicer,
 )
 from .profiles import (
-    AuthGrpcAttrsBinding,
-    AuthGrpcAttrsServicer,
-    AuthGrpcProfileRegistriesBinding,
     AuthGrpcProfilesBinding,
     AuthGrpcProfilesServicer,
-    AuthGrpcTagsBinding,
-    AuthGrpcTagsServicer,
 )
 from .sessions import (
-    AuthGrpcSessionAttrsBinding,
-    AuthGrpcSessionAttrsServicer,
-    AuthGrpcSessionPresetsBinding,
-    AuthGrpcSessionPresetsServicer,
-    AuthGrpcSessionRegistriesBinding,
     AuthGrpcSessionsBinding,
     AuthGrpcSessionSlicesServicer,
     AuthGrpcSessionsServicer,
@@ -132,9 +112,7 @@ class AuthGrpcFlowsBinding(
 
 
 class AuthGrpcAdminBinding(
-    AuthGrpcProfileRegistriesBinding,
     AuthGrpcProfilesBinding,
-    AuthGrpcSessionRegistriesBinding,
     AuthGrpcSessionsBinding,
     AuthGrpcAccessBinding,
     AuthGrpcActivitiesBinding,

@@ -9,11 +9,7 @@ from unittest import mock
 import grpc
 from ingot_grpcio.grpc.errors import GrpcError
 
-from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.caches import AuthAttemptNotFoundError
-from ingot_auth.contrib.transports.grpcio.attrs import (
-    build_attr_values,
-)
 from ingot_auth.contrib.transports.grpcio.base import (
     get_bearer_token,
     get_peer_ip,
@@ -26,7 +22,6 @@ from ingot_auth.methods import (
     AuthMethodRefusedError,
     AuthMethodUnsupportedError,
 )
-from ingot_auth.registry import AuthItemInvalidError
 from ingot_auth.sessions import (
     AuthSessionExpiredError,
     AuthSessionsLimitError,
@@ -206,23 +201,6 @@ class ErrorPoliciesTestCase(unittest.TestCase):
                     (failure.code, failure.domain, failure.reason, failure.metadata),
                     (code, "ingot-auth", reason, metadata),
                 )
-
-
-class AttrValuesTestCase(unittest.TestCase):
-    def test_what_is_no_value_of_an_attribute_is_refused(self) -> None:
-        for attr_values in (
-            [attrs_pb2.AttrValue(attr_uid=1)],
-            [attrs_pb2.AttrValue(attr_uid=1, decimal_value="1,50")],
-            [attrs_pb2.AttrValue(attr_uid=1, decimal_value="NaN")],
-            [
-                attrs_pb2.AttrValue(attr_uid=1, int_value=1),
-                attrs_pb2.AttrValue(attr_uid=1, int_value=2),
-            ],
-        ):
-            with self.subTest(attr_values=attr_values):
-                with self.assertRaises(AuthItemInvalidError) as error:
-                    build_attr_values(attr_values, "sessions.attrs")
-                self.assertEqual(error.exception.key, 1)
 
 
 class ChallengesTestCase(unittest.TestCase):

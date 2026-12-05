@@ -8,23 +8,16 @@ of them.
 """
 
 __all__ = (
-    "ATTR_VALUE_TYPES",
     "AuthAccessStorage",
     "AuthActivityAction",
     "AuthActivityQuery",
     "AuthActivityRecord",
-    "AuthAttr",
-    "AuthAttrType",
-    "AuthAttrValue",
     "AuthClosedSessionQuery",
     "AuthDailySlicing",
     "AuthIdentity",
     "AuthIdentityConflictError",
     "AuthIdentityError",
     "AuthIdentityNotFoundError",
-    "AuthItem",
-    "AuthItemConflictError",
-    "AuthItemNotFoundError",
     "AuthMembership",
     "AuthMonthlySlicing",
     "AuthPin",
@@ -34,18 +27,12 @@ __all__ = (
     "AuthProfileError",
     "AuthProfileNotFoundError",
     "AuthProfileSecrets",
-    "AuthProfileValues",
     "AuthProfilesStorage",
-    "AuthRegistryError",
     "AuthSecretChangedError",
     "AuthSecretNotFoundError",
-    "AuthSessionAttr",
-    "AuthSessionAttrSource",
     "AuthSessionCloseReason",
     "AuthSessionError",
     "AuthSessionNotFoundError",
-    "AuthSessionPreset",
-    "AuthSessionPresetBinding",
     "AuthSessionRecord",
     "AuthSessionsStorage",
     "AuthSignUpRecord",
@@ -55,25 +42,18 @@ __all__ = (
     "AuthSliceNotDeletableError",
     "AuthSliceNotFoundError",
     "AuthStorage",
-    "AuthTag",
     "AuthTransactionError",
     "AuthWeeklySlicing",
     "AuthYearlySlicing",
     "BaseAuthActivitiesStorage",
     "BaseAuthArchiveStorage",
-    "BaseAuthAttrsStorage",
     "BaseAuthClosedSessionsStorage",
     "BaseAuthIdentitiesStorage",
     "BaseAuthMembersStorage",
     "BaseAuthPinsStorage",
-    "BaseAuthProfileValuesStorage",
-    "BaseAuthRegistryStorage",
     "BaseAuthSecretsStorage",
-    "BaseAuthSessionAttrsStorage",
-    "BaseAuthSessionPresetsStorage",
     "BaseAuthSignUpRecordsStorage",
     "BaseAuthSlicing",
-    "BaseAuthTagsStorage",
     "check_owner",
 )
 
@@ -104,16 +84,9 @@ from .archive import (
     BaseAuthArchiveStorage,
     BaseAuthSlicing,
 )
-from .data import ATTR_VALUE_TYPES, AuthAttrType, AuthAttrValue, AuthItem
-from .errors import (
-    AuthItemConflictError,
-    AuthItemNotFoundError,
-    AuthRegistryError,
-    AuthTransactionError,
-)
+from .errors import AuthTransactionError
 from .owners import check_owner, get_owner, set_owner
 from .profiles import (
-    AuthAttr,
     AuthIdentity,
     AuthIdentityConflictError,
     AuthIdentityError,
@@ -126,32 +99,20 @@ from .profiles import (
     AuthProfileNotFoundError,
     AuthProfileSecrets,
     AuthProfilesStorage,
-    AuthProfileValues,
     AuthSecretChangedError,
     AuthSecretNotFoundError,
-    AuthTag,
-    BaseAuthAttrsStorage,
     BaseAuthIdentitiesStorage,
     BaseAuthPinsStorage,
-    BaseAuthProfileValuesStorage,
     BaseAuthSecretsStorage,
-    BaseAuthTagsStorage,
 )
-from .registry import BaseAuthRegistryStorage
 from .sessions import (
     AuthClosedSessionQuery,
-    AuthSessionAttr,
-    AuthSessionAttrSource,
     AuthSessionCloseReason,
     AuthSessionError,
     AuthSessionNotFoundError,
-    AuthSessionPreset,
-    AuthSessionPresetBinding,
     AuthSessionRecord,
     AuthSessionsStorage,
     BaseAuthClosedSessionsStorage,
-    BaseAuthSessionAttrsStorage,
-    BaseAuthSessionPresetsStorage,
 )
 from .sign_up import (
     AuthSignUpRecord,
@@ -213,7 +174,7 @@ class AuthStorage(Unit):
         Begins a transaction of an owner in the current context, the uid of
         a profile, or ``None`` of the global data (ADR 0021): a storage of
         the data of an owner refuses the write of another in it. The global
-        data, an identity, an item of a registry, it takes whatever its
+        data, an identity, it takes whatever its
         owner: the sign-up writes an identity and its profile in one, a debt
         till the data of the owners lives in regions. The slices of the
         archives are cut before it.

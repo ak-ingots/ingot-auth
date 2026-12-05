@@ -34,6 +34,11 @@ jobs:
       - uses: ak-ingots/ingots-libs/.github/actions/setup-buf@main
         if: matrix.target == 'lint'
       - run: make ${{ matrix.target }}
+        env:
+          # the registries removed on purpose, the attributes as code coming
+          # in the pull requests after it: the breaking release 0.15.0, its
+          # last pull request taking this away (ADR 0017)
+          BREAKING: skip
 
   wheel:
     runs-on: ubuntu-latest

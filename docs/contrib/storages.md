@@ -1,7 +1,7 @@
 # Storages
 
 The storage keeps what lives years: the profiles, their identities and
-secrets, the registries of the tags and the attributes, the sessions, open
+secrets, the sessions, open
 and closed, the records of the sign-ups and the memberships of the groups.
 `AuthStorage` is the facade, with the transactions of a backend over all
 its storages: what belongs together, the end of a sign-up, is written in
@@ -10,11 +10,10 @@ one.
 A transaction is of an owner (ADR 0021 of the ecosystem):
 `transaction(owner=uid)`, the uid of the profile whose data it writes, or
 `owner=None` of the global data. The storages of the data of a profile,
-the profile, its values, its secrets and PIN, its sessions, its
+the profile, its secrets and PIN, its sessions, its
 memberships, its record of the sign-up, refuse in it the write of another
 owner, `AuthTransactionError`, whatever the backend, as the row level
-security of SQL would; the global data, the identities and the
-registries, they take in any, the sign-up writing an identity and its
+security of SQL would; the global data, the identities, they take in any, the sign-up writing an identity and its
 profile in one, a debt till the data of the owners lives in regions. A
 backend may pick the database of an owner by it one day; a job over every
 owner, a sweep, takes a transaction an owner.

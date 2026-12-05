@@ -1,7 +1,7 @@
 """
 gRPC in the game: the server of the players and of its managers, the
-services of the auth bound to it, the registries of the profiles those of a
-manager, the errors encoded by the auth's policies.
+services of the auth bound to it, the errors encoded by the auth's
+policies.
 """
 
 from ingot_grpcio.grpc import GrpcUnit
@@ -16,7 +16,6 @@ from ingot_auth.contrib.transports.grpcio import (
     AuthGrpcNicknameBinding,
     AuthGrpcPasswordBinding,
     AuthGrpcPinBinding,
-    AuthGrpcProfileRegistriesBinding,
     AuthGrpcProfilesBinding,
     AuthGrpcSessionsBinding,
 )
@@ -29,7 +28,6 @@ class AppGrpcServer(
     AuthGrpcPinBinding,
     AuthGrpcEmailCodeBinding,
     AuthGrpcFlowsBinding,
-    AuthGrpcProfileRegistriesBinding,
     AuthGrpcProfilesBinding,
     AuthGrpcSessionsBinding,
     DefaultGrpcServer,

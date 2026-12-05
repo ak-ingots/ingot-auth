@@ -70,15 +70,12 @@ class AppProject(AuthProject):
 
 A group in a slot of `AuthGroupsUnit`, which finds the groups and holds
 none, is refused when its class is created. The core declares the groups of
-the work of its registries:
+the work of its subdomains:
 
 | Group | Grants |
 |---|---|
-| `auth.profiles.grp_consumers` | reading the tags and the attributes of the profiles |
-| `auth.profiles.grp_managers` | creating, reading, updating and deleting them |
-| `auth.sessions.grp_consumers` | reading the attributes and the presets of the sessions |
-| `auth.sessions.grp_managers` | creating, reading, renaming and deleting them, binding none |
-| `auth.sessions.grp_admins` | all a manager does, and binding the attributes to the presets |
+| `auth.sessions.grp_admins` | listing the sessions of a profile, revoking them, sweeping the expired |
+| `auth.activities.grp_auditors` | reading the activity log |
 
 ## Members
 
@@ -90,7 +87,7 @@ gRPC, the services `Groups` and `Members` of `AuthGrpcAccessBinding`:
 
 ```console
 $ python -m app auth access groups list
-$ python -m app auth access members add auth.profiles.grp_managers <uid>
+$ python -m app auth access members add auth.sessions.grp_admins <uid>
 ```
 
 A member added to a group or removed has it on its next request, signed in

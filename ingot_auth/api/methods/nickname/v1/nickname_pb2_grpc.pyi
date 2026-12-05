@@ -27,9 +27,7 @@ GRPC_GENERATED_VERSION: str
 GRPC_VERSION: str
 
 class NicknameStub:
-    """The method of a nickname and a password, of one step: its flows, each with
-    the values of the attributes of the session the client gives.
-    """
+    """The method of a nickname and a password, of one step: its flows."""
 
     @_typing.overload
     def __new__(cls, channel: _grpc.Channel) -> _Self: ...
@@ -42,9 +40,7 @@ class NicknameStub:
 
 @_typing.type_check_only
 class NicknameAsyncStub(NicknameStub):
-    """The method of a nickname and a password, of one step: its flows, each with
-    the values of the attributes of the session the client gives.
-    """
+    """The method of a nickname and a password, of one step: its flows."""
 
     def __init__(self, channel: _aio.Channel) -> None: ...
     SignUp: _aio.UnaryUnaryMultiCallable[_nickname_pb2.SignUpRequest, _nickname_pb2.SignUpResponse]  # type: ignore[assignment]
@@ -53,9 +49,7 @@ class NicknameAsyncStub(NicknameStub):
     """Requires PERMISSION_CAN_SIGN_IN, and that of the sign-in."""
 
 class NicknameServicer(metaclass=_abc_1.ABCMeta):
-    """The method of a nickname and a password, of one step: its flows, each with
-    the values of the attributes of the session the client gives.
-    """
+    """The method of a nickname and a password, of one step: its flows."""
 
     @_abc_1.abstractmethod
     def SignUp(

@@ -7,56 +7,22 @@ from ingot_auth.project import AuthProject
 from ingot_auth.testing.contracts import (
     AuthActivitiesStorageContract,
     AuthAttemptsCacheContract,
-    AuthAttrsStorageContract,
     AuthCallersCacheContract,
     AuthIdentitiesStorageContract,
     AuthMembersStorageContract,
     AuthPinsStorageContract,
     AuthProfilesStorageContract,
-    AuthProfileValuesStorageContract,
-    AuthRegistriesCacheContract,
     AuthSecretsStorageContract,
-    AuthSessionAttrsStorageContract,
-    AuthSessionPresetsStorageContract,
     AuthSessionsCacheContract,
     AuthSessionsStorageContract,
     AuthSignUpRecordsStorageContract,
     AuthStorageTransactionsContract,
-    AuthTagsStorageContract,
 )
 
 
 class MemoryStorageMixin:
     async def create_project(self) -> AuthProject:
         return AuthMemoryProject()
-
-
-class MemoryTagsStorageTestCase(
-    MemoryStorageMixin, AuthTagsStorageContract, unittest.IsolatedAsyncioTestCase
-):
-    pass
-
-
-class MemoryAttrsStorageTestCase(
-    MemoryStorageMixin, AuthAttrsStorageContract, unittest.IsolatedAsyncioTestCase
-):
-    pass
-
-
-class MemorySessionAttrsStorageTestCase(
-    MemoryStorageMixin,
-    AuthSessionAttrsStorageContract,
-    unittest.IsolatedAsyncioTestCase,
-):
-    pass
-
-
-class MemorySessionPresetsStorageTestCase(
-    MemoryStorageMixin,
-    AuthSessionPresetsStorageContract,
-    unittest.IsolatedAsyncioTestCase,
-):
-    pass
 
 
 class MemoryProfilesStorageTestCase(
@@ -71,14 +37,6 @@ class MemoryIdentitiesStorageTestCase(
     MemoryStorageMixin,
     AuthIdentitiesStorageContract,
     AuthMembersStorageContract,
-    unittest.IsolatedAsyncioTestCase,
-):
-    pass
-
-
-class MemoryProfileValuesStorageTestCase(
-    MemoryStorageMixin,
-    AuthProfileValuesStorageContract,
     unittest.IsolatedAsyncioTestCase,
 ):
     pass
@@ -157,14 +115,6 @@ class MemorySessionsCacheTestCase(
 class MemoryCallersCacheTestCase(
     MemoryStorageMixin,
     AuthCallersCacheContract,
-    unittest.IsolatedAsyncioTestCase,
-):
-    pass
-
-
-class MemoryRegistriesCacheTestCase(
-    MemoryStorageMixin,
-    AuthRegistriesCacheContract,
     unittest.IsolatedAsyncioTestCase,
 ):
     pass

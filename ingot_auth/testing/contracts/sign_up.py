@@ -2,7 +2,6 @@
 
 __all__ = ("AuthSignUpRecordsStorageContract",)
 
-import decimal
 
 from ingot_auth.storages import AuthSignUpRecord, AuthSignUpRecordNotFoundError
 
@@ -11,7 +10,7 @@ from .profiles import NOW
 
 
 class AuthSignUpRecordsStorageContract(BaseAuthContract):
-    """The records of the sign-ups of a storage: each value keeps its type."""
+    """The records of the sign-ups of a storage."""
 
     async def test_a_record_is_given_as_added(self) -> None:
         records = self.project.auth.storage.sign_up.records
@@ -19,13 +18,6 @@ class AuthSignUpRecordsStorageContract(BaseAuthContract):
             uid="a1",
             method="mail",
             signed_up_at=NOW,
-            attr_values={
-                1: True,
-                2: 7,
-                3: decimal.Decimal("1.50"),
-                4: NOW,
-                5: "iPhone",
-            },
         )
         await records.add(record)
         self.assertEqual(await records.get("a1"), record)

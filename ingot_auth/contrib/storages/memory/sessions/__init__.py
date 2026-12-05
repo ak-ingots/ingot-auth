@@ -2,8 +2,6 @@
 
 __all__ = (
     "AuthMemoryClosedSessionsStorage",
-    "AuthMemorySessionAttrsStorage",
-    "AuthMemorySessionPresetsStorage",
     "AuthMemorySessionsStorage",
 )
 
@@ -20,9 +18,7 @@ from ingot_auth.storages import (
 )
 
 from ..state import AuthMemoryStateMixin
-from .attrs import AuthMemorySessionAttrsStorage
 from .closed import AuthMemoryClosedSessionsStorage
-from .presets import AuthMemorySessionPresetsStorage
 
 
 class AuthMemorySessionsStorage(AuthMemoryStateMixin, AuthSessionsStorage):
@@ -31,8 +27,6 @@ class AuthMemorySessionsStorage(AuthMemoryStateMixin, AuthSessionsStorage):
     the closed ones in :attr:`closed`, whose slicing a project declares.
     """
 
-    attrs = Slot(AuthMemorySessionAttrsStorage)
-    presets = Slot(AuthMemorySessionPresetsStorage)
     closed = Slot(AuthMemoryClosedSessionsStorage)
 
     def __init__(self) -> None:

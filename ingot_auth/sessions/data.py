@@ -17,9 +17,7 @@ from dataclasses import dataclass, field
 from ingot_auth.activities import AuthActivityContext
 
 if t.TYPE_CHECKING:
-    from collections.abc import Mapping
-
-    from ingot_auth.storages import AuthAttrValue, AuthSessionCloseReason
+    from ingot_auth.storages import AuthSessionCloseReason
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -36,14 +34,12 @@ class AuthSessionToken:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthOwnSession:
     """
-    An open session as its user sees it: its public uid, never its token, the
-    values of its attributes by their ids, the device, the place, the times
-    it opened and was seen at, and whether it is the current one, that of the
-    caller.
+    An open session as its user sees it: its public uid, never its token,
+    the times it opened and was seen at, and whether it is the current one,
+    that of the caller.
     """
 
     uid: str
-    attr_values: "Mapping[int, AuthAttrValue]"
     opened_at: datetime.datetime
     seen_at: datetime.datetime
     is_current: bool
@@ -60,7 +56,6 @@ class AuthSessionInfo:
     uid: str
     profile_uid: str
     method: str
-    attr_values: "Mapping[int, AuthAttrValue]"
     opened_at: datetime.datetime
     seen_at: datetime.datetime
     closed_at: datetime.datetime | None

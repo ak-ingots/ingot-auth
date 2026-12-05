@@ -4,7 +4,6 @@ __all__ = ("AuthSessionsStorageContract", "create_session")
 
 import dataclasses
 import datetime
-import decimal
 import typing as t
 from unittest import mock
 
@@ -36,7 +35,6 @@ def create_session(
         profile_uid=uid,
         method="nickname",
         token_hash=token_hash,
-        attr_values={1: True, 2: 7, 3: decimal.Decimal("1.50"), 4: NOW, 5: "iPhone"},
         opened_at=opened_at,
         seen_at=opened_at,
     )

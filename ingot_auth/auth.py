@@ -29,16 +29,15 @@ from ingot_auth.storages import AuthStorage
 
 class AuthUnit(AuthGroupsOwner, Unit):
     """
-    The auth of the project: the profiles and the sessions, each with its
-    registries, the access, the groups of the users and their members, the
-    methods, none here, with the policies of what a user types, the sign-up,
-    the sign-in, the sign-out, the step-up of a protected operation, the
-    metadata, the activity log, and the storage, the cache and the
-    dispatcher of the operations run in the background, abstract here: the
-    project declares them with a backend in a subclass. Its groups are of
-    the whole auth: ``auth.grp_signed_in``, of every signed-in user, and
-    ``auth.grp_system``, of its caller, :meth:`get_caller`, none keeping
-    members.
+    The auth of the project: the profiles and the sessions, the access, the
+    groups of the users and their members, the methods, none here, with the
+    policies of what a user types, the sign-up, the sign-in, the sign-out,
+    the step-up of a protected operation, the metadata, the activity log,
+    and the storage, the cache and the dispatcher of the operations run in
+    the background, abstract here: the project declares them with a backend
+    in a subclass. Its groups are of the whole auth: ``auth.grp_signed_in``,
+    of every signed-in user, and ``auth.grp_system``, of its caller,
+    :meth:`get_caller`, none keeping members.
     """
 
     grp_signed_in = Slot(AuthSignedInGroup)

@@ -26,8 +26,7 @@ if _version_not_supported:
 
 
 class NicknameStub:
-    """The method of a nickname and a password, of one step: its flows, each with
-    the values of the attributes of the session the client gives.
+    """The method of a nickname and a password, of one step: its flows.
     """
 
     def __init__(self, channel):
@@ -49,8 +48,7 @@ class NicknameStub:
 
 
 class NicknameServicer:
-    """The method of a nickname and a password, of one step: its flows, each with
-    the values of the attributes of the session the client gives.
+    """The method of a nickname and a password, of one step: its flows.
     """
 
     def SignUp(self, request, context):
@@ -89,8 +87,7 @@ def add_NicknameServicer_to_server(servicer, server):
 
  # This class is part of an EXPERIMENTAL API.
 class Nickname:
-    """The method of a nickname and a password, of one step: its flows, each with
-    the values of the attributes of the session the client gives.
+    """The method of a nickname and a password, of one step: its flows.
     """
 
     @staticmethod

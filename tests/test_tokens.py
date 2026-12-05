@@ -38,7 +38,7 @@ class RegionTestCase(unittest.IsolatedAsyncioTestCase):
         values = {"AUTH_REGION": "eu-2"}  # as the deployment sets it
         self.enterContext(mock.patch.object(configs, "_configs_values", values))
         sessions = project.auth.sessions
-        opened = await sessions.open("a1", "nickname", {})
+        opened = await sessions.open("a1", "nickname")
         self.assertEqual(get_token_region(opened.token), "eu-2")
         await sessions.authenticate(opened.token)
         # another region, the same secret: no session there

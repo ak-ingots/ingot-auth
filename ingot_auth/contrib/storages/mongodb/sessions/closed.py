@@ -13,7 +13,6 @@ from ingot_auth.storages import (
 )
 
 from ..archive import AuthMongoDbArchiveMixin
-from ..values import build_attr_values, build_bson_attr_values
 
 if t.TYPE_CHECKING:
     from pymongo.asynchronous.collection import AsyncCollection
@@ -40,7 +39,6 @@ class AuthMongoDbClosedSessionsStorage(
                 "profile_uid": record.profile_uid,
                 "method": record.method,
                 "token_hash": record.token_hash,
-                "attr_values": build_bson_attr_values(record.attr_values),
                 "opened_at": record.opened_at,
                 "seen_at": record.seen_at,
                 "closed_at": record.closed_at,
@@ -80,7 +78,6 @@ def build_session(document: "Document") -> AuthSessionRecord:
         profile_uid=document["profile_uid"],
         method=document["method"],
         token_hash=document["token_hash"],
-        attr_values=build_attr_values(document["attr_values"]),
         opened_at=document["opened_at"],
         seen_at=document["seen_at"],
         closed_at=document.get("closed_at"),

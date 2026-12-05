@@ -13,7 +13,7 @@ for the caller of the session of their token.
 uv add 'ingot-auth[grpcio]'
 ```
 
-A service a registry and a method, each in a binding of its own, so that a
+A service a subdomain and a method, each in a binding of its own, so that a
 server serves the ones it should: a public server the metadata and the
 methods the application takes, an internal one the administration too.
 
@@ -29,14 +29,12 @@ a coming release the old names take them and `*_temp` goes.
 | `AuthGrpcNicknameBinding` | `Nickname` of `ingot_auth.api.methods.nickname.v1`: `SignUp`, `SignIn` |
 | `AuthGrpcEmailCodeBinding` | `EmailCode` of `ingot_auth.api.methods.email_code.v1`: `StartSignUp`, `StartSignIn` |
 | `AuthGrpcFlowsBinding` | `SignUp` of `ingot_auth.api.sign_up.v1` and `SignIn` of `ingot_auth.api.sign_in.v1`: `AnswerSignUp`, `AnswerSignIn`, the answers of a method of more steps; `SignOut` of `ingot_auth.api.sign_out.v1`, the sign-out of the caller of the token, open to any; `AuthGrpcSignUpBinding`, `AuthGrpcSignInBinding`, `AuthGrpcSignOutBinding` apart |
-| `AuthGrpcProfilesBinding` | `Profiles` of `ingot_auth.api.profiles.v1`: `GetOwnProfile`, the profile of the caller; `SetProfileTags`, `SetProfileAttrValues`, the values of a profile |
-| `AuthGrpcProfileRegistriesBinding` | `Tags` and `Attrs` of `ingot_auth.api.profiles.*.v1`; `AuthGrpcTagsBinding`, `AuthGrpcAttrsBinding` apart |
+| `AuthGrpcProfilesBinding` | `Profiles` of `ingot_auth.api.profiles.v1`: `GetOwnProfile`, the profile of the caller |
 | `AuthGrpcSessionsBinding` | `Sessions` of `ingot_auth.api.sessions.v1`: `ListOwnSessions`, `RevokeOwnSession`, `RevokeOtherSessions`, the sessions of the caller's own; `ListSessions`, the open ones of a profile; `ListClosedSessions`, the closed ones, the record of the sign-ins, a slice at a time, the slices `ListSlices` and `DeleteSlice` of `Slices` of `ingot_auth.api.sessions.slices.v1`; `RevokeSessions`, every open one of a profile; `SweepSessions`, the expired ones |
-| `AuthGrpcSessionRegistriesBinding` | `Attrs` and `Presets` of `ingot_auth.api.sessions.*.v1`; `AuthGrpcSessionAttrsBinding`, `AuthGrpcSessionPresetsBinding` apart |
 | `AuthGrpcAccessBinding` | `Groups` and `Members` of `ingot_auth.api.access.*.v1`; `AuthGrpcGroupsBinding`, `AuthGrpcMembersBinding` apart |
 | `AuthGrpcActivitiesBinding` | `Activities` of `ingot_auth.api.activities.v1`: `ListActivities`, the activity log, for the auditors, a slice at a time; `Slices` of `ingot_auth.api.activities.slices.v1`: `ListSlices`, `DeleteSlice` |
 | `AuthGrpcPinBinding` | `Pin` of `ingot_auth.api.step_up.pin.v1`, of a project that takes the PIN: `SetOwnPin`, `ChangeOwnPin`, `DeleteOwnPin`, the PIN of the caller; `ResetPin`, that of a profile, for an operator |
-| `AuthGrpcAdminBinding` | those of the profiles and of the sessions, their registries and their services, the access and the activity log |
+| `AuthGrpcAdminBinding` | those of the profiles and of the sessions, the access and the activity log |
 
 The errors unit of the gRPC takes `AuthGrpcErrorsUnit` as a base, the statuses of the errors of the
 auth. The public server is the default one here; an internal one, serving
@@ -86,9 +84,8 @@ class AppProject(AuthProject, GrpcProject):
 
 A method of the sign-up and the sign-in runs for the anonymous caller,
 given the flags of the flows and of the methods open by their toggles,
-`AUTH_SIGN_UP_ENABLED` closing the sign-up of every method, with
-the values of the attributes of the session the client gives, `AttrValue`
-of `ingot_auth.api.attrs.v1`. Its start gives the result of the flow:
+`AUTH_SIGN_UP_ENABLED` closing the sign-up of every method. Its start
+gives the result of the flow:
 its end, the profile signed up or the session signed in, or what it asks
 for, `Challenge` of `ingot_auth.api.methods.v1`, the attempt to answer to and
 the kind of the answer, `code` of its `length` for a code sent by mail. The
@@ -132,37 +129,6 @@ token, `auth.system` with none; a servicer of an application extending
 its operations requiring none. A subclass overrides the hook to tell the
 caller otherwise.
 
-### The attributes of the transport
-
-The start of a flow gives the values of the attributes of the session of
-the transport, by their names, as the registry keeps them
-({doc}`../guide/sessions`): a servicer of a method,
-`BaseAuthGrpcMethodServicer`, binds each name to the function reading its
-value from the call in its hook `_get_transport_attr_values()`, `ip` to the
-IP of the peer here, `None` for a call without one. Behind a proxy the
-peer is the proxy: an application binds `ip` to a reader of the header the
-proxy sets, trusted from its proxy alone, and binds others the same way,
-in a mixin of its own mixed into each servicer of a method it serves:
-
-```python
-class AppTransportAttrs(BaseAuthGrpcMethodServicer):
-    @t.override
-    def _get_transport_attr_values(
-        self, context: Context
-    ) -> dict[str, AuthAttrValue | None]:
-        return super()._get_transport_attr_values(context) | {
-            "ip": get_forwarded_ip(context),
-        }
-
-
-class AppNicknameServicer(AppTransportAttrs, AuthGrpcNicknameServicer):
-    pass
-
-
-class AppNicknameBinding(AuthGrpcNicknameBinding):
-    auth_methods_nickname = GrpcService(NicknameStub, AppNicknameServicer)
-```
-
 ## HTTP
 
 `ingot_auth.contrib.transports.starlette`, with the extra `starlette`, on
@@ -185,7 +151,7 @@ uv add 'ingot-auth[starlette]'
 | `AuthStarletteSignInEndpoint` | `POST /v1/signIn:answer` |
 | `AuthStarletteSignOutEndpoint` | `POST /v1/session:signOut` |
 | `AuthStarletteOwnSessionsEndpoint` | `GET /v1/ownSessions`, `POST /v1/ownSessions/{session_uid}:revoke`, `POST /v1/ownSessions:revokeOthers`, the sessions of the caller's own |
-| `AuthStarletteOwnProfileEndpoint` | `GET /v1/ownProfile`, the profile of the caller, its values, its permissions, its step-up and its hash |
+| `AuthStarletteOwnProfileEndpoint` | `GET /v1/ownProfile`, the profile of the caller, its permissions, its step-up and its hash |
 | `AuthStarletteOwnPinEndpoint` | `POST /v1/ownPin:set`, `POST /v1/ownPin:change`, `POST /v1/ownPin:delete`, the PIN of the caller, of a project that takes it |
 
 The version in a route is that of the service, not of the API as a whole:
@@ -194,9 +160,8 @@ The version in a route is that of the service, not of the API as a whole:
 Google lays them out, and last in the package; each service moves on its
 own, so that `/v2/signUp:answer` may serve beside `/v1/ownProfile`.
 
-The administration, the registries, the sessions and the values of the
-profiles of an operator, the access and the activity log, is served over
-gRPC alone for now.
+The administration, the sessions of an operator, the access and the
+activity log, is served over gRPC alone for now.
 
 An application mounts those it serves in the subtree of its API, of JSON
 alone, with the middleware telling the hash of the profile of the caller,
@@ -291,8 +256,3 @@ nickname taken 409, `IDENTITY_CONFLICT`, the metadata `{"kind":
 "nickname"}`; a request not of its message 400. A response to a caller
 signed in tells the hash of its profile in the header
 `ingot-auth-user-profile-hash`, by the middleware.
-
-The attributes of the transport are read as over gRPC, by the hook
-`_get_transport_attr_values()` of `BaseAuthStarletteEndpoint`: `ip` the
-client of the connection; behind a proxy, `uvicorn --proxy-headers` tells
-the forwarded one, or a subclass reads the header of the proxy.

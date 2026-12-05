@@ -29,7 +29,6 @@ from ingot_auth.sessions import (
 from ingot_auth.storages import (
     AuthMembership,
     AuthProfile,
-    AuthProfileValues,
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
@@ -86,7 +85,7 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
             )
 
     async def test_a_token_gives_the_caller_of_its_session(self) -> None:
-        opened = await self.sessions.open("a1", "nickname", {1: "iPhone"})
+        opened = await self.sessions.open("a1", "nickname")
         caller = await self.sessions.authenticate(opened.token)
         session = await self.project.auth.storage.sessions.find(
             hash_token(opened.token)
@@ -99,19 +98,16 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
                 session_uid=session.uid,
                 permissions=masks(ShopPermissions.CAN_BUY) | OWN,
                 profile_hash=build_profile_hash(
-                    AuthProfileValues(), masks(ShopPermissions.CAN_BUY) | OWN, ()
+                    masks(ShopPermissions.CAN_BUY) | OWN, ()
                 ),
             ),
         )
-        self.assertEqual(
-            (session.profile_uid, session.method, session.attr_values),
-            ("a1", "nickname", {1: "iPhone"}),
-        )
+        self.assertEqual((session.profile_uid, session.method), ("a1", "nickname"))
 
     async def test_the_token_is_random_and_kept_by_its_hash_alone(self) -> None:
-        opened = await self.sessions.open("a1", "nickname", {})
+        opened = await self.sessions.open("a1", "nickname")
         first = opened.token
-        second = (await self.sessions.open("a1", "nickname", {})).token
+        second = (await self.sessions.open("a1", "nickname")).token
         self.assertNotEqual(first, second)
         # the version, the region of the process, 256 bits in base64
         self.assertRegex(first, r"\A1\.0\.[A-Za-z0-9_-]{43}\Z")
@@ -120,13 +116,13 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(first, repr(opened))
 
     async def test_an_unknown_token_is_not_found_and_not_told(self) -> None:
-        await self.sessions.open("a1", "nickname", {})
+        await self.sessions.open("a1", "nickname")
         with self.assertRaises(AuthSessionNotFoundError) as error:
             await self.sessions.authenticate("unknown")
         self.assertNotIn("unknown", str(error.exception))
 
     async def test_a_session_past_its_lifetime_expires_and_closes(self) -> None:
-        token = (await self.sessions.open("a1", "nickname", {})).token
+        token = (await self.sessions.open("a1", "nickname")).token
         await self.sessions.authenticate(token)
         self.travel(31 * DAY)
         with self.assertRaises(AuthSessionExpiredError) as error:
@@ -140,7 +136,7 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
             await self.sessions.authenticate(token)
 
     async def test_a_session_closed_meanwhile_expires_all_the_same(self) -> None:
-        token = (await self.sessions.open("a1", "nickname", {})).token
+        token = (await self.sessions.open("a1", "nickname")).token
         self.travel(31 * DAY)
         storage = type(self.project.auth.storage.sessions)
         closed = AuthSessionNotFoundError.for_uid("s1")
@@ -149,7 +145,7 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
                 await self.sessions.authenticate(token)
 
     async def test_a_cached_session_past_its_lifetime_is_found_again(self) -> None:
-        token = (await self.sessions.open("a1", "nickname", {})).token
+        token = (await self.sessions.open("a1", "nickname")).token
         await self.sessions.authenticate(token)  # cached now
         now = datetime.datetime.now(datetime.UTC)
         storage = self.project.auth.storage.sessions
@@ -164,7 +160,7 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await self.project.auth.cache.sessions.get(hash_token(token)))
 
     async def test_a_cached_request_reads_nothing_from_the_storage(self) -> None:
-        token = (await self.sessions.open("a1", "nickname", {})).token
+        token = (await self.sessions.open("a1", "nickname")).token
         caller = await self.sessions.authenticate(token)
         storage = self.project.auth.storage
         with (
@@ -176,7 +172,7 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await self.sessions.authenticate(token), caller)
 
     async def test_a_caller_is_formed_again_past_the_ttl_of_the_cache(self) -> None:
-        token = (await self.sessions.open("a1", "nickname", {})).token
+        token = (await self.sessions.open("a1", "nickname")).token
         await self.sessions.authenticate(token)
         await self.project.auth.storage.access.members.remove(
             AuthMembership(group="shop.grp_buyers", profile_uid="a1")
@@ -197,7 +193,7 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
             AuthMembership(group="shop.grp_buyers", profile_uid="b2")
         )
         tokens = [
-            (await self.sessions.open(uid, "nickname", {})).token
+            (await self.sessions.open(uid, "nickname")).token
             for uid in ("a1", "a1", "b2")
         ]
         for token in tokens:
@@ -222,7 +218,7 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(await storage.sessions.get_open("a1")), 2)
 
     async def test_a_caller_formed_by_other_groups_is_formed_again(self) -> None:
-        token = (await self.sessions.open("a1", "nickname", {})).token
+        token = (await self.sessions.open("a1", "nickname")).token
         await self.sessions.authenticate(token)
         await self.project.auth.storage.access.members.remove(
             AuthMembership(group="shop.grp_buyers", profile_uid="a1")
@@ -233,7 +229,7 @@ class SessionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.assertEqual(caller.permissions, OWN)
 
     async def test_a_session_closed_in_the_storage_ends_past_the_cache(self) -> None:
-        token = (await self.sessions.open("a1", "nickname", {})).token
+        token = (await self.sessions.open("a1", "nickname")).token
         await self.sessions.authenticate(token)  # cached now
         storage = self.project.auth.storage.sessions
         (session,) = await storage.get_open("a1")
@@ -301,7 +297,7 @@ class SlidingTestCase(unittest.IsolatedAsyncioTestCase):
     async def open(self) -> str:
         """Opens a session at the time of the test, giving its token."""
         self.travel(datetime.timedelta())
-        return (await self.sessions.open("a1", "nickname", {})).token
+        return (await self.sessions.open("a1", "nickname")).token
 
     async def get_seen_at(self, token: str) -> datetime.timedelta:
         """How long after the sign-in the storage has the session seen."""

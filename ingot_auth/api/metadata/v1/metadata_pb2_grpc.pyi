@@ -27,7 +27,7 @@ GRPC_GENERATED_VERSION: str
 GRPC_VERSION: str
 
 class MetadataStub:
-    """The registries and the methods as the consumers read them: a client asks
+    """The methods and the step-up as the consumers read them: a client asks
     for them before signing in, so a server gives anyone PERMISSION_CAN_READ by
     default.
     """
@@ -41,7 +41,7 @@ class MetadataStub:
 
 @_typing.type_check_only
 class MetadataAsyncStub(MetadataStub):
-    """The registries and the methods as the consumers read them: a client asks
+    """The methods and the step-up as the consumers read them: a client asks
     for them before signing in, so a server gives anyone PERMISSION_CAN_READ by
     default.
     """
@@ -51,7 +51,7 @@ class MetadataAsyncStub(MetadataStub):
     """Requires PERMISSION_CAN_READ."""
 
 class MetadataServicer(metaclass=_abc_1.ABCMeta):
-    """The registries and the methods as the consumers read them: a client asks
+    """The methods and the step-up as the consumers read them: a client asks
     for them before signing in, so a server gives anyone PERMISSION_CAN_READ by
     default.
     """

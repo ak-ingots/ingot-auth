@@ -12,7 +12,6 @@ from ingot_auth.project import AuthProject
 from ingot_auth.sessions import (
     AuthFixedLifetime,
     AuthNoLimit,
-    AuthNoSessionAttrsDeriver,
     AuthRefuseLimit,
     AuthSessionsLimitError,
     AuthSessionsUnit,
@@ -27,7 +26,6 @@ from tests.test_sign_in import BaseSignInTestCase, TstMethodsUnit
 
 class LimitedSessionsUnit(AuthSessionsUnit):
     lifetime = Slot(AuthFixedLifetime)
-    deriver = Slot(AuthNoSessionAttrsDeriver)
 
 
 class RefusingSessionsUnit(LimitedSessionsUnit):

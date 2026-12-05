@@ -23,12 +23,11 @@ _sym_db = _symbol_database.Default()
 
 
 from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
-from ingot_auth.api.attrs.v1 import attrs_pb2 as ingot__auth_dot_api_dot_attrs_dot_v1_dot_attrs__pb2
 from ingot_auth.api.sign_in.v1 import sign_in_pb2 as ingot__auth_dot_api_dot_sign__in_dot_v1_dot_sign__in__pb2
 from ingot_auth.api.sign_up.v1 import sign_up_pb2 as ingot__auth_dot_api_dot_sign__up_dot_v1_dot_sign__up__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n1ingot_auth/api/methods/nickname/v1/nickname.proto\x12\"ingot_auth.api.methods.nickname.v1\x1a\x1cgoogle/api/annotations.proto\x1a#ingot_auth/api/attrs/v1/attrs.proto\x1a\'ingot_auth/api/sign_in/v1/sign_in.proto\x1a\'ingot_auth/api/sign_up/v1/sign_up.proto\"l\n\rSignUpRequest\x12\x10\n\x08nickname\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\x12\x37\n\x0b\x61ttr_values\x18\x03 \x03(\x0b\x32\".ingot_auth.api.attrs.v1.AttrValue\"I\n\x0eSignUpResponse\x12\x37\n\x06result\x18\x01 \x01(\x0b\x32\'.ingot_auth.api.sign_up.v1.SignUpResult\"l\n\rSignInRequest\x12\x10\n\x08nickname\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\x12\x37\n\x0b\x61ttr_values\x18\x03 \x03(\x0b\x32\".ingot_auth.api.attrs.v1.AttrValue\"I\n\x0eSignInResponse\x12\x37\n\x06result\x18\x01 \x01(\x0b\x32\'.ingot_auth.api.sign_in.v1.SignInResult*`\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x1a\n\x16PERMISSION_CAN_SIGN_UP\x10\x01\x12\x1a\n\x16PERMISSION_CAN_SIGN_IN\x10\x02\x32\xbe\x02\n\x08Nickname\x12\x97\x01\n\x06SignUp\x12\x31.ingot_auth.api.methods.nickname.v1.SignUpRequest\x1a\x32.ingot_auth.api.methods.nickname.v1.SignUpResponse\"&\x82\xd3\xe4\x93\x02 \"\x1b/v1/methods/nickname:signUp:\x01*\x12\x97\x01\n\x06SignIn\x12\x31.ingot_auth.api.methods.nickname.v1.SignInRequest\x1a\x32.ingot_auth.api.methods.nickname.v1.SignInResponse\"&\x82\xd3\xe4\x93\x02 \"\x1b/v1/methods/nickname:signIn:\x01*b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n1ingot_auth/api/methods/nickname/v1/nickname.proto\x12\"ingot_auth.api.methods.nickname.v1\x1a\x1cgoogle/api/annotations.proto\x1a\'ingot_auth/api/sign_in/v1/sign_in.proto\x1a\'ingot_auth/api/sign_up/v1/sign_up.proto\"F\n\rSignUpRequest\x12\x10\n\x08nickname\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\tJ\x04\x08\x03\x10\x04R\x0b\x61ttr_values\"I\n\x0eSignUpResponse\x12\x37\n\x06result\x18\x01 \x01(\x0b\x32\'.ingot_auth.api.sign_up.v1.SignUpResult\"F\n\rSignInRequest\x12\x10\n\x08nickname\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\tJ\x04\x08\x03\x10\x04R\x0b\x61ttr_values\"I\n\x0eSignInResponse\x12\x37\n\x06result\x18\x01 \x01(\x0b\x32\'.ingot_auth.api.sign_in.v1.SignInResult*`\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x1a\n\x16PERMISSION_CAN_SIGN_UP\x10\x01\x12\x1a\n\x16PERMISSION_CAN_SIGN_IN\x10\x02\x32\xbe\x02\n\x08Nickname\x12\x97\x01\n\x06SignUp\x12\x31.ingot_auth.api.methods.nickname.v1.SignUpRequest\x1a\x32.ingot_auth.api.methods.nickname.v1.SignUpResponse\"&\x82\xd3\xe4\x93\x02 \"\x1b/v1/methods/nickname:signUp:\x01*\x12\x97\x01\n\x06SignIn\x12\x31.ingot_auth.api.methods.nickname.v1.SignInRequest\x1a\x32.ingot_auth.api.methods.nickname.v1.SignInResponse\"&\x82\xd3\xe4\x93\x02 \"\x1b/v1/methods/nickname:signIn:\x01*b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -39,16 +38,16 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_NICKNAME'].methods_by_name['SignUp']._serialized_options = b'\202\323\344\223\002 \"\033/v1/methods/nickname:signUp:\001*'
   _globals['_NICKNAME'].methods_by_name['SignIn']._loaded_options = None
   _globals['_NICKNAME'].methods_by_name['SignIn']._serialized_options = b'\202\323\344\223\002 \"\033/v1/methods/nickname:signIn:\001*'
-  _globals['_PERMISSION']._serialized_start=608
-  _globals['_PERMISSION']._serialized_end=704
-  _globals['_SIGNUPREQUEST']._serialized_start=238
-  _globals['_SIGNUPREQUEST']._serialized_end=346
-  _globals['_SIGNUPRESPONSE']._serialized_start=348
-  _globals['_SIGNUPRESPONSE']._serialized_end=421
-  _globals['_SIGNINREQUEST']._serialized_start=423
-  _globals['_SIGNINREQUEST']._serialized_end=531
-  _globals['_SIGNINRESPONSE']._serialized_start=533
-  _globals['_SIGNINRESPONSE']._serialized_end=606
-  _globals['_NICKNAME']._serialized_start=707
-  _globals['_NICKNAME']._serialized_end=1025
+  _globals['_PERMISSION']._serialized_start=495
+  _globals['_PERMISSION']._serialized_end=591
+  _globals['_SIGNUPREQUEST']._serialized_start=201
+  _globals['_SIGNUPREQUEST']._serialized_end=271
+  _globals['_SIGNUPRESPONSE']._serialized_start=273
+  _globals['_SIGNUPRESPONSE']._serialized_end=346
+  _globals['_SIGNINREQUEST']._serialized_start=348
+  _globals['_SIGNINREQUEST']._serialized_end=418
+  _globals['_SIGNINRESPONSE']._serialized_start=420
+  _globals['_SIGNINRESPONSE']._serialized_end=493
+  _globals['_NICKNAME']._serialized_start=594
+  _globals['_NICKNAME']._serialized_end=912
 # @@protoc_insertion_point(module_scope)

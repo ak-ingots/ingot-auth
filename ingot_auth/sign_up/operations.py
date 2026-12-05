@@ -11,7 +11,7 @@ __all__ = (
 
 import os
 import typing as t
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from ingots.defaults.operations import OperationMetadata, Permissions
 
@@ -27,10 +27,7 @@ from ingot_auth.storages import (
 from .data import AuthSignedUp, AuthSignUpChallenge
 
 if t.TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from ingot_auth.methods import BaseAuthMethod
-    from ingot_auth.storages import AuthAttrValue
 
     from . import AuthSignUpUnit
 
@@ -97,7 +94,6 @@ class BaseAuthSignUpOperation[ParametersType](
         self,
         method: "BaseAuthMethod[t.Any, t.Any, t.Any]",
         verified: AuthVerified,
-        attr_values: "Mapping[int, AuthAttrValue]",
         metadata: OperationMetadata,
     ) -> AuthSignUpResult:
         """
@@ -117,9 +113,7 @@ class BaseAuthSignUpOperation[ParametersType](
         identity = AuthIdentity(
             kind=method.IDENTIFIER_KIND, value=verified.subject, profile_uid=uid
         )
-        record = AuthSignUpRecord(
-            uid=uid, method=method.get_name(), signed_up_at=now, attr_values=attr_values
-        )
+        record = AuthSignUpRecord(uid=uid, method=method.get_name(), signed_up_at=now)
         # an identity, global, with the data of its owner: a debt (ADR 0021)
         async with storage.transaction(owner=uid):
             await storage.profiles.identities.create(identity)
@@ -157,30 +151,19 @@ class BaseAuthSignUpOperation[ParametersType](
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthStartSignUpParameters:
-    """
-    A sign-up starting: the method, what the method starts with, and the
-    values of the attributes of the session, kept by the record of the
-    sign-up: those the client gives, by their ids, and those the transport
-    gives, by their names, which the transport alone sets, never from what
-    the client sends.
-    """
+    """A sign-up starting: the method, what the method starts with."""
 
     method: str
     parameters: object
-    attr_values: "Mapping[int, AuthAttrValue]" = field(default_factory=dict)
-    transport_attr_values: "Mapping[str, AuthAttrValue]" = field(default_factory=dict)
 
 
 class AuthStartSignUpOperation(BaseAuthSignUpOperation[AuthStartSignUpParameters]):
     """
-    Starts a sign-up by a method, with the values of the attributes of the
-    session the client and the transport give.
+    Starts a sign-up by a method.
 
     :raises AuthMethodNotFoundError: no method has the name.
     :raises AuthMethodUnsupportedError: the method signs no one up.
     :raises OperationPermissionsError: the caller may not sign up by it.
-    :raises AuthItemNotFoundError, AuthItemInvalidError: a value is not one
-        of an attribute of the client, or not of its type.
     :raises AuthMethodInvalidError: it breaks a policy of the method.
     :raises AuthMethodRefusedError: the method refuses what it starts with.
     :raises AuthIdentityConflictError: the subject is bound already.
@@ -193,8 +176,6 @@ class AuthStartSignUpOperation(BaseAuthSignUpOperation[AuthStartSignUpParameters
         return await self.start(
             parameters.method,
             parameters.parameters,
-            parameters.attr_values,
-            parameters.transport_attr_values,
             metadata,
         )
 

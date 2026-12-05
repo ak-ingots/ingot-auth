@@ -29,7 +29,7 @@ NOVEMBER: t.Final = "202611010000"
 
 
 def create_record(**changes: t.Any) -> AuthActivityRecord:
-    """A record of a tag created by root, its context one of each kind of value."""
+    """A record of an entity created by root."""
     record = AuthActivityRecord(
         who="root",
         session_uid=None,

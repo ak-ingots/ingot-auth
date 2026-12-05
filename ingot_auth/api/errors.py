@@ -7,13 +7,9 @@ HTTP mix them in, each its own form, so that both transports tell alike.
 
 __all__ = (
     "BaseAuthStatus",
-    "BaseAuthItemStatus",
     "AuthAttemptNotFoundStatus",
     "AuthGroupNotFoundStatus",
     "AuthIdentityConflictStatus",
-    "AuthItemConflictStatus",
-    "AuthItemInvalidStatus",
-    "AuthItemNotFoundStatus",
     "AuthMethodDeniedStatus",
     "AuthMethodInvalidStatus",
     "AuthMethodNotFoundStatus",
@@ -51,7 +47,6 @@ from ingot_auth.methods import (
     AuthMethodUnsupportedError,
 )
 from ingot_auth.methods.password import AuthPasswordRefusedError
-from ingot_auth.registry import AuthItemInvalidError
 from ingot_auth.sessions import (
     AuthOwnSessionNotFoundError,
     AuthSessionExpiredError,
@@ -68,11 +63,8 @@ from ingot_auth.step_up.pin import AuthPinInvalidError
 from ingot_auth.storages import (
     AuthIdentityConflictError,
     AuthIdentityError,
-    AuthItemConflictError,
-    AuthItemNotFoundError,
     AuthProfileError,
     AuthProfileNotFoundError,
-    AuthRegistryError,
     AuthSessionNotFoundError,
     AuthSliceNotDeletableError,
     AuthSliceNotFoundError,
@@ -96,33 +88,6 @@ class BaseAuthStatus:
     def _get_error_metadata(self, error: Exception) -> dict[str, str]:
         """The metadata of the status: none here."""
         return {}
-
-
-class BaseAuthItemStatus(BaseAuthStatus):
-    """A status of a registry: tells the registry and the key in question."""
-
-    @t.override
-    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
-        registry_error = t.cast(AuthRegistryError, error)
-        return {"registry": registry_error.registry, "key": str(registry_error.key)}
-
-
-class AuthItemConflictStatus(BaseAuthItemStatus):
-    EXCEPTION: t.ClassVar[type[Exception]] = AuthItemConflictError
-    RPC_CODE = code_pb2.ALREADY_EXISTS
-    REASON = "ITEM_CONFLICT"
-
-
-class AuthItemInvalidStatus(BaseAuthItemStatus):
-    EXCEPTION: t.ClassVar[type[Exception]] = AuthItemInvalidError
-    RPC_CODE = code_pb2.INVALID_ARGUMENT
-    REASON = "ITEM_INVALID"
-
-
-class AuthItemNotFoundStatus(BaseAuthItemStatus):
-    EXCEPTION: t.ClassVar[type[Exception]] = AuthItemNotFoundError
-    RPC_CODE = code_pb2.NOT_FOUND
-    REASON = "ITEM_NOT_FOUND"
 
 
 class AuthGroupNotFoundStatus(BaseAuthStatus):

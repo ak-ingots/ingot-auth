@@ -1,7 +1,6 @@
 """The storage of the profiles."""
 
 __all__ = (
-    "AuthAttr",
     "AuthIdentity",
     "AuthIdentityConflictError",
     "AuthIdentityError",
@@ -13,17 +12,12 @@ __all__ = (
     "AuthProfileError",
     "AuthProfileNotFoundError",
     "AuthProfileSecrets",
-    "AuthProfileValues",
     "AuthProfilesStorage",
     "AuthSecretChangedError",
     "AuthSecretNotFoundError",
-    "AuthTag",
-    "BaseAuthAttrsStorage",
     "BaseAuthIdentitiesStorage",
     "BaseAuthPinsStorage",
-    "BaseAuthProfileValuesStorage",
     "BaseAuthSecretsStorage",
-    "BaseAuthTagsStorage",
 )
 
 import abc
@@ -32,15 +26,11 @@ import typing as t
 from ingots.puer import Slot, Unit
 
 from ..owners import check_owner
-from .attrs import BaseAuthAttrsStorage
 from .data import (
-    AuthAttr,
     AuthIdentity,
     AuthPin,
     AuthProfile,
     AuthProfileSecrets,
-    AuthProfileValues,
-    AuthTag,
 )
 from .errors import (
     AuthIdentityConflictError,
@@ -56,23 +46,18 @@ from .errors import (
 from .identities import BaseAuthIdentitiesStorage
 from .pins import BaseAuthPinsStorage
 from .secrets import BaseAuthSecretsStorage
-from .tags import BaseAuthTagsStorage
-from .values import BaseAuthProfileValuesStorage
 
 
 class AuthProfilesStorage(Unit):
     """
     The storage of the profiles: the profiles themselves, what a backend
-    implements, and as slots the registries, the identities of the profiles,
-    the secrets of these, their PINs and their values, each abstract.
+    implements, and as slots their identities, their secrets and their
+    PINs, each abstract.
     """
 
-    tags = Slot(BaseAuthTagsStorage)  # type: ignore[type-abstract]
-    attrs = Slot(BaseAuthAttrsStorage)  # type: ignore[type-abstract]
     identities = Slot(BaseAuthIdentitiesStorage)  # type: ignore[type-abstract]
     secrets = Slot(BaseAuthSecretsStorage)  # type: ignore[type-abstract]
     pins = Slot(BaseAuthPinsStorage)  # type: ignore[type-abstract]
-    values = Slot(BaseAuthProfileValuesStorage)  # type: ignore[type-abstract]
 
     @t.final
     async def create(self, profile: AuthProfile) -> None:

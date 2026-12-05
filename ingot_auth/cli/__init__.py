@@ -1,7 +1,7 @@
 """
 The command line of the auth, the domain of its commands: the group
 ``auth``, a package or a module of it for each group of the domains, as
-the tree goes, ``profiles/tags.py`` the commands of ``auth profiles tags``.
+the tree goes, ``sessions/slices.py`` the commands of ``auth sessions slices``.
 """
 
 __all__ = ("AuthCliUnit", "AuthCommandsUnit")
@@ -11,13 +11,11 @@ from ingots.puer import Slot
 
 from .access import AuthAccessCommandsUnit
 from .activities import AuthActivitiesCommandsUnit
-from .profiles import AuthProfilesCommandsUnit
 from .sessions import AuthSessionsCommandsUnit
 
 
 class AuthCommandsUnit(CommandsUnit):
     cli_description = "The auth of the users."
-    profiles = Slot(AuthProfilesCommandsUnit)
     sessions = Slot(AuthSessionsCommandsUnit)
     access = Slot(AuthAccessCommandsUnit)
     activities = Slot(AuthActivitiesCommandsUnit)

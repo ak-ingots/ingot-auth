@@ -13,7 +13,6 @@ __all__ = (
     "AuthRedisCache",
     "AuthRedisCacheMixin",
     "AuthRedisCallersCache",
-    "AuthRedisRegistriesCache",
     "AuthRedisSessionsCache",
 )
 
@@ -24,7 +23,6 @@ from ingot_auth.caches import AuthCache
 from .attempts import AuthRedisAttemptsCache
 from .base import AuthRedisCacheMixin
 from .callers import AuthRedisCallersCache
-from .registries import AuthRedisRegistriesCache
 from .sessions import AuthRedisSessionsCache
 
 
@@ -34,4 +32,3 @@ class AuthRedisCache(AuthCache):
     attempts = Slot(AuthRedisAttemptsCache)
     sessions = Slot(AuthRedisSessionsCache)
     callers = Slot(AuthRedisCallersCache)
-    registries = Slot(AuthRedisRegistriesCache)

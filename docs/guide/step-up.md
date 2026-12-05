@@ -122,10 +122,10 @@ leads the user to set one up. The answers are statuses of
 `PROOF_REQUIRED` with `accepted`, `PROOF_NOT_CONFIGURED` with `kind`,
 `PROOF_REFUSED`, in the metadata of their `ErrorInfo`.
 
-The deletions of the registries are protected, `DeleteTag`, `DeleteAttr`
-of the profiles and of the sessions, `DeletePreset`: proved as the guard
-of the project says, nothing asked by default; on the command line of the
-container they run as `root`, who proves nothing.
+The setup of a kind is protected, `SetOwnPin`: proved as the guard
+`auth.step_up.setup` says, nothing asked in the minutes after a sign-in by
+default; on the command line of the container an operation runs as the
+root, who proves nothing.
 
 ## The kinds
 

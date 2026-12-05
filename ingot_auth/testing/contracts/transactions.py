@@ -5,75 +5,68 @@ __all__ = ("AuthStorageTransactionsContract",)
 import contextlib
 
 from ingot_auth.storages import (
-    AuthAttrType,
+    AuthIdentity,
     AuthProfile,
-    AuthSessionAttr,
-    AuthSessionAttrSource,
-    AuthTag,
     AuthTransactionError,
 )
 
 from .base import BaseAuthContract
 from .profiles import NOW
 
-BETA = AuthTag(uid=1, name="beta")
-DEVICE = AuthSessionAttr(
-    uid=1, name="device", type=AuthAttrType.STR, source=AuthSessionAttrSource.CLIENT
-)
+ALICE = AuthIdentity(kind="nickname", value="alice", profile_uid="a1")
 
 
 class AuthStorageTransactionsContract(BaseAuthContract):
     """
-    The transactions of a storage: they span its storages, here a registry of
-    the profiles and one of the sessions; each of one owner, whose data
-    alone it writes, the global data aside (ADR 0021).
+    The transactions of a storage: they span its storages, here the
+    profiles, their secrets and their identities, global; each of one owner,
+    whose data alone it writes, the global data aside (ADR 0021).
     """
 
     async def write(self) -> None:
-        storage = self.project.auth.storage
-        await storage.profiles.tags.create(BETA)
-        await storage.sessions.attrs.create(DEVICE)
+        profiles = self.project.auth.storage.profiles
+        await profiles.create(AuthProfile(uid="a1", created_at=NOW))
+        await profiles.secrets.put("a1", "hash")
+        await profiles.identities.create(ALICE)
 
     async def assert_written(self, written: bool) -> None:
-        storage = self.project.auth.storage
+        profiles = self.project.auth.storage.profiles
+        secrets = await profiles.get_secrets("a1")
         self.assertEqual(
-            (
-                await storage.profiles.tags.get_all(),
-                await storage.sessions.attrs.get_all(),
-            ),
-            ((BETA,), (DEVICE,)) if written else ((), ()),
+            (secrets.password, await profiles.identities.get_of("a1")),
+            ("hash", (ALICE,)) if written else (None, ()),
         )
 
     async def test_a_commit_keeps_what_is_written(self) -> None:
         storage = self.project.auth.storage
-        await storage.begin(owner=None)
+        await storage.begin(owner="a1")
         await self.write()
         await storage.commit()
         await self.assert_written(True)
 
     async def test_a_rollback_undoes_what_is_written(self) -> None:
         storage = self.project.auth.storage
-        await storage.begin(owner=None)
+        await storage.begin(owner="a1")
         await self.write()
         await storage.rollback()
         await self.assert_written(False)
 
     async def test_a_rollback_keeps_what_was_there(self) -> None:
         storage = self.project.auth.storage
-        await storage.profiles.tags.create(BETA)
-        await storage.begin(owner=None)
-        await storage.profiles.tags.rename(1, "preview")
+        await storage.profiles.secrets.put("a1", "hash")
+        await storage.begin(owner="a1")
+        await storage.profiles.secrets.put("a1", "other")
         await storage.rollback()
-        self.assertEqual(await storage.profiles.tags.get_all(), (BETA,))
+        self.assertEqual(await storage.profiles.secrets.get("a1"), "hash")
 
     async def test_a_block_is_committed(self) -> None:
-        async with self.project.auth.storage.transaction(owner=None):
+        async with self.project.auth.storage.transaction(owner="a1"):
             await self.write()
         await self.assert_written(True)
 
     async def test_a_block_raising_is_rolled_back(self) -> None:
         with self.assertRaises(LookupError):
-            async with self.project.auth.storage.transaction(owner=None):
+            async with self.project.auth.storage.transaction(owner="a1"):
                 await self.write()
                 raise LookupError
         await self.assert_written(False)
@@ -81,8 +74,8 @@ class AuthStorageTransactionsContract(BaseAuthContract):
     async def test_a_block_inside_another_is_the_other(self) -> None:
         storage = self.project.auth.storage
         with self.assertRaises(LookupError):
-            async with storage.transaction(owner=None):
-                async with storage.transaction(owner=None):
+            async with storage.transaction(owner="a1"):
+                async with storage.transaction(owner="a1"):
                     await self.write()
                 raise LookupError
         await self.assert_written(False)
@@ -114,10 +107,10 @@ class AuthStorageTransactionsContract(BaseAuthContract):
         profiles = storage.profiles
         async with storage.transaction(owner="a1"):
             await profiles.create(AuthProfile(uid="a1", created_at=NOW))
-            await profiles.values.set_tags("a1", frozenset({1}))
-            await profiles.tags.create(BETA)  # global data, the debt of a sign-up
+            await profiles.secrets.put("a1", "hash")
+            await profiles.identities.create(ALICE)  # global, the debt of a sign-up
             with self.assertRaises(AuthTransactionError):
-                await profiles.values.set_tags("b2", frozenset({1}))
+                await profiles.secrets.put("b2", "hash")
             with self.assertRaises(AuthTransactionError):
                 await profiles.create(AuthProfile(uid="b2", created_at=NOW))
         # out of a transaction, any owner

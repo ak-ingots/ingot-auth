@@ -8,22 +8,16 @@ __all__ = (
     "AuthMemoryAccessStorage",
     "AuthMemoryActivitiesStorage",
     "AuthMemoryClosedSessionsStorage",
-    "AuthMemoryAttrsStorage",
     "AuthMemoryIdentitiesStorage",
     "AuthMemoryMembersStorage",
     "AuthMemoryProfilesStorage",
-    "AuthMemoryRegistryStorage",
-    "AuthMemoryProfileValuesStorage",
     "AuthMemoryPinsStorage",
     "AuthMemorySecretsStorage",
-    "AuthMemorySessionAttrsStorage",
-    "AuthMemorySessionPresetsStorage",
     "AuthMemorySessionsStorage",
     "AuthMemorySignUpRecordsStorage",
     "AuthMemorySignUpStorage",
     "AuthMemoryStateMixin",
     "AuthMemoryStorage",
-    "AuthMemoryTagsStorage",
 )
 
 import typing as t
@@ -35,19 +29,13 @@ from ingot_auth.storages import AuthStorage
 from .access import AuthMemoryAccessStorage, AuthMemoryMembersStorage
 from .activities import AuthMemoryActivitiesStorage
 from .profiles import (
-    AuthMemoryAttrsStorage,
     AuthMemoryIdentitiesStorage,
     AuthMemoryPinsStorage,
     AuthMemoryProfilesStorage,
-    AuthMemoryProfileValuesStorage,
     AuthMemorySecretsStorage,
-    AuthMemoryTagsStorage,
 )
-from .registry import AuthMemoryRegistryStorage
 from .sessions import (
     AuthMemoryClosedSessionsStorage,
-    AuthMemorySessionAttrsStorage,
-    AuthMemorySessionPresetsStorage,
     AuthMemorySessionsStorage,
 )
 from .sign_up import AuthMemorySignUpRecordsStorage, AuthMemorySignUpStorage
