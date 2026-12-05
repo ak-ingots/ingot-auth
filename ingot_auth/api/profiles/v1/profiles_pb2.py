@@ -23,9 +23,10 @@ _sym_db = _symbol_database.Default()
 
 
 from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
+from ingot_auth.api.attrs.v1 import attrs_pb2 as ingot__auth_dot_api_dot_attrs_dot_v1_dot_attrs__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n)ingot_auth/api/profiles/v1/profiles.proto\x12\x1aingot_auth.api.profiles.v1\x1a\x1cgoogle/api/annotations.proto\"f\n\x06StepUp\x12\x36\n\x05kinds\x18\x01 \x03(\x0b\x32\'.ingot_auth.api.profiles.v1.StepUp.Kind\x1a$\n\x04Kind\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06locked\x18\x02 \x01(\x08\"\x16\n\x14GetOwnProfileRequest\"\xf5\x01\n\x15GetOwnProfileResponse\x12W\n\x0bpermissions\x18\x02 \x03(\x0b\x32\x42.ingot_auth.api.profiles.v1.GetOwnProfileResponse.PermissionsEntry\x12\x0c\n\x04hash\x18\x03 \x01(\t\x12\x33\n\x07step_up\x18\x04 \x01(\x0b\x32\".ingot_auth.api.profiles.v1.StepUp\x1a\x32\n\x10PermissionsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\x04:\x02\x38\x01J\x04\x08\x01\x10\x02R\x06values*b\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x1b\n\x17PERMISSION_CAN_READ_OWN\x10\x02\"\x04\x08\x01\x10\x01*\x15PERMISSION_CAN_UPDATE2\x99\x01\n\x08Profiles\x12\x8c\x01\n\rGetOwnProfile\x12\x30.ingot_auth.api.profiles.v1.GetOwnProfileRequest\x1a\x31.ingot_auth.api.profiles.v1.GetOwnProfileResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/ownProfileb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n)ingot_auth/api/profiles/v1/profiles.proto\x12\x1aingot_auth.api.profiles.v1\x1a\x1cgoogle/api/annotations.proto\x1a#ingot_auth/api/attrs/v1/attrs.proto\"f\n\x06StepUp\x12\x36\n\x05kinds\x18\x01 \x03(\x0b\x32\'.ingot_auth.api.profiles.v1.StepUp.Kind\x1a$\n\x04Kind\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06locked\x18\x02 \x01(\x08\"\x16\n\x14GetOwnProfileRequest\"\xae\x02\n\x15GetOwnProfileResponse\x12W\n\x0bpermissions\x18\x02 \x03(\x0b\x32\x42.ingot_auth.api.profiles.v1.GetOwnProfileResponse.PermissionsEntry\x12\x0c\n\x04hash\x18\x03 \x01(\t\x12\x33\n\x07step_up\x18\x04 \x01(\x0b\x32\".ingot_auth.api.profiles.v1.StepUp\x12\x37\n\x0b\x61ttr_values\x18\x05 \x03(\x0b\x32\".ingot_auth.api.attrs.v1.AttrValue\x1a\x32\n\x10PermissionsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\x04:\x02\x38\x01J\x04\x08\x01\x10\x02R\x06values*b\n\nPermission\x12\x1a\n\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x1b\n\x17PERMISSION_CAN_READ_OWN\x10\x02\"\x04\x08\x01\x10\x01*\x15PERMISSION_CAN_UPDATE2\x99\x01\n\x08Profiles\x12\x8c\x01\n\rGetOwnProfile\x12\x30.ingot_auth.api.profiles.v1.GetOwnProfileRequest\x1a\x31.ingot_auth.api.profiles.v1.GetOwnProfileResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/ownProfileb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -36,18 +37,18 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_GETOWNPROFILERESPONSE_PERMISSIONSENTRY']._serialized_options = b'8\001'
   _globals['_PROFILES'].methods_by_name['GetOwnProfile']._loaded_options = None
   _globals['_PROFILES'].methods_by_name['GetOwnProfile']._serialized_options = b'\202\323\344\223\002\020\022\016/v1/ownProfile'
-  _globals['_PERMISSION']._serialized_start=479
-  _globals['_PERMISSION']._serialized_end=577
-  _globals['_STEPUP']._serialized_start=103
-  _globals['_STEPUP']._serialized_end=205
-  _globals['_STEPUP_KIND']._serialized_start=169
-  _globals['_STEPUP_KIND']._serialized_end=205
-  _globals['_GETOWNPROFILEREQUEST']._serialized_start=207
-  _globals['_GETOWNPROFILEREQUEST']._serialized_end=229
-  _globals['_GETOWNPROFILERESPONSE']._serialized_start=232
-  _globals['_GETOWNPROFILERESPONSE']._serialized_end=477
-  _globals['_GETOWNPROFILERESPONSE_PERMISSIONSENTRY']._serialized_start=413
-  _globals['_GETOWNPROFILERESPONSE_PERMISSIONSENTRY']._serialized_end=463
-  _globals['_PROFILES']._serialized_start=580
-  _globals['_PROFILES']._serialized_end=733
+  _globals['_PERMISSION']._serialized_start=573
+  _globals['_PERMISSION']._serialized_end=671
+  _globals['_STEPUP']._serialized_start=140
+  _globals['_STEPUP']._serialized_end=242
+  _globals['_STEPUP_KIND']._serialized_start=206
+  _globals['_STEPUP_KIND']._serialized_end=242
+  _globals['_GETOWNPROFILEREQUEST']._serialized_start=244
+  _globals['_GETOWNPROFILEREQUEST']._serialized_end=266
+  _globals['_GETOWNPROFILERESPONSE']._serialized_start=269
+  _globals['_GETOWNPROFILERESPONSE']._serialized_end=571
+  _globals['_GETOWNPROFILERESPONSE_PERMISSIONSENTRY']._serialized_start=507
+  _globals['_GETOWNPROFILERESPONSE_PERMISSIONSENTRY']._serialized_end=557
+  _globals['_PROFILES']._serialized_start=674
+  _globals['_PROFILES']._serialized_end=827
 # @@protoc_insertion_point(module_scope)

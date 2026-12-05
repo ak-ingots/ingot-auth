@@ -1,6 +1,10 @@
 """The statuses of the exceptions of the auth, over gRPC: those of the contract."""
 
 __all__ = (
+    "AuthGrpcAttrInvalidPolicy",
+    "AuthGrpcAttrValueInvalidPolicy",
+    "AuthGrpcAttrNotFoundPolicy",
+    "AuthGrpcAttrRefusedPolicy",
     "AuthGrpcPinInvalidPolicy",
     "AuthGrpcSliceNotDeletablePolicy",
     "AuthGrpcSliceNotFoundPolicy",
@@ -36,6 +40,10 @@ from ingots.puer import Slot
 
 from ingot_auth.api.errors import (
     AuthAttemptNotFoundStatus,
+    AuthAttrInvalidStatus,
+    AuthAttrNotFoundStatus,
+    AuthAttrRefusedStatus,
+    AuthAttrValueInvalidStatus,
     AuthGroupNotFoundStatus,
     AuthIdentityConflictStatus,
     AuthMethodDeniedStatus,
@@ -82,6 +90,24 @@ class BaseAuthGrpcErrorPolicy(BaseAuthStatus, BaseStaticGrpcErrorPolicy):
     @t.override
     def _get_metadata(self, error: Exception) -> dict[str, str]:
         return self._get_error_metadata(error)
+
+
+class AuthGrpcAttrInvalidPolicy(AuthAttrInvalidStatus, BaseAuthGrpcErrorPolicy):
+    pass
+
+
+class AuthGrpcAttrValueInvalidPolicy(
+    AuthAttrValueInvalidStatus, BaseAuthGrpcErrorPolicy
+):
+    pass
+
+
+class AuthGrpcAttrNotFoundPolicy(AuthAttrNotFoundStatus, BaseAuthGrpcErrorPolicy):
+    pass
+
+
+class AuthGrpcAttrRefusedPolicy(AuthAttrRefusedStatus, BaseAuthGrpcErrorPolicy):
+    pass
 
 
 class AuthGrpcGroupNotFoundPolicy(AuthGroupNotFoundStatus, BaseAuthGrpcErrorPolicy):
@@ -189,6 +215,10 @@ class AuthGrpcSliceNotDeletablePolicy(
 class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     """The policies of the auth: the errors unit of the gRPC takes it as a base."""
 
+    auth_attr_invalid = Slot(AuthGrpcAttrInvalidPolicy)
+    auth_attr_value_invalid = Slot(AuthGrpcAttrValueInvalidPolicy)
+    auth_attr_not_found = Slot(AuthGrpcAttrNotFoundPolicy)
+    auth_attr_refused = Slot(AuthGrpcAttrRefusedPolicy)
     auth_group_not_found = Slot(AuthGrpcGroupNotFoundPolicy)
     auth_profile_not_found = Slot(AuthGrpcProfileNotFoundPolicy)
     auth_permissions = Slot(AuthGrpcPermissionsPolicy)

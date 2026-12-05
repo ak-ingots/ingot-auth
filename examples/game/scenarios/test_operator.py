@@ -16,10 +16,14 @@ class OperatorScenario(GameMixin, ProjectTestCase):
                 await self.operator.run("auth", "access", "groups", "list")
             )
         }
-        self.assertEqual(
-            groups["auth.grp_signed_in"][-3:],
-            ["auth.profiles=2", "auth.sessions=3", "auth.step_up.pin=1"],
-        )
+        signed_in = groups["auth.grp_signed_in"]
+        for grant in (
+            "auth.profiles=2",
+            "auth.profiles.display_name=3",
+            "auth.sessions=3",
+            "auth.step_up.pin=1",
+        ):
+            self.assertIn(grant, signed_in)
         self.assertIn("auth.activities.grp_auditors", groups)
 
     async def test_a_group_granted_shows_on_the_next_call(self) -> None:

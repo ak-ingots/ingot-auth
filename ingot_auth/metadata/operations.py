@@ -15,6 +15,7 @@ from .data import (
 )
 
 if t.TYPE_CHECKING:
+    from ingot_auth.attrs import AuthAttrInfo
     from ingot_auth.project import AuthProject
 
     from . import AuthMetadataUnit
@@ -24,7 +25,8 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
     """
     The metadata: a client asks for it before signing in. The methods are
     those of the slots of the methods, each with its flows open or closed;
-    the step-up its kinds of a proof.
+    the step-up its kinds of a proof; the attributes of a profile those a
+    signed-in user reads its own.
     """
 
     project: "AuthProject"
@@ -40,6 +42,16 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
         return AuthMetadata(
             methods=self._get_methods(),
             step_up=self._get_step_up(),
+            profile_attrs=self._get_profile_attrs(),
+        )
+
+    def _get_profile_attrs(self) -> "tuple[AuthAttrInfo, ...]":
+        return tuple(
+            attr.describe()
+            for attr in self.project.auth.profiles.get_attrs()
+            if attr.get_signed_in_permissions().has(
+                attr.permissions(attr.permissions.flags.CAN_READ_OWN)
+            )
         )
 
     def _get_step_up(self) -> AuthStepUpMetadata:

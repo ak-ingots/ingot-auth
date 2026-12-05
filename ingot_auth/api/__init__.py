@@ -14,6 +14,7 @@ __all__ = (
     "AuthNicknameRpc",
     "AuthPasswordRpc",
     "AuthPinRpc",
+    "AuthProfileAttrsRpc",
     "AuthProfilesRpc",
     "AuthRpc",
     "AuthSessionRpc",
@@ -38,6 +39,7 @@ from .methods.base import BaseAuthMethodRpc
 from .methods.email_code.rpcs import AuthEmailCodeRpc
 from .methods.nickname.rpcs import AuthNicknameRpc
 from .methods.password.rpcs import AuthPasswordRpc
+from .profiles.attrs.rpcs import AuthProfileAttrsRpc
 from .profiles.rpcs import AuthProfilesRpc
 from .sessions.rpcs import AuthSessionsRpc
 from .sign_in.rpcs import AuthSignInRpc

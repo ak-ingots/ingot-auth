@@ -13,6 +13,7 @@ from ingot_auth.metadata import (
     AuthStepUpMetadata,
 )
 
+from ..attrs.values import build_attr_info_message
 from ..base import AuthRpc
 from ..step_up import get_proof_names
 from .v1 import metadata_pb2
@@ -40,6 +41,9 @@ class AuthMetadataRpc(AuthRpc):
         return metadata_pb2.GetMetadataResponse(
             methods=(build_method_message(method) for method in metadata.methods),
             step_up=build_step_up_message(metadata.step_up),
+            profile_attrs=(
+                build_attr_info_message(info) for info in metadata.profile_attrs
+            ),
         )
 
 

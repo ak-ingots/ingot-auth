@@ -77,6 +77,8 @@ from ingot_auth.methods.nickname import (
     AuthNicknameMethod,
 )
 from ingot_auth.methods.password import AuthPassword, AuthScryptPasswordHasher
+from ingot_auth.profiles import AuthProfilesUnit
+from ingot_auth.profiles.attrs import AuthDisplayNameAttrUnit
 from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 from ingot_auth.step_up import (
     AuthEveryCallGuard,
@@ -168,8 +170,17 @@ class ArchivistsGroup(AuthGroup):
         )
 
 
+class SupportGroup(AuthGroup):
+    """Who sets the name of any user."""
+
+    @t.override
+    def _get_permissions(self) -> Permissions:
+        return super()._get_permissions() | masks({"auth.profiles.display_name": 4})
+
+
 class TstAppUnit(AuthGroupsOwner):
     grp_admins = Slot(AdminsGroup)
+    grp_support = Slot(SupportGroup)
     grp_archivists = Slot(ArchivistsGroup)
 
 
@@ -280,7 +291,12 @@ class TstNicknameMethodsUnit(AuthMethodsUnit):
     password = Slot(CheapPassword)
 
 
+class TstProfilesUnit(AuthProfilesUnit):
+    display_name = Slot(AuthDisplayNameAttrUnit)
+
+
 class TstNicknameAuthUnit(TstAuthUnit):
+    profiles = Slot(TstProfilesUnit)
     cache = Slot(AuthMemoryCache)
     sessions = Slot(AuthMemorySessionsUnit)
     sign_in = Slot(AuthMemorySignInUnit)

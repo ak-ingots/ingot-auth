@@ -26,13 +26,19 @@ from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__
 from google.type import date_pb2 as google_dot_type_dot_date__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n#ingot_auth/api/attrs/v1/attrs.proto\x12\x17ingot_auth.api.attrs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\"\xda\x01\n\tAttrValue\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x14\n\nbool_value\x18\x02 \x01(\x08H\x00\x12\x13\n\tint_value\x18\x03 \x01(\x03H\x00\x12\x17\n\rdecimal_value\x18\x04 \x01(\tH\x00\x12\x34\n\x0e\x64\x61tetime_value\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.TimestampH\x00\x12\'\n\ndate_value\x18\x06 \x01(\x0b\x32\x11.google.type.DateH\x00\x12\x13\n\tstr_value\x18\x07 \x01(\tH\x00\x42\x07\n\x05valueb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n#ingot_auth/api/attrs/v1/attrs.proto\x12\x17ingot_auth.api.attrs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\"\xda\x01\n\tAttrValue\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x14\n\nbool_value\x18\x02 \x01(\x08H\x00\x12\x13\n\tint_value\x18\x03 \x01(\x03H\x00\x12\x17\n\rdecimal_value\x18\x04 \x01(\tH\x00\x12\x34\n\x0e\x64\x61tetime_value\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.TimestampH\x00\x12\'\n\ndate_value\x18\x06 \x01(\x0b\x32\x11.google.type.DateH\x00\x12\x13\n\tstr_value\x18\x07 \x01(\tH\x00\x42\x07\n\x05value\"\x80\x01\n\x08\x41ttrInfo\x12\x0c\n\x04name\x18\x01 \x01(\t\x12/\n\x04kind\x18\x02 \x01(\x0e\x32!.ingot_auth.api.attrs.v1.AttrKind\x12\x35\n\x07purpose\x18\x03 \x01(\x0e\x32$.ingot_auth.api.attrs.v1.AttrPurpose*\xa2\x01\n\x08\x41ttrKind\x12\x19\n\x15\x41TTR_KIND_UNSPECIFIED\x10\x00\x12\x12\n\x0e\x41TTR_KIND_BOOL\x10\x01\x12\x11\n\rATTR_KIND_INT\x10\x02\x12\x15\n\x11\x41TTR_KIND_DECIMAL\x10\x03\x12\x16\n\x12\x41TTR_KIND_DATETIME\x10\x04\x12\x12\n\x0e\x41TTR_KIND_DATE\x10\x05\x12\x11\n\rATTR_KIND_STR\x10\x06*\x9c\x01\n\x0b\x41ttrPurpose\x12\x1c\n\x18\x41TTR_PURPOSE_UNSPECIFIED\x10\x00\x12\x1a\n\x16\x41TTR_PURPOSE_NECESSARY\x10\x01\x12\x1b\n\x17\x41TTR_PURPOSE_FUNCTIONAL\x10\x02\x12\x1a\n\x16\x41TTR_PURPOSE_ANALYTICS\x10\x03\x12\x1a\n\x16\x41TTR_PURPOSE_MARKETING\x10\x04\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'ingot_auth.api.attrs.v1.attrs_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
+  _globals['_ATTRKIND']._serialized_start=474
+  _globals['_ATTRKIND']._serialized_end=636
+  _globals['_ATTRPURPOSE']._serialized_start=639
+  _globals['_ATTRPURPOSE']._serialized_end=795
   _globals['_ATTRVALUE']._serialized_start=122
   _globals['_ATTRVALUE']._serialized_end=340
+  _globals['_ATTRINFO']._serialized_start=343
+  _globals['_ATTRINFO']._serialized_end=471
 # @@protoc_insertion_point(module_scope)

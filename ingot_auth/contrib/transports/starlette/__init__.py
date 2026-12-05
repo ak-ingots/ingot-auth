@@ -49,6 +49,7 @@ __all__ = (
     "AuthStarletteNicknameEndpoint",
     "AuthStarlettePasswordEndpoint",
     "AuthStarletteOwnPinEndpoint",
+    "AuthStarletteOwnProfileAttrsEndpoint",
     "AuthStarletteOwnProfileEndpoint",
     "AuthStarletteOwnSessionsEndpoint",
     "AuthStarletteProfileHashMiddleware",
@@ -69,7 +70,10 @@ from .methods import (
     AuthStarlettePasswordEndpoint,
 )
 from .middleware import AuthStarletteProfileHashMiddleware
-from .profiles import AuthStarletteOwnProfileEndpoint
+from .profiles import (
+    AuthStarletteOwnProfileAttrsEndpoint,
+    AuthStarletteOwnProfileEndpoint,
+)
 from .sessions import AuthStarletteOwnSessionsEndpoint
 from .sign_in import AuthStarletteSignInEndpoint
 from .sign_out import AuthStarletteSignOutEndpoint

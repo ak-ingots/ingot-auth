@@ -8,6 +8,7 @@ from dataclasses import dataclass
 if t.TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from ingot_auth.attrs import AuthAttrValue
     from ingot_auth.step_up import AuthProof
 
 
@@ -27,10 +28,12 @@ class AuthOwnStepUp:
 class AuthOwnProfile:
     """
     The profile of the caller as its client sees it, to build its interface:
+    the values of the attributes it may read its own, by their full names,
     its permissions, a mask per domain, its step-up, and the hash of them all,
     which every reply tells, so that the client knows when to ask again.
     """
 
+    attr_values: "Mapping[str, AuthAttrValue]"
     permissions: "Mapping[str, int]"
     step_up: AuthOwnStepUp
     hash: str

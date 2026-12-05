@@ -12,8 +12,10 @@ __all__ = (
 
 import asyncio
 import datetime
+import decimal
 import typing as t
 
+from ingot_auth.attrs import AuthAttrValue
 from ingot_auth.storages import (
     AuthIdentity,
     AuthIdentityConflictError,
@@ -35,7 +37,7 @@ NOW: t.Final = datetime.datetime(2026, 11, 2, 9, 30, 15, 123000, datetime.UTC)
 
 
 class AuthProfilesStorageContract(BaseAuthContract):
-    """The profiles of a storage, their secrets at once."""
+    """The profiles of a storage, the values of their attributes, their secrets."""
 
     async def test_the_secrets_of_a_profile_are_given_at_once(self) -> None:
         profiles = self.project.auth.storage.profiles
@@ -70,6 +72,36 @@ class AuthProfilesStorageContract(BaseAuthContract):
         with self.assertRaises(AuthProfileNotFoundError) as error:
             await self.project.auth.storage.profiles.get("a1")
         self.assertEqual(error.exception.uid, "a1")
+
+    async def test_the_values_of_the_attributes_come_of_their_kinds(self) -> None:
+        profiles = self.project.auth.storage.profiles
+        await profiles.create(AuthProfile(uid="a1", created_at=NOW))
+        values: dict[str, AuthAttrValue] = {
+            "app.flag": True,
+            "app.level": 7,
+            "app.balance": decimal.Decimal("1.50"),
+            "app.seen_at": NOW,
+            "app.birthday": datetime.date(1990, 2, 14),
+            "auth.profiles.display_name": "Ann",
+        }
+        for name, value in values.items():
+            await profiles.set_attr_value("a1", name, value)
+        kinds = {name: type(value) for name, value in values.items()}
+        got = await profiles.get_attr_values("a1", kinds)
+        self.assertEqual(got, values)
+        self.assertEqual({name: type(value) for name, value in got.items()}, kinds)
+        # those asked alone; one unset is gone
+        await profiles.set_attr_value("a1", "app.level", None)
+        self.assertEqual(
+            await profiles.get_attr_values("a1", {"app.level": int, "app.flag": bool}),
+            {"app.flag": True},
+        )
+
+    async def test_a_profile_of_none_has_no_value_and_takes_none(self) -> None:
+        profiles = self.project.auth.storage.profiles
+        self.assertEqual(await profiles.get_attr_values("a1", {"app.level": int}), {})
+        with self.assertRaises(AuthProfileNotFoundError):
+            await profiles.set_attr_value("a1", "app.level", 7)
 
 
 class AuthIdentitiesStorageContract(BaseAuthContract):

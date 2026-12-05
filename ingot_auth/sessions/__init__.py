@@ -233,6 +233,9 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         caller = await cache.callers.get(token_hash, groups_digest)
         if caller is None:
             permissions = await access.permissions.get_permissions(session.profile_uid)
+            values = await self.project.auth.profiles.get_own_values(
+                session.profile_uid, permissions
+            )
             states = await self.project.auth.step_up.get_states(session.profile_uid)
             proofs = tuple(states)
             locked = tuple(k for k, s in states.items() if s is AuthProofState.LOCKED)
@@ -240,7 +243,7 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
                 uid=session.profile_uid,
                 session_uid=session.uid,
                 permissions=permissions,
-                profile_hash=build_profile_hash(permissions, proofs, locked),
+                profile_hash=build_profile_hash(values, permissions, proofs, locked),
             )
             expires_at = now + self._get_cache_ttl()
             await cache.callers.put(token_hash, groups_digest, caller, expires_at)

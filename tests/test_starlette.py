@@ -38,6 +38,7 @@ from ingot_auth.contrib.transports.starlette import (
     AuthStarletteMetadataEndpoint,
     AuthStarletteNicknameEndpoint,
     AuthStarletteOwnPinEndpoint,
+    AuthStarletteOwnProfileAttrsEndpoint,
     AuthStarletteOwnProfileEndpoint,
     AuthStarletteOwnSessionsEndpoint,
     AuthStarlettePasswordEndpoint,
@@ -52,6 +53,8 @@ from ingot_auth.methods import AuthMethodsUnit
 from ingot_auth.methods.email_code import AuthEmailCodeConfigs, AuthEmailCodeMethod
 from ingot_auth.methods.nickname import AuthNicknameConfigs, AuthNicknameMethod
 from ingot_auth.methods.password import AuthPassword, AuthScryptPasswordHasher
+from ingot_auth.profiles import AuthProfilesUnit
+from ingot_auth.profiles.attrs import AuthDisplayNameAttrUnit
 from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 from ingot_auth.step_up import AuthEveryCallGuard, AuthStepUpUnit
 from ingot_auth.step_up.pin import AuthPinUnit
@@ -93,7 +96,12 @@ class TstMethodsUnit(AuthMethodsUnit):
     password = Slot(CheapPassword)
 
 
+class TstProfilesUnit(AuthProfilesUnit):
+    display_name = Slot(AuthDisplayNameAttrUnit)
+
+
 class TstAuthUnit(AuthUnit):
+    profiles = Slot(TstProfilesUnit)
     storage = Slot(AuthMonthlyMemoryStorage)
     cache = Slot(AuthMemoryCache)
     dispatcher = Slot(AuthMemoryDispatcher)
@@ -112,6 +120,7 @@ class TstAuthEndpoint(StarletteEndpoint, Unit):
     sign_out = Slot(AuthStarletteSignOutEndpoint)
     own_sessions = Slot(AuthStarletteOwnSessionsEndpoint)
     own_profile = Slot(AuthStarletteOwnProfileEndpoint)
+    own_profile_attrs = Slot(AuthStarletteOwnProfileAttrsEndpoint)
 
     @t.override
     def _iter_routes(self) -> "Iterator[BaseRoute]":
@@ -125,6 +134,7 @@ class TstAuthEndpoint(StarletteEndpoint, Unit):
             self.sign_out,
             self.own_sessions,
             self.own_profile,
+            self.own_profile_attrs,
         ):
             yield from endpoint.get_routes()
 
@@ -254,6 +264,19 @@ class StarletteTestCase(StarletteFixture):
         )
         anonymous = self.client.get("/api/auth/v1/ownProfile")
         self.assertEqual(anonymous.status_code, 403)
+
+    def test_the_caller_sets_its_own_attribute(self) -> None:
+        token = self.sign_up_and_in()
+        value = {"name": "auth.profiles.display_name", "str_value": "Al"}
+        response = self.post("ownProfile/attrs:set", {"value": value}, token)
+        self.assertEqual((response.status_code, response.json()), (200, {}))
+        self.assertEqual(self.get("ownProfile", token).json()["attr_values"], [value])
+        refused = self.post(
+            "ownProfile/attrs:set", {"value": {**value, "str_value": " "}}, token
+        )
+        self.assertEqual(
+            (refused.status_code, refused.json()["reason"]), (400, "ATTR_INVALID")
+        )
 
     def test_the_metadata_is_open_to_anyone(self) -> None:
         for headers in ({}, {"authorization": "Bearer unknown"}):

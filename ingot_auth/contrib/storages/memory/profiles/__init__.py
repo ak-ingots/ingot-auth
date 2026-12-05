@@ -23,6 +23,11 @@ from .identities import AuthMemoryIdentitiesStorage
 from .pins import AuthMemoryPinsStorage
 from .secrets import AuthMemorySecretsStorage
 
+if t.TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from ingot_auth.attrs import AuthAttrValue
+
 
 class AuthMemoryProfilesStorage(AuthMemoryStateMixin, AuthProfilesStorage):
     """The storage of the profiles in memory."""
@@ -34,6 +39,7 @@ class AuthMemoryProfilesStorage(AuthMemoryStateMixin, AuthProfilesStorage):
     def __init__(self) -> None:
         super().__init__()
         self._profiles: dict[str, AuthProfile] = {}
+        self._attr_values: dict[str, dict[str, AuthAttrValue]] = {}
 
     @t.override
     async def _create(self, profile: AuthProfile) -> None:
@@ -47,3 +53,22 @@ class AuthMemoryProfilesStorage(AuthMemoryStateMixin, AuthProfilesStorage):
             return self._profiles[uid]
         except KeyError:
             raise AuthProfileNotFoundError.for_uid(uid) from None
+
+    @t.override
+    async def _get_attr_values(
+        self, uid: str, kinds: "Mapping[str, type]"
+    ) -> "dict[str, AuthAttrValue]":
+        values = self._attr_values.get(uid, {})
+        return {name: values[name] for name in kinds if name in values}
+
+    @t.override
+    async def _set_attr_value(
+        self, uid: str, name: str, value: "AuthAttrValue | None"
+    ) -> None:
+        if uid not in self._profiles:
+            raise AuthProfileNotFoundError.for_uid(uid)
+        values = self._attr_values.setdefault(uid, {})
+        if value is None:
+            values.pop(name, None)
+        else:
+            values[name] = value
