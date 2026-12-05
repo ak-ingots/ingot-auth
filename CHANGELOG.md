@@ -2,6 +2,43 @@
 
 <!-- towncrier release notes start -->
 
+## [0.15.0] - 2026-12-05
+### Added
+- The attributes of a profile as code, `ingot_auth.profiles.attrs`: an
+  attribute a unit in a slot of the profiles, `BaseAuthProfileAttrUnit`, its
+  value in the document of the profile, its flags, `CAN_READ_OWN`,
+  `CAN_SET_OWN`, `CAN_SET`, its operations, its policies and its event
+  `ev_changed`; the catalogue gives the name to show,
+  `AuthDisplayNameAttrUnit`. Over gRPC the service `Attrs` of
+  `ingot_auth.api.profiles.attrs.v1`, over HTTP
+  `AuthStarletteOwnProfileAttrsEndpoint`; the values in the profile of the
+  caller and its hash, the attributes in the metadata.
+- The base of the attributes as code, `ingot_auth.attrs`: an attribute a
+  unit, `BaseAuthAttrUnit[kind]`, bound by a slot where it is used, its full
+  name its domain; its value a scalar of a kind, `bool`, `int`, `decimal`,
+  `datetime`, `date`, `str`, taken of its exact kind and checked, its
+  purpose, `AuthAttrPurpose`, its description in the metadata; the message
+  of a value by the name of its attribute, `AttrValue` of
+  `ingot_auth.api.attrs.v1`.
+- The contexts of the flows as code, `ingot_auth.contexts`: what a request
+  gives the sign-up and the sign-in, a unit of attributes in the slot
+  `context` of the flow, the device and the locale of the client, the IP of
+  the transport; an application adds its own by a subclass. The start of a
+  flow takes the values of the client of the purposes consented, `context`
+  and `consent`, and of the transport, kept by the record of the sign-up and
+  the session of the sign-in, listed with the sessions; each step of a flow
+  is the event `AuthStepped` to the listeners `ev_stepped` of the flow; the
+  metadata lists the contexts; the status `CONTEXT_INVALID`.
+
+### Removed
+- The registries go, the attributes as code coming after them: the tags of
+  the profiles, the registries of the attributes of the profiles and of the
+  sessions, the presets and their bindings, the derivers, their operations,
+  commands, services of the API, storages, caches and contracts, and the
+  groups of their work, `auth.profiles.grp_consumers`, `grp_managers`,
+  `auth.sessions.grp_consumers`, `grp_managers`; a start of a flow takes no
+  values, a session and a record of a sign-up keep none.
+
 ## [0.14.0] - 2026-12-05
 ### Changed
 - On ingots 0.39 and its addons of 0.39: the auth has one caller of its own,
