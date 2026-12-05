@@ -67,6 +67,7 @@ class AuthListOwnSessionsOperation(BaseOperation[None, tuple[AuthOwnSession, ...
                 opened_at=session.opened_at,
                 seen_at=session.seen_at,
                 is_current=session.uid == caller.session_uid,
+                context=session.context,
             )
             for session in _by_opening(
                 await self.project.auth.storage.sessions.get_open(caller.uid)
@@ -354,6 +355,7 @@ def _build_info(session: "AuthSessionRecord") -> AuthSessionInfo:
         seen_at=session.seen_at,
         closed_at=session.closed_at,
         close_reason=session.close_reason,
+        context=session.context,
     )
 
 

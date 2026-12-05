@@ -17,6 +17,7 @@ from ingot_auth.storages import (
 )
 
 from ..collection import AuthMongoDbCollectionMixin
+from ..values import build_bson_values
 from .closed import AuthMongoDbClosedSessionsStorage, build_session
 
 if t.TYPE_CHECKING:
@@ -54,6 +55,7 @@ class AuthMongoDbSessionsStorage(AuthMongoDbCollectionMixin, AuthSessionsStorage
                 "seen_at": session.seen_at,
                 "closed_at": None,
                 "close_reason": None,
+                "context": build_bson_values(session.context),
             },
             session=self._mongodb_get_session(),
         )

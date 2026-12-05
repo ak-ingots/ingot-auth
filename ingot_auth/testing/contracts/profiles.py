@@ -34,6 +34,15 @@ from .base import BaseAuthContract
 
 # a time as a storage keeps it: in UTC, to the millisecond
 NOW: t.Final = datetime.datetime(2026, 11, 2, 9, 30, 15, 123000, datetime.UTC)
+# the values of a context, one of each kind, as a request gives them
+CONTEXT: "t.Final[dict[str, AuthAttrValue]]" = {
+    "flag": True,
+    "level": 7,
+    "balance": decimal.Decimal("1.50"),
+    "seen_at": NOW,
+    "birthday": datetime.date(1990, 2, 14),
+    "device": "iPhone",
+}
 
 
 class AuthProfilesStorageContract(BaseAuthContract):

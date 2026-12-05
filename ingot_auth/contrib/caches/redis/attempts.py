@@ -11,7 +11,7 @@ from ingot_auth.caches import (
 )
 
 from .base import AuthRedisCacheMixin
-from .values import build_json_time, build_time
+from .values import build_json_time, build_json_values, build_time, build_values
 
 if t.TYPE_CHECKING:
     from ingot_auth.methods import BaseAuthMethod
@@ -32,6 +32,7 @@ class AuthRedisAttemptsCache(AuthRedisCacheMixin, BaseAuthAttemptsCache):
             "flow": attempt.flow,
             "method": attempt.method,
             "state": method.dump_state(attempt.state),
+            "context": build_json_values(attempt.context),
             "expires_at": build_json_time(attempt.expires_at),
             "failures": attempt.failures,
         }
@@ -49,6 +50,7 @@ class AuthRedisAttemptsCache(AuthRedisCacheMixin, BaseAuthAttemptsCache):
             flow=value["flow"],
             method=value["method"],
             state=method.load_state(value["state"]),
+            context=build_values(value["context"]),
             expires_at=build_time(value["expires_at"]),
             failures=value["failures"],
         )

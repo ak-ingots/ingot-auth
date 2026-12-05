@@ -27,6 +27,7 @@ from ingot_auth.api import (
 if t.TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from ingot_auth.attrs import AuthAttrValue
     from ingot_auth.project import AuthProject
 
 Context: t.TypeAlias = aio.ServicerContext[t.Any, t.Any]
@@ -35,7 +36,10 @@ Context: t.TypeAlias = aio.ServicerContext[t.Any, t.Any]
 class GrpcAuthRpcContext(BaseAuthRpcContext):
     """
     The context of a call of gRPC as the RPCs of the auth see it: its
-    invocation metadata, the hash of the profile in its trailing metadata.
+    invocation metadata, the IP of its peer, the hash of the profile in its
+    trailing metadata. Behind a proxy the peer is the proxy: an application
+    reads the IP the proxy tells, trusted from it alone, in a subclass, which
+    its servicers give by their ``get_rpc_context()``.
     """
 
     def __init__(self, context: Context) -> None:
@@ -47,6 +51,11 @@ class GrpcAuthRpcContext(BaseAuthRpcContext):
             if name == key and isinstance(value, str):
                 return value
         return None
+
+    @t.override
+    def get_transport_values(self) -> "dict[str, AuthAttrValue]":
+        ip = get_peer_ip(self._context)
+        return {} if ip is None else {"ip": ip}
 
     @t.override
     def set_profile_hash(self, profile_hash: str) -> None:

@@ -12,6 +12,7 @@ __all__ = (
     "AuthAttrNotFoundStatus",
     "AuthAttrRefusedStatus",
     "AuthAttrValueInvalidStatus",
+    "AuthContextInvalidStatus",
     "AuthGroupNotFoundStatus",
     "AuthIdentityConflictStatus",
     "AuthMethodDeniedStatus",
@@ -44,6 +45,7 @@ from ingots.defaults.operations import OperationPermissionsError
 from ingot_auth.access.groups import AuthGroupError, AuthGroupNotFoundError
 from ingot_auth.attrs import AuthAttrInvalidError
 from ingot_auth.caches import AuthAttemptNotFoundError
+from ingot_auth.contexts import AuthContextInvalidError
 from ingot_auth.methods import (
     AuthMethodDeniedError,
     AuthMethodInvalidError,
@@ -148,6 +150,22 @@ class AuthAttrRefusedStatus(BaseAuthStatus):
     def _get_error_metadata(self, error: Exception) -> dict[str, str]:
         refused = t.cast(AuthAttrRefusedError, error)
         return {"attr": refused.attr, "policies": ",".join(refused.policies)}
+
+
+class AuthContextInvalidStatus(BaseAuthStatus):
+    """
+    The values of a request refused by the context of their place: tells the
+    context and the refusals, separated by commas, ``device: kind``.
+    """
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthContextInvalidError
+    RPC_CODE = code_pb2.INVALID_ARGUMENT
+    REASON = "CONTEXT_INVALID"
+
+    @t.override
+    def _get_error_metadata(self, error: Exception) -> dict[str, str]:
+        invalid = t.cast(AuthContextInvalidError, error)
+        return {"context": invalid.place, "refused": ",".join(invalid.refused)}
 
 
 class AuthGroupNotFoundStatus(BaseAuthStatus):

@@ -11,12 +11,17 @@ __all__ = (
 
 import os
 import typing as t
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ingots.defaults.operations import OperationMetadata, Permissions
 
 from ingot_auth.activities import AuthActivityContext
-from ingot_auth.methods import AuthStep, AuthVerified, BaseAuthFlowOperation
+from ingot_auth.methods import (
+    AuthStep,
+    AuthStepped,
+    AuthVerified,
+    BaseAuthFlowOperation,
+)
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthIdentity,
@@ -27,6 +32,10 @@ from ingot_auth.storages import (
 from .data import AuthSignedUp, AuthSignUpChallenge
 
 if t.TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from ingot_auth.attrs import AuthAttrPurpose, AuthAttrValue
+    from ingot_auth.contexts import BaseAuthContext
     from ingot_auth.methods import BaseAuthMethod
 
     from . import AuthSignUpUnit
@@ -90,12 +99,21 @@ class BaseAuthSignUpOperation[ParametersType](
         return AuthSignUpChallenge(attempt_uid=attempt_uid, challenge=challenge)
 
     @t.override
+    def _get_context(self) -> "BaseAuthContext":
+        return self.parent.context
+
+    @t.override
+    def _publish(self, event: AuthStepped, metadata: OperationMetadata) -> None:
+        self.project.events.publish(self.parent.ev_stepped, event, metadata)
+
+    @t.override
     async def _complete(
         self,
         method: "BaseAuthMethod[t.Any, t.Any, t.Any]",
         verified: AuthVerified,
+        context: "Mapping[str, AuthAttrValue]",
         metadata: OperationMetadata,
-    ) -> AuthSignUpResult:
+    ) -> tuple[AuthSignUpResult, str]:
         """
         Ends the sign-up, in one transaction of the storage: binds the
         subject, an identifier of the kind of the method, to a new profile,
@@ -113,7 +131,12 @@ class BaseAuthSignUpOperation[ParametersType](
         identity = AuthIdentity(
             kind=method.IDENTIFIER_KIND, value=verified.subject, profile_uid=uid
         )
-        record = AuthSignUpRecord(uid=uid, method=method.get_name(), signed_up_at=now)
+        record = AuthSignUpRecord(
+            uid=uid,
+            method=method.get_name(),
+            signed_up_at=now,
+            context=dict(context),
+        )
         # an identity, global, with the data of its owner: a debt (ADR 0021)
         async with storage.transaction(owner=uid):
             await storage.profiles.identities.create(identity)
@@ -139,7 +162,7 @@ class BaseAuthSignUpOperation[ParametersType](
                 metadata,
                 context=AuthIdentityBound(kind=method.IDENTIFIER_KIND),
             )
-        return AuthSignedUp(uid=uid)
+        return AuthSignedUp(uid=uid), uid
 
     def _create_uid(self) -> str:
         """
@@ -151,10 +174,18 @@ class BaseAuthSignUpOperation[ParametersType](
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthStartSignUpParameters:
-    """A sign-up starting: the method, what the method starts with."""
+    """
+    A sign-up starting: the method, what the method starts with, the values
+    of the context of the flow, by their names, those of the client, of the
+    purposes its user consented to, and those the transport reads, never of
+    what the client sends.
+    """
 
     method: str
     parameters: object
+    context: "Mapping[str, AuthAttrValue]" = field(default_factory=dict)
+    consent: "frozenset[AuthAttrPurpose]" = frozenset()
+    transport: "Mapping[str, AuthAttrValue]" = field(default_factory=dict)
 
 
 class AuthStartSignUpOperation(BaseAuthSignUpOperation[AuthStartSignUpParameters]):
@@ -176,6 +207,9 @@ class AuthStartSignUpOperation(BaseAuthSignUpOperation[AuthStartSignUpParameters
         return await self.start(
             parameters.method,
             parameters.parameters,
+            parameters.context,
+            parameters.consent,
+            parameters.transport,
             metadata,
         )
 

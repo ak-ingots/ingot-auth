@@ -10,6 +10,7 @@ __all__ = (
     "AuthAnswerSignUpOperation",
     "AuthAnswerSignUpParameters",
     "AuthSignUpChallenge",
+    "AuthSignUpContext",
     "AuthSignUpResult",
     "AuthSignUpUnit",
     "AuthSignedUp",
@@ -20,13 +21,17 @@ __all__ = (
 import typing as t
 
 from ingots.defaults.operations import (
+    BaseOperation,
     OperationsOwner,
     PermissionFlags,
     Permissions,
     PermissionsSlot,
 )
-from ingots.puer import Factory, Unit
+from ingots.puer import Factories, Factory, Slot, Unit
 
+from ingot_auth.methods import AuthStepped
+
+from .contexts import AuthSignUpContext
 from .data import AuthSignedUp, AuthSignUpChallenge
 from .operations import (
     AuthAnswerSignUpOperation,
@@ -43,7 +48,8 @@ if t.TYPE_CHECKING:
 class AuthSignUpUnit(OperationsOwner, Unit):
     """
     The operations of the sign-up, a start and the answers to it, open by
-    the toggle of :meth:`_get_enabled`.
+    the toggle of :meth:`_get_enabled`; its context, of the slot ``context``,
+    and the listeners of its steps, ``ev_stepped``.
     """
 
     class Flags(PermissionFlags):
@@ -57,6 +63,9 @@ class AuthSignUpUnit(OperationsOwner, Unit):
     project: "AuthProject"
 
     permissions = PermissionsSlot(Flags)
+
+    context = Slot(AuthSignUpContext)
+    ev_stepped = Factories[BaseOperation[AuthStepped, None]]()
 
     op_start = Factory(AuthStartSignUpOperation)
     op_answer = Factory(AuthAnswerSignUpOperation)

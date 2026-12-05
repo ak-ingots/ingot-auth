@@ -7,11 +7,8 @@ __all__ = (
     "AuthMongoDbSecretsStorage",
 )
 
-import datetime
-import decimal
 import typing as t
 
-from bson.decimal128 import Decimal128
 from ingots.puer import Slot
 from pymongo.errors import DuplicateKeyError
 
@@ -24,6 +21,7 @@ from ingot_auth.storages import (
 )
 
 from ..collection import AuthMongoDbCollectionMixin
+from ..values import build_bson_value, build_value
 from .identities import AuthMongoDbIdentitiesStorage
 from .pins import AuthMongoDbPinsStorage
 from .secrets import AuthMongoDbSecretsStorage
@@ -92,7 +90,7 @@ class AuthMongoDbProfilesStorage(AuthMongoDbCollectionMixin, AuthProfilesStorage
             for part in name.split("."):
                 value = value.get(part) if isinstance(value, dict) else None
             if value is not None:
-                values[name] = _build_value(value, kind)
+                values[name] = build_value(value, kind)
         return values
 
     @t.override
@@ -104,29 +102,10 @@ class AuthMongoDbProfilesStorage(AuthMongoDbCollectionMixin, AuthProfilesStorage
         change = (
             {"$unset": {path: True}}
             if value is None
-            else {"$set": {path: _build_bson_value(value)}}
+            else {"$set": {path: build_bson_value(value)}}
         )
         result = await collection.update_one(
             {"_id": uid}, change, session=self._mongodb_get_session()
         )
         if not result.matched_count:
             raise AuthProfileNotFoundError.for_uid(uid)
-
-
-def _build_bson_value(value: "AuthAttrValue") -> object:
-    if isinstance(value, decimal.Decimal):
-        return Decimal128(value)
-    # a datetime is a date too: a date alone is not one of BSON
-    if isinstance(value, datetime.date) and not isinstance(value, datetime.datetime):
-        return datetime.datetime(
-            value.year, value.month, value.day, tzinfo=datetime.UTC
-        )
-    return value
-
-
-def _build_value(value: object, kind: type) -> "AuthAttrValue":
-    if isinstance(value, Decimal128):
-        return value.to_decimal()
-    if kind is datetime.date and isinstance(value, datetime.datetime):
-        return value.date()
-    return t.cast("AuthAttrValue", value)

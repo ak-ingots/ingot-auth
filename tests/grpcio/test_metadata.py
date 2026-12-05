@@ -20,6 +20,7 @@ from ingot_auth.api.access.members.v1 import (
     members_pb2,
 )
 from ingot_auth.api.activities.v1 import activities_pb2
+from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.api.metadata.v1 import metadata_pb2
 from ingot_auth.api.methods.email_code.v1 import email_code_pb2
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
@@ -62,6 +63,21 @@ from .fixtures import (
 )
 
 
+def get_context_attrs(flow: str) -> list[attrs_pb2.AttrInfo]:
+    """What every flow takes of the client: the IP is of the transport."""
+    return [
+        attrs_pb2.AttrInfo(
+            name=f"auth.{flow}.context.{name}",
+            kind=attrs_pb2.ATTR_KIND_STR,
+            purpose=purpose,
+        )
+        for name, purpose in (
+            ("device", attrs_pb2.ATTR_PURPOSE_NECESSARY),
+            ("locale", attrs_pb2.ATTR_PURPOSE_FUNCTIONAL),
+        )
+    ]
+
+
 class MetadataTestCase(GrpcTestCase):
     async def test_the_metadata_is_public_by_default(self) -> None:
         client = await self.connect(TstAnonymousProject)
@@ -74,6 +90,12 @@ class MetadataTestCase(GrpcTestCase):
                 step_up=metadata_pb2.StepUp(
                     kinds=[metadata_pb2.StepUp.Kind(name="password")]
                 ),
+                contexts=[
+                    metadata_pb2.Context(
+                        name=f"auth.{flow}.context", attrs=get_context_attrs(flow)
+                    )
+                    for flow in ("sign_up", "sign_in")
+                ],
             ),
         )
 

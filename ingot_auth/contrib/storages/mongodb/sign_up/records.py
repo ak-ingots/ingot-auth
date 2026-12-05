@@ -11,6 +11,7 @@ from ingot_auth.storages import (
 )
 
 from ..collection import AuthMongoDbCollectionMixin
+from ..values import build_bson_values, build_values
 
 
 class AuthMongoDbSignUpRecordsStorage(
@@ -31,6 +32,7 @@ class AuthMongoDbSignUpRecordsStorage(
                 "_id": record.uid,
                 "method": record.method,
                 "signed_up_at": record.signed_up_at,
+                "context": build_bson_values(record.context),
             },
             session=self._mongodb_get_session(),
         )
@@ -47,4 +49,5 @@ class AuthMongoDbSignUpRecordsStorage(
             uid=document["_id"],
             method=document["method"],
             signed_up_at=document["signed_up_at"],
+            context=build_values(document.get("context", [])),
         )

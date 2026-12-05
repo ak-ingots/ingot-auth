@@ -3,9 +3,12 @@
 isort:skip_file
 """
 
+from collections import abc as _abc
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
+from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
+from ingot_auth.api.attrs.v1 import attrs_pb2 as _attrs_pb2
 from ingot_auth.api.sign_in.v1 import sign_in_pb2 as _sign_in_pb2
 from ingot_auth.api.sign_up.v1 import sign_up_pb2 as _sign_up_pb2
 import builtins as _builtins
@@ -45,15 +48,29 @@ class StartSignUpRequest(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     EMAIL_FIELD_NUMBER: _builtins.int
+    CONTEXT_FIELD_NUMBER: _builtins.int
+    CONSENT_FIELD_NUMBER: _builtins.int
     email: _builtins.str
+    @_builtins.property
+    def context(self) -> _containers.RepeatedCompositeFieldContainer[_attrs_pb2.AttrValue]:
+        """the values of the context of the flow the client gives, by the names of
+        their attributes, as the metadata lists them
+        """
+
+    @_builtins.property
+    def consent(self) -> _containers.RepeatedScalarFieldContainer[_attrs_pb2.AttrPurpose.ValueType]:
+        """the purposes the user consented to; necessary ones need none"""
+
     def __init__(
         self,
         *,
         email: _builtins.str = ...,
+        context: _abc.Iterable[_attrs_pb2.AttrValue] | None = ...,
+        consent: _abc.Iterable[_attrs_pb2.AttrPurpose.ValueType] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["email", b"email"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["consent", b"consent", "context", b"context", "email", b"email"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -84,15 +101,29 @@ class StartSignInRequest(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     EMAIL_FIELD_NUMBER: _builtins.int
+    CONTEXT_FIELD_NUMBER: _builtins.int
+    CONSENT_FIELD_NUMBER: _builtins.int
     email: _builtins.str
+    @_builtins.property
+    def context(self) -> _containers.RepeatedCompositeFieldContainer[_attrs_pb2.AttrValue]:
+        """the values of the context of the flow the client gives, by the names of
+        their attributes, as the metadata lists them
+        """
+
+    @_builtins.property
+    def consent(self) -> _containers.RepeatedScalarFieldContainer[_attrs_pb2.AttrPurpose.ValueType]:
+        """the purposes the user consented to; necessary ones need none"""
+
     def __init__(
         self,
         *,
         email: _builtins.str = ...,
+        context: _abc.Iterable[_attrs_pb2.AttrValue] | None = ...,
+        consent: _abc.Iterable[_attrs_pb2.AttrPurpose.ValueType] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["email", b"email"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["consent", b"consent", "context", b"context", "email", b"email"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 

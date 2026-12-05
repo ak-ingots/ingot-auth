@@ -13,6 +13,7 @@ catalogue an application takes from, declaring those it takes as slots of
 __all__ = (
     "AuthChallenge",
     "AuthCodeChallenge",
+    "AuthFlowStep",
     "AuthMethodDeniedError",
     "AuthMethodError",
     "AuthMethodInvalidError",
@@ -21,6 +22,7 @@ __all__ = (
     "AuthMethodUnsupportedError",
     "AuthMethodsUnit",
     "AuthStep",
+    "AuthStepped",
     "AuthVerified",
     "BaseAuthFlowOperation",
     "BaseAuthMethod",
@@ -40,6 +42,7 @@ from .errors import (
     AuthMethodRefusedError,
     AuthMethodUnsupportedError,
 )
+from .events import AuthFlowStep, AuthStepped
 from .operations import BaseAuthFlowOperation
 from .password import AuthPassword
 from .steps import AuthChallenge, AuthCodeChallenge, AuthStep, AuthVerified

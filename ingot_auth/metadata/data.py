@@ -5,6 +5,7 @@ sign-in, by the subdomains of the auth.
 
 __all__ = (
     "AuthMetadata",
+    "AuthContextMetadata",
     "AuthMethodMetadata",
     "AuthStepUpMetadata",
 )
@@ -16,6 +17,18 @@ if t.TYPE_CHECKING:
     from ingot_auth.attrs import AuthAttrInfo
     from ingot_auth.policies import AuthLengthConfig
     from ingot_auth.step_up import AuthProof
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AuthContextMetadata:
+    """
+    The context of a flow, its full name, and the attributes the client
+    gives it, a value each by the name of its attribute, the last part of
+    its full name.
+    """
+
+    name: str
+    attrs: "tuple[AuthAttrInfo, ...]"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -46,10 +59,11 @@ class AuthStepUpMetadata:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthMetadata:
     """
-    The metadata as a whole: the methods, the step-up and the attributes of
-    a profile a user reads its own.
+    The metadata as a whole: the methods, the step-up, the attributes of a
+    profile a user reads its own and the contexts of the flows.
     """
 
     methods: tuple[AuthMethodMetadata, ...]
     step_up: AuthStepUpMetadata
     profile_attrs: "tuple[AuthAttrInfo, ...]" = ()
+    contexts: tuple[AuthContextMetadata, ...] = ()

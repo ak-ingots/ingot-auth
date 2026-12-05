@@ -6,11 +6,11 @@ __all__ = ("AuthSignUpRecordsStorageContract",)
 from ingot_auth.storages import AuthSignUpRecord, AuthSignUpRecordNotFoundError
 
 from .base import BaseAuthContract
-from .profiles import NOW
+from .profiles import CONTEXT, NOW
 
 
 class AuthSignUpRecordsStorageContract(BaseAuthContract):
-    """The records of the sign-ups of a storage."""
+    """The records of the sign-ups of a storage, each value of its kind."""
 
     async def test_a_record_is_given_as_added(self) -> None:
         records = self.project.auth.storage.sign_up.records
@@ -18,6 +18,7 @@ class AuthSignUpRecordsStorageContract(BaseAuthContract):
             uid="a1",
             method="mail",
             signed_up_at=NOW,
+            context=CONTEXT,
         )
         await records.add(record)
         self.assertEqual(await records.get("a1"), record)

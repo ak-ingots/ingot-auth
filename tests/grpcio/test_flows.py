@@ -10,10 +10,12 @@ from ingot_mail.contrib.memory import MemoryMailer
 from ingot_auth.api.access.members.v1 import (
     members_pb2,
 )
+from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.api.metadata.v1 import metadata_pb2
 from ingot_auth.api.methods.email_code.v1 import email_code_pb2
 from ingot_auth.api.methods.nickname.v1 import nickname_pb2
 from ingot_auth.api.methods.v1 import challenges_pb2
+from ingot_auth.api.sessions.v1 import sessions_pb2
 from ingot_auth.api.sign_in.v1 import sign_in_pb2
 from ingot_auth.api.sign_up.v1 import sign_up_pb2
 from ingot_auth.storages import (
@@ -48,6 +50,54 @@ class FlowsTestCase(GrpcTestCase):
         caller = await self.project.auth.sessions.authenticate(signed_in.token)
         self.assertEqual(
             (caller.uid, caller.session_uid), (signed_up.uid, signed_in.session_uid)
+        )
+
+    async def test_the_context_of_the_client_and_of_the_peer_is_kept(self) -> None:
+        client = await self.connect(TstNicknameProject)
+        nickname = client.auth_methods_nickname
+        device = attrs_pb2.AttrValue(name="device", str_value="iPhone")
+        locale = attrs_pb2.AttrValue(name="locale", str_value="ru")
+        await nickname.SignUp(
+            nickname_pb2.SignUpRequest(
+                nickname="alice",
+                password="correct horse battery staple",
+                context=[device, locale],
+            )
+        )
+        signed_in = (
+            await nickname.SignIn(
+                nickname_pb2.SignInRequest(
+                    nickname="alice",
+                    password="correct horse battery staple",
+                    context=[device, locale],
+                    consent=[attrs_pb2.ATTR_PURPOSE_FUNCTIONAL],
+                )
+            )
+        ).result.signed_in
+        listed = await client.auth_sessions.ListOwnSessions(
+            sessions_pb2.ListOwnSessionsRequest(),
+            metadata=[("authorization", f"Bearer {signed_in.token}")],
+        )
+        # the locale of a consent alone, the IP of the peer
+        (session,) = listed.sessions
+        self.assertEqual(
+            list(session.context),
+            [device, locale, attrs_pb2.AttrValue(name="ip", str_value="127.0.0.1")],
+        )
+        with self.assertRaises(GrpcError) as error:
+            await nickname.SignIn(
+                nickname_pb2.SignInRequest(
+                    nickname="alice",
+                    password="correct horse battery staple",
+                    context=[attrs_pb2.AttrValue(name="device", int_value=7)],
+                )
+            )
+        self.assertEqual(
+            (error.exception.reason, error.exception.metadata),
+            (
+                "CONTEXT_INVALID",
+                {"context": "auth.sign_in.context", "refused": "device: kind"},
+            ),
         )
 
     async def test_the_flows_of_a_nickname_tell_their_errors(self) -> None:

@@ -101,10 +101,11 @@ from .operations import (
 from .slices import AuthSessionSlicesUnit
 
 if t.TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
     from ingots.defaults.operations import OperationMetadata
 
+    from ingot_auth.attrs import AuthAttrValue
     from ingot_auth.project import AuthProject
 
 
@@ -182,12 +183,17 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             await self._forget(session.token_hash)
 
     @t.final
-    async def open(self, uid: str, method: str) -> AuthSessionToken:
+    async def open(
+        self,
+        uid: str,
+        method: str,
+        context: "Mapping[str, AuthAttrValue] | None" = None,
+    ) -> AuthSessionToken:
         """
-        Opens a session of a profile signed in by a method, and gives its
-        token, 256 random bits after the region of the process
-        (:mod:`ingot_auth.tokens`), given once, kept by none but the client,
-        with the uid of the session.
+        Opens a session of a profile signed in by a method, with the values
+        of the context of its sign-in, and gives its token, 256 random bits
+        after the region of the process (:mod:`ingot_auth.tokens`), given
+        once, kept by none but the client, with the uid of the session.
         """
         token = build_token(self.project.settings.configs.AUTH_REGION)
         now = self._get_now()
@@ -196,6 +202,7 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             profile_uid=uid,
             method=method,
             token_hash=_hash_token(token),
+            context=dict(context or {}),
             opened_at=now,
             seen_at=now,
         )
