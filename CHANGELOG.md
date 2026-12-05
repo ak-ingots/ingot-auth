@@ -2,6 +2,19 @@
 
 <!-- towncrier release notes start -->
 
+## [0.14.0] - 2026-12-05
+### Changed
+- On ingots 0.39 and its addons of 0.39: the auth has one caller of its own,
+  `auth.system` of `AuthUnit.get_caller()`, of a call of the API bearing no
+  token and of what the server does by itself, with what `auth.grp_system`
+  grants, now the flags of the flows, the methods open and the reading of
+  the metadata, no longer the sweep; `auth.grp_anonymous`,
+  `AuthAnonymousGroup`, `AuthOperationsUnit` and `AuthCallersProvider` are
+  gone, an application moving its class of the anonymous group into the
+  slot `grp_system`. The commands run as the operator, the root, the sweep
+  too; the step-up lets the root alone through unproved.
+- The kinds of the step-up of a profile tell their states by its secrets read once, `AuthProfilesStorage.get_secrets()`, one read of the document of the secrets in MongoDB in place of a read of the password and one of the PIN: `get_state()` of a verifier takes them.
+
 ## [0.13.0] - 2026-12-02
 ### Added
 - An operator deletes the oldest slice of the log or of the closed sessions, once it ended, its records with it, recorded in the log: `op_delete` of `auth.activities.slices` and `auth.sessions.slices` by their flag `CAN_DELETE`, which no group of the core grants, `auth activities slices delete`, `auth sessions slices delete`, `DeleteSlice` of each service `Slices`; `SLICE_NOT_DELETABLE` of a slice not the oldest, or not ended.
