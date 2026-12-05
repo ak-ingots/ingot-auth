@@ -4,8 +4,7 @@ __all__ = ("AuthGroupsCommandsUnit", "AuthListGroupsCommand")
 
 import typing as t
 
-from ingots.defaults.cli import CommandsUnit
-from ingots.defaults.operations import BaseOperationCommand
+from ingots.defaults.cli import BaseOperationCommand, CommandsUnit
 from ingots.puer import Slot
 
 from ingot_auth.access.groups.data import AuthGroupInfo

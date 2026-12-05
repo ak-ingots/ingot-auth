@@ -5,7 +5,7 @@ __all__ = ("BaseAuthDeleteSliceCommand", "BaseAuthListSlicesCommand")
 import argparse
 import typing as t
 
-from ingots.defaults.operations import BaseOperationCommand
+from ingots.defaults.cli import BaseOperationCommand
 
 from ingot_auth.slices import AuthDeleteSliceParameters, AuthListSlicesParameters
 from ingot_auth.storages import AuthSlice

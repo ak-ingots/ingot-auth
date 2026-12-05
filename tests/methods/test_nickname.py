@@ -40,8 +40,7 @@ from ingot_auth.policies import (
     AuthLengthPolicy,
     AuthPolicyViolationError,
 )
-from ingot_auth.settings import AuthSettingsUnit
-from ingot_auth.settings import AuthConfigs
+from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 from ingot_auth.sign_in import (
     AuthSignedIn,
     AuthSignInUnit,
@@ -187,7 +186,7 @@ class NicknameMethodTestCase(unittest.IsolatedAsyncioTestCase):
             method="nickname",
             parameters=AuthNicknameStart(nickname=nickname, password=password),
         )
-        metadata = self.project.operations.create_metadata(SIGNING_UP)
+        metadata = self.project.operations.create_metadata(caller=SIGNING_UP)
         result = await self.project.operations.runner.run(
             self.project.auth.sign_up.op_start, start, metadata
         )
@@ -196,7 +195,7 @@ class NicknameMethodTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def sign_in(self, nickname: str, password: str) -> object:
         start = AuthNicknameStart(nickname=nickname, password=password)
-        metadata = self.project.operations.create_metadata(SIGNING_IN)
+        metadata = self.project.operations.create_metadata(caller=SIGNING_IN)
         return await self.method.start_sign_in(start, metadata)
 
     async def test_the_method_is_named_by_its_slot(self) -> None:
@@ -217,7 +216,7 @@ class NicknameMethodTestCase(unittest.IsolatedAsyncioTestCase):
     async def test_a_nickname_signs_in_by_the_flow_and_gets_a_token(self) -> None:
         uid = (await self.sign_up("alice", "correct horse battery staple")).uid
         runner = self.project.operations.runner
-        metadata = self.project.operations.create_metadata(SIGNING_IN)
+        metadata = self.project.operations.create_metadata(caller=SIGNING_IN)
         sign_in = self.project.auth.sign_in.op_start
         start = AuthStartSignInParameters(
             method="nickname",
@@ -375,7 +374,7 @@ class NicknameMethodTestCase(unittest.IsolatedAsyncioTestCase):
         start = AuthNicknameStart(
             nickname="alice", password="correct horse battery staple"
         )
-        metadata = costlier.operations.create_metadata(SIGNING_IN)
+        metadata = costlier.operations.create_metadata(caller=SIGNING_IN)
         self.assertEqual(
             await method.start_sign_in(start, metadata), AuthVerified(subject="alice")
         )

@@ -2,12 +2,14 @@
 
 __all__ = ("AuthUnit",)
 
+import typing as t
+
+from ingots.defaults.operations import Caller
 from ingots.puer import Slot, Unit
 
 from ingot_auth.access import AuthAccessUnit
 from ingot_auth.activities import AuthActivitiesUnit
 from ingot_auth.access.groups import (
-    AuthAnonymousGroup,
     AuthGroupsOwner,
     AuthSignedInGroup,
     AuthSystemGroup,
@@ -34,12 +36,11 @@ class AuthUnit(AuthGroupsOwner, Unit):
     metadata, the activity log, and the storage, the cache and the
     dispatcher of the operations run in the background, abstract here: the
     project declares them with a backend in a subclass. Its groups are of
-    the whole auth: ``auth.grp_anonymous``, of every caller that tells no
-    one, ``auth.grp_signed_in``, of every signed-in user, and
-    ``auth.grp_system``, of the server itself, none keeping members.
+    the whole auth: ``auth.grp_signed_in``, of every signed-in user, and
+    ``auth.grp_system``, of its caller, :meth:`get_caller`, none keeping
+    members.
     """
 
-    grp_anonymous = Slot(AuthAnonymousGroup)
     grp_signed_in = Slot(AuthSignedInGroup)
     grp_system = Slot(AuthSystemGroup)
 
@@ -56,3 +57,14 @@ class AuthUnit(AuthGroupsOwner, Unit):
     step_up = Slot(AuthStepUpUnit)
     metadata = Slot(AuthMetadataUnit)
     activities = Slot(AuthActivitiesUnit)
+
+    @t.final
+    def get_caller(self) -> Caller:
+        """
+        The caller of the auth, ``auth.system``, given what ``grp_system``
+        grants: of what the server does by itself, a session expiring, and of
+        a call of the API bearing no token. Built on each call, so that a
+        toggle changed at run time reaches it.
+        """
+        permissions = self.grp_system.get_permissions()
+        return Caller(uid="auth.system", permissions=permissions)

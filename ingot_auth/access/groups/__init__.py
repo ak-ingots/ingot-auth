@@ -15,16 +15,14 @@ source, the first: a group is a slot of a unit of its domain, an
     class ShopUnit(AuthGroupsOwner, OperationsOwner, Unit):
         grp_buyers = Slot(ShopBuyersGroup)  # the group shop.grp_buyers
 
-The core declares three in the auth, ``auth.grp_anonymous``,
-:class:`AuthAnonymousGroup`, of every caller that tells no one,
-``auth.grp_signed_in``, :class:`AuthSignedInGroup`, of every signed-in user,
-and ``auth.grp_system``, :class:`AuthSystemGroup`, of the server itself,
+The core declares two in the auth, ``auth.grp_signed_in``,
+:class:`AuthSignedInGroup`, of every signed-in user, and
+``auth.grp_system``, :class:`AuthSystemGroup`, of the caller of the auth,
 and those of the work of its registries in the profiles and the sessions.
 :class:`AuthGroupsUnit` finds them, whatever their source.
 """
 
 __all__ = (
-    "AuthAnonymousGroup",
     "AuthGroup",
     "AuthGroupError",
     "AuthGroupInfo",
@@ -48,7 +46,6 @@ from ingots.defaults.operations import (
 from ingots.puer import Factory, Unit
 
 from .entities import (
-    AuthAnonymousGroup,
     AuthGroup,
     AuthSignedInGroup,
     AuthSystemGroup,

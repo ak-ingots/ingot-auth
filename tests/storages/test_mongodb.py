@@ -29,8 +29,7 @@ from ingot_auth.contrib.storages.mongodb import (
 )
 from ingot_auth.logging import AuthLoggingUnit
 from ingot_auth.methods import AuthMethodsUnit
-from ingot_auth.settings import AuthSettingsUnit
-from ingot_auth.settings import AuthConfigs
+from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 from ingot_auth.sign_up import (
     AuthSignedUp,
     AuthSignUpUnit,
@@ -254,7 +253,7 @@ class MongoDbSignUpTestCase(ServerMixin, ProjectTestCase):
         return await self.project.operations.runner.run(
             self.project.auth.sign_up.op_start,
             AuthStartSignUpParameters(method="testing", parameters=start),
-            self.project.operations.create_metadata(SIGNING_UP),
+            self.project.operations.create_metadata(caller=SIGNING_UP),
         )
 
     async def test_a_sign_up_keeps_what_it_writes(self) -> None:

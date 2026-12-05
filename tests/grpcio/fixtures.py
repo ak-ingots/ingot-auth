@@ -29,7 +29,7 @@ from ingot_auth.__main__ import (
     AuthMemorySignInUnit,
 )
 from ingot_auth.access.groups import (
-    AuthAnonymousGroup,
+    AuthSystemGroup,
     AuthGroup,
     AuthGroupsOwner,
     AuthGroupsUnit,
@@ -115,8 +115,7 @@ from ingot_auth.sessions.attrs import (
 from ingot_auth.sessions.presets import (
     AuthSessionPresetsUnit,
 )
-from ingot_auth.settings import AuthSettingsUnit
-from ingot_auth.settings import AuthConfigs
+from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 from ingot_auth.storages import (
     AuthAttrValue,
 )
@@ -289,7 +288,7 @@ class TstAnonymousProject(TstProject):
     grpc = Slot(TstAnonymousGrpcUnit)
 
 
-class ClosedAnonymousGroup(AuthAnonymousGroup):
+class ClosedSystemGroup(AuthSystemGroup):
     """The metadata closed to anyone."""
 
     @t.override
@@ -299,7 +298,7 @@ class ClosedAnonymousGroup(AuthAnonymousGroup):
 
 
 class ClosedAuthUnit(TstAuthUnit):
-    grp_anonymous = Slot(ClosedAnonymousGroup)
+    grp_system = Slot(ClosedSystemGroup)
 
 
 class TstClosedProject(TstAnonymousProject):
@@ -565,5 +564,5 @@ class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def run_as_root(self, factory: t.Any, parameters: t.Any) -> t.Any:
         operations = self.project.operations
-        metadata = operations.create_metadata(ROOT)
+        metadata = operations.create_metadata(caller=ROOT)
         return await operations.runner.run(factory, parameters, metadata)

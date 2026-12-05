@@ -44,12 +44,11 @@ class BaseAuthProofGuard(Entity):
     @t.final
     async def prove(self, caller: "Caller", proof: AuthProof | None) -> None:
         """
-        Passes a call proved, or refuses it. ``root`` and ``auth.system``
-        prove nothing, by name, not any caller without a session, so that a
-        caller of a service of an application turns no protection off.
+        Passes a call proved, or refuses it. The root proves nothing; any
+        other caller does, ``auth.system`` too, the caller of a call bearing
+        no token.
         """
-        system = self.project.operations.callers.get_auth_system()
-        if caller.is_root or caller.uid == system.uid:
+        if caller.is_root:
             return
         await self._prove(caller, proof)
 

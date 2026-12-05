@@ -108,7 +108,7 @@ class PoliciesTestCase(unittest.IsolatedAsyncioTestCase):
         await super().asyncSetUp()
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project = TstProject()
-        self.metadata = self.project.operations.create_metadata(ANONYMOUS)
+        self.metadata = self.project.operations.create_metadata(caller=ANONYMOUS)
 
     async def get_broken(
         self, policy: BoundFactory[BaseOperation[Value, None]], value: str

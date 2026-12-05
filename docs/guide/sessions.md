@@ -234,8 +234,7 @@ stays open in the storage. `auth.sessions.op_sweep` closes every open
 session the lifetime tells expired, with its reason, a page of the storage
 at a time, each page in a transaction of its own, so a sweep stopped
 halfway keeps what it closed; it prints how many. A schedule of the
-application runs it, cron or a job, as `auth.system`, which the group
-`auth.grp_system` grants the flag ({doc}`access`):
+application runs its command, cron or a job, as the operator, the root:
 
 ```console
 $ python -m app auth sessions sweep

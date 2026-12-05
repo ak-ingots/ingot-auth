@@ -10,9 +10,9 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
   - `AuthSettingsUnit` (`settings.py`) with its `AuthConfigs`, named
     `AUTH_*`;
   - `AuthLoggingUnit` (`logging.py`), the logger `ingot_auth`;
-  - `AuthOperationsUnit` (`operations/`), whose `AuthCallersProvider` gives
-    the anonymous caller what `auth.grp_anonymous` grants;
-  - `AuthUnit` (`auth.py`), the auth of the project, holding the units below;
+  - `AuthUnit` (`auth.py`), the auth of the project, holding the units
+    below, and its caller, `auth.system` of `get_caller()`, of a call
+    bearing no token and of the server, with what `auth.grp_system` grants;
   - `AuthCliUnit` (`cli/`), its command line, `auth ...`: the commands of
     the domains, in folders as the tree goes, `cli/sessions/presets.py`
     those of `auth sessions presets`.
@@ -46,7 +46,7 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
   (`auth.profiles.grp_managers`), granting by a hook; `members/`, the
   memberships in the storage; `AuthGroupsGrants`, the permissions of a user
   from its groups. Of the core: `auth.grp_signed_in`, every signed-in user,
-  none stored; `auth.grp_anonymous`, every caller that tells no one.
+  none stored; `auth.grp_system`, the caller of the auth.
 - `activities/`: the activity log of ADR 0015; a change of state is recorded
   by its operation in its transaction by `record()`; the strategy of a
   failure in the slot `failure`, strict or swallow, none by default; read by

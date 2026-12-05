@@ -113,23 +113,24 @@ the client starting again.
 The client sends the token of the sign-in with each call,
 `authorization: Bearer <token>`, and the call runs for the caller of its
 session, with the permissions its groups grant; a call with no token runs
-for the anonymous one, and a token of no open session, or of one expired, is
-`UNAUTHENTICATED`, the client signing in again. The metadata, the methods
-and the answers of the flows run for the anonymous one, signed in or not:
+for the caller of the auth, `auth.system`, and a token of no open session,
+or of one expired, is `UNAUTHENTICATED`, the client signing in again. The
+metadata, the methods and the answers of the flows run for `auth.system`,
+signed in or not:
 
 ```python
 auth = [("authorization", f"Bearer {token}")]
 await members.ListMembers(ListMembersRequest(group="app.grp_admins"), metadata=auth)
 ```
 
-The anonymous caller is that of the project,
-`operations.callers.get_anonymous()`, with what the group `auth.grp_anonymous`
-grants ({doc}`../guide/access`). A servicer runs its
-operation by `run_operation()` of ingot-grpcio, for the caller of its hook
-`_get_caller()`: the servicers open to anyone extend `GrpcServicer` alone,
-running for the anonymous caller whatever a call bears, the others
-`BaseAuthGrpcServicer`, for the caller of the token. A subclass overrides
-the hook to tell the caller otherwise.
+The caller of the auth is that of `project.auth.get_caller()`, with what
+the group `auth.grp_system` grants ({doc}`../guide/access`). A servicer
+runs its operation by `run_operation()` of ingot-grpcio, for the caller of
+its hook `_get_caller()`: `BaseAuthGrpcServicer` gives the caller of the
+token, `auth.system` with none; a servicer of an application extending
+`GrpcServicer` alone runs for `ANONYMOUS` of ingots, with no permissions,
+its operations requiring none. A subclass overrides the hook to tell the
+caller otherwise.
 
 ### The attributes of the transport
 

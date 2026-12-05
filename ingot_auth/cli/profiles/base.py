@@ -5,7 +5,7 @@ __all__ = ("BaseAuthProfileValuesCommand",)
 import datetime
 import typing as t
 
-from ingots.defaults.operations import BaseOperationCommand
+from ingots.defaults.cli import BaseOperationCommand
 
 from ingot_auth.storages import AuthAttrValue, AuthProfileValues
 

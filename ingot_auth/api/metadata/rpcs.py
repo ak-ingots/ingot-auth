@@ -37,8 +37,9 @@ ATTR_TYPES: t.Final = {
 class AuthMetadataRpc(AuthRpc):
     """
     The metadata, public unless told otherwise: a client asks for it before
-    signing in, so it runs for the anonymous caller of the project, whatever
-    a call bears, whom the group ``auth.grp_anonymous`` grants ``CAN_READ``; an
+    signing in, so it runs for the caller of the auth, ``auth.system``,
+    whatever a call bears, whom the group ``auth.grp_system`` grants
+    ``CAN_READ``; an
     application closes it by taking the flag off in that group, its class in
     its slot.
     """

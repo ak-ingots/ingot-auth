@@ -37,14 +37,6 @@ class AccessTestCase(GrpcTestCase):
             list(reply.groups),
             [
                 groups_pb2.Group(
-                    name="auth.grp_anonymous",
-                    permissions={
-                        "auth.metadata": 1,
-                        "auth.sign_in": 1,
-                        "auth.sign_up": 1,
-                    },
-                ),
-                groups_pb2.Group(
                     name="auth.grp_signed_in",
                     permissions={
                         "auth.methods.password": 1,
@@ -54,7 +46,11 @@ class AccessTestCase(GrpcTestCase):
                 ),
                 groups_pb2.Group(
                     name="auth.grp_system",
-                    permissions={"auth.sessions": 16},
+                    permissions={
+                        "auth.metadata": 1,
+                        "auth.sign_in": 1,
+                        "auth.sign_up": 1,
+                    },
                 ),
                 groups_pb2.Group(
                     name="auth.profiles.grp_consumers",

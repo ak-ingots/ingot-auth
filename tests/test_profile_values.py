@@ -5,7 +5,7 @@ import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults.operations import OperationPermissionsError
+from ingots.defaults.operations import ANONYMOUS, OperationPermissionsError
 from ingots.puer import Slot
 
 from ingot_auth.__main__ import (
@@ -35,7 +35,7 @@ from ingot_auth.storages import (
     AuthProfileValues,
     AuthTag,
 )
-from tests import ANONYMOUS, CommandsMixin, OperationsMixin, ROOT
+from tests import CommandsMixin, OperationsMixin, ROOT
 
 NOW = datetime.datetime(2026, 11, 15, 12, tzinfo=datetime.UTC)
 

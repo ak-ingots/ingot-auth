@@ -41,9 +41,8 @@ class BaseAuthMembersOperation[ParametersType, ResultType](
 ):
     """
     An operation of the memberships: the group is one of a source, but
-    ``auth.grp_anonymous``, ``auth.grp_signed_in`` and
-    ``auth.grp_system``, which keep none; the uid of a
-    profile.
+    ``auth.grp_signed_in`` and ``auth.grp_system``, which keep none; the
+    uid of a profile.
     """
 
     project: "AuthProject"
@@ -56,12 +55,11 @@ class BaseAuthMembersOperation[ParametersType, ResultType](
     def _check_group(self, name: str) -> None:
         """
         :raises AuthGroupNotFoundError: no group has the name, or it is
-            ``auth.grp_anonymous``, ``auth.grp_signed_in`` or
-        ``auth.grp_system``, which keep none.
+            ``auth.grp_signed_in`` or ``auth.grp_system``, which keep none.
         """
         auth = self.project.auth
         group = auth.access.groups.get(name)
-        if group in (auth.grp_anonymous, auth.grp_signed_in, auth.grp_system):
+        if group in (auth.grp_signed_in, auth.grp_system):
             raise AuthGroupNotFoundError.for_members(name)
 
     @t.final
@@ -76,8 +74,7 @@ class AuthAddMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
     user are forgotten in the cache: its next request has the group.
 
     :raises AuthGroupNotFoundError: no group has the name, or it is
-        ``auth.grp_anonymous``, ``auth.grp_signed_in`` or
-        ``auth.grp_system``, which keep none.
+        ``auth.grp_signed_in`` or ``auth.grp_system``, which keep none.
     :raises AuthProfileNotFoundError: no profile has the uid.
     """
 
@@ -114,8 +111,7 @@ class AuthRemoveMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
     no more.
 
     :raises AuthGroupNotFoundError: no group has the name, or it is
-        ``auth.grp_anonymous``, ``auth.grp_signed_in`` or
-        ``auth.grp_system``, which keep none.
+        ``auth.grp_signed_in`` or ``auth.grp_system``, which keep none.
     :raises AuthProfileNotFoundError: no profile has the uid.
     """
 
@@ -150,8 +146,7 @@ class AuthListMembersOperation(BaseAuthMembersOperation[str, tuple[str, ...]]):
     The uids of the members of a group, sorted.
 
     :raises AuthGroupNotFoundError: no group has the name, or it is
-        ``auth.grp_anonymous``, ``auth.grp_signed_in`` or
-        ``auth.grp_system``, which keep none.
+        ``auth.grp_signed_in`` or ``auth.grp_system``, which keep none.
     """
 
     parent: "AuthMembersUnit"

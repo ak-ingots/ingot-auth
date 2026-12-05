@@ -27,7 +27,7 @@ from ingot_auth.methods import (
     AuthVerified,
 )
 from ingot_auth.policies import AuthLengthConfig, AuthLengthPolicy
-from ingot_auth.settings import AuthSettingsUnit
+from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 from ingot_auth.sign_in import (
     AuthAnswerSignInParameters,
     AuthSignedIn,
@@ -35,7 +35,6 @@ from ingot_auth.sign_in import (
     AuthSignInUnit,
     AuthStartSignInParameters,
 )
-from ingot_auth.settings import AuthConfigs
 from ingot_auth.sign_up import (
     AuthAnswerSignUpParameters,
     AuthSignedUp,
@@ -106,7 +105,7 @@ class EmailCodeMethodTestCase(unittest.IsolatedAsyncioTestCase):
         await super().asyncSetUp()
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project = TstProject()
-        self.metadata = self.project.operations.create_metadata(SIGNING_UP)
+        self.metadata = self.project.operations.create_metadata(caller=SIGNING_UP)
 
     def get_codes(self) -> list[tuple[str, str]]:
         """The emails the codes went to so far, with the codes."""
@@ -208,7 +207,7 @@ class EmailCodeMethodTestCase(unittest.IsolatedAsyncioTestCase):
         signed_up = await self.sign_up("al@b.c")
         runner = self.project.operations.runner
         sign_in = self.project.auth.sign_in
-        metadata = self.project.operations.create_metadata(SIGNING_IN)
+        metadata = self.project.operations.create_metadata(caller=SIGNING_IN)
         start = AuthStartSignInParameters(
             method="email_code", parameters=AuthEmailCodeStart(email="al@b.c")
         )

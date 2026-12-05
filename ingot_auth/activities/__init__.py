@@ -9,8 +9,7 @@ An operation records its change, an action, with a context if it needs one::
 
 The actor is the caller of the metadata and its session; the server doing a
 thing by itself acts as ``auth.system``, the caller of
-:meth:`~ingot_auth.operations.AuthCallersProvider.get_auth_system`, in a run
-of its own.
+:meth:`~ingot_auth.auth.AuthUnit.get_caller`, in a run of its own.
 """
 
 __all__ = (

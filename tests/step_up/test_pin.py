@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 from ingots.defaults.cli import CommandRunner
-from ingots.defaults.operations import Caller, OperationPermissionsError
+from ingots.defaults.operations import ANONYMOUS, Caller, OperationPermissionsError
 from ingots.puer import Slot
 
 from ingot_auth.__main__ import (
@@ -50,7 +50,7 @@ from ingot_auth.storages import (
     AuthProfileNotFoundError,
     AuthSessionCloseReason,
 )
-from tests import ANONYMOUS, QUIET, ROOT, find_activities
+from tests import QUIET, ROOT, find_activities
 from tests.methods.test_password import TstScryptHasher
 from tests.step_up.test_step_up import (
     PASSWORD,
@@ -118,7 +118,7 @@ class PinTestCase(StepUpFixture):
 
     async def run_as(self, factory: t.Any, parameters: t.Any, caller: Caller) -> t.Any:
         operations = self.project.operations
-        metadata = operations.create_metadata(caller)
+        metadata = operations.create_metadata(caller=caller)
         return await operations.run(factory, parameters, metadata)
 
     async def set_pin(
@@ -235,7 +235,9 @@ class PinTestCase(StepUpFixture):
     async def test_the_metadata_tells_the_lengths_of_a_pin(self) -> None:
         operations = self.project.operations
         metadata = await operations.run(
-            self.project.auth.metadata.op_get, None, operations.create_metadata(ROOT)
+            self.project.auth.metadata.op_get,
+            None,
+            operations.create_metadata(caller=ROOT),
         )
         self.assertEqual(metadata.step_up.pin_lengths, AuthLengthConfig(min=4, max=8))
         digits = DigitsProject()  # kept: an entity holds its project weakly

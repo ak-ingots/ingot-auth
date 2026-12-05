@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 from ingots.defaults.operations import (
+    ANONYMOUS,
     OperationPermissionsError,
     PermissionFlags,
     Permissions,
@@ -23,7 +24,7 @@ from ingot_auth.contrib.storages.memory import (
     AuthMemoryProfilesStorage,
 )
 from ingot_auth.access.groups import (
-    AuthAnonymousGroup,
+    AuthSystemGroup,
     AuthGroup,
     AuthGroupInfo,
     AuthGroupNotFoundError,
@@ -67,7 +68,7 @@ from ingot_auth.testing.methods import (
     AuthTestingMethod,
 )
 
-from tests import ANONYMOUS, CommandsMixin, DOMAINS, OWN, ROOT, masks
+from tests import CommandsMixin, DOMAINS, OWN, ROOT, masks
 
 NOW: t.Final = datetime.datetime(2026, 11, 9, tzinfo=datetime.UTC)
 
@@ -162,7 +163,6 @@ class ArticlesAuthUnit(AuthMemoryUnit):
 
 
 CORE_GROUPS: t.Final = (
-    "auth.grp_anonymous",
     "auth.grp_signed_in",
     "auth.grp_system",
     "auth.profiles.grp_consumers",
@@ -236,12 +236,12 @@ class GroupsTestCase(unittest.TestCase):
         self.assertEqual(
             [group.get_name() for group in groups.get_all()], list(CORE_GROUPS)
         )
-        self.assertIs(groups.get("auth.grp_anonymous"), auth.grp_anonymous)
-        self.assertIsInstance(auth.grp_anonymous, AuthAnonymousGroup)
+        self.assertIs(groups.get("auth.grp_system"), auth.grp_system)
+        self.assertIsInstance(auth.grp_system, AuthSystemGroup)
         self.assertIsInstance(groups.get("auth.grp_signed_in"), AuthSignedInGroup)
         # no method bound: the flows, the metadata
         self.assertEqual(
-            auth.grp_anonymous.get_permissions(),
+            auth.grp_system.get_permissions(),
             masks(
                 AuthSignUpUnit.Flags.CAN_SIGN_UP,
                 AuthSignInUnit.Flags.CAN_SIGN_IN,
@@ -334,7 +334,7 @@ class OperationsTestCase(unittest.TestCase):
         self.project = AppProject()
         operations = self.project.operations
         self.runner = operations.runner
-        self.metadata = operations.create_metadata(ROOT)
+        self.metadata = operations.create_metadata(caller=ROOT)
         self.access = self.project.auth.access
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         profiles = self.project.auth.storage.profiles
@@ -392,9 +392,9 @@ class OperationsTestCase(unittest.TestCase):
                 asyncio.run(call)
             self.assertEqual(error.exception.name, "guests")
 
-    def test_anonymous_signed_in_and_system_keep_no_members(self) -> None:
+    def test_signed_in_and_system_keep_no_members(self) -> None:
         members = self.access.members
-        for group in ("auth.grp_anonymous", "auth.grp_signed_in", "auth.grp_system"):
+        for group in ("auth.grp_signed_in", "auth.grp_system"):
             membership = AuthMembership(group=group, profile_uid="a1")
             for call in (
                 self.runner.run(members.op_add, membership, self.metadata),
@@ -419,7 +419,7 @@ class OperationsTestCase(unittest.TestCase):
                 asyncio.run(call)
 
     def test_an_anonymous_caller_may_do_nothing(self) -> None:
-        metadata = self.project.operations.create_metadata(ANONYMOUS)
+        metadata = self.project.operations.create_metadata(caller=ANONYMOUS)
         membership = AuthMembership(group="articles.grp_editors", profile_uid="a1")
         with self.assertRaises(OperationPermissionsError):
             asyncio.run(
@@ -519,11 +519,10 @@ class CommandsTestCase(CommandsMixin, unittest.TestCase):
             self.run_project("auth", "access", "groups", "list"),
             (
                 0,
-                "auth.grp_anonymous\tauth.metadata=1\tauth.sign_in=1"
-                "\tauth.sign_up=1\n"
                 "auth.grp_signed_in\tauth.methods.password=1"
                 "\tauth.profiles=2\tauth.sessions=3\n"
-                "auth.grp_system\tauth.sessions=16\n"
+                "auth.grp_system\tauth.metadata=1\tauth.sign_in=1"
+                "\tauth.sign_up=1\n"
                 "auth.profiles.grp_consumers\tauth.profiles.attrs=2"
                 "\tauth.profiles.tags=2\n"
                 "auth.profiles.grp_managers\tauth.profiles=1\tauth.profiles.attrs=15"

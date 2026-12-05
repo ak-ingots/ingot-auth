@@ -6,9 +6,7 @@ import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults.operations import (
-    OperationPermissionsError,
-)
+from ingots.defaults.operations import ANONYMOUS, OperationPermissionsError
 from ingots.puer import Slot
 from ingots.defaults.cli import CommandRunner
 
@@ -54,7 +52,7 @@ from ingot_auth.storages import (
     AuthTag,
 )
 
-from tests import ANONYMOUS, QUIET, ROOT, masks
+from tests import QUIET, ROOT, masks
 
 BETA: t.Final = AuthTag(uid=1, name="beta")
 STAFF: t.Final = AuthTag(uid=2, name="staff")
@@ -101,7 +99,7 @@ class RegistryOperationsTestCase(unittest.TestCase):
         self.project = AuthMemoryProject()
         operations = self.project.operations
         self.runner = operations.runner
-        self.metadata = operations.create_metadata(ROOT)
+        self.metadata = operations.create_metadata(caller=ROOT)
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
 
     def test_the_tags_are_created_listed_renamed_deleted(self) -> None:
@@ -217,7 +215,7 @@ class RegistryOperationsTestCase(unittest.TestCase):
             asyncio.run(self.runner.run(tags.op_rename, parameters, self.metadata))
 
     def test_a_caller_needs_the_permissions(self) -> None:
-        metadata = self.project.operations.create_metadata(ANONYMOUS)
+        metadata = self.project.operations.create_metadata(caller=ANONYMOUS)
         run = self.runner.run(self.project.auth.profiles.tags.op_list, None, metadata)
         with self.assertRaises(OperationPermissionsError):
             asyncio.run(run)

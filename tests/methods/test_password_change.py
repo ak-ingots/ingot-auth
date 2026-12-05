@@ -6,6 +6,7 @@ from unittest import mock
 
 from ingot_mail.contrib.memory import MemoryMailer
 from ingots.defaults.operations import (
+    ANONYMOUS,
     BaseOperation,
     Caller,
     OperationMetadata,
@@ -32,7 +33,7 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
-from tests import ANONYMOUS, ROOT, find_activities, get_session
+from tests import ROOT, find_activities, get_session
 from tests.methods.test_password import (
     TstAuthUnit,
     TstMethodsUnit,
@@ -117,7 +118,7 @@ class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
         self, old: str = OLD, new: str = NEW, caller: Caller | None = None
     ) -> t.Any:
         operations = self.project.operations
-        metadata = operations.create_metadata(caller or self.caller)
+        metadata = operations.create_metadata(caller=caller or self.caller)
         return await operations.run(
             self.project.auth.methods.password.op_change,
             AuthChangePasswordParameters(old=old, new=new),

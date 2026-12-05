@@ -14,7 +14,7 @@ import argparse
 import typing as t
 from dataclasses import dataclass
 
-from ingots.defaults.operations import BaseOperationCommand
+from ingots.defaults.cli import BaseOperationCommand
 
 from ingot_auth.registry.operations import (
     AuthProvedDeleteItemParameters,

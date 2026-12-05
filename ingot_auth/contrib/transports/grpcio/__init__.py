@@ -21,11 +21,12 @@ of more steps and the sign-out, an internal one the administration too::
 
 A call bears the token of its session, ``authorization: Bearer <token>``, and
 runs for its caller, with the permissions its groups grant; a call with no
-token for the anonymous one, so that the administration lets in only the
-users of its groups (``_get_caller()``). The metadata, the methods and the
-answers of the flows run for the anonymous one, whatever the call bears; the
-sign-out for the caller of the token, the anonymous one of a token closed,
-expired or unknown, which signs out of nothing.
+token for the caller of the auth, ``auth.system``, so that the
+administration lets in only the users of its groups (``_get_caller()``).
+The metadata, the methods and the answers of the flows run for
+``auth.system``, whatever the call bears; the sign-out for the caller of the
+token, ``auth.system`` for a token closed, expired or unknown, which signs
+out of nothing.
 """
 
 __all__ = (
