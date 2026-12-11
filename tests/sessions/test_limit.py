@@ -21,7 +21,7 @@ from ingot_auth.storages import AuthSessionCloseReason, AuthSessionNotFoundError
 from ingot_auth.testing.methods import AuthTestingStart
 
 from tests import find_activities, get_sessions
-from tests.test_sign_in import BaseSignInTestCase, TstMethodsUnit
+from tests.sign_in.test_sign_in import BaseSignInTestCase, TstMethodsUnit
 
 
 class LimitedSessionsUnit(AuthSessionsUnit):
