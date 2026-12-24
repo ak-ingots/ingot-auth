@@ -2,6 +2,10 @@
 
 <!-- towncrier release notes start -->
 
+## [0.16.0] - 2026-12-24
+### Changed
+- On ingots 0.40 and the addons released on it: ingot-grpcio 0.20, ingot-pymongo 0.20, ingot-redis 0.8, ingot-mail 0.8 and ingot-starlette 0.7.
+
 ## [0.15.0] - 2026-12-05
 ### Added
 - The attributes of a profile as code, `ingot_auth.profiles.attrs`: an
