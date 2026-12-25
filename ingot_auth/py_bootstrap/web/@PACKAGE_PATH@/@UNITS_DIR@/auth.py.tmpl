@@ -1,0 +1,93 @@
+"""
+The auth of the project, a preset to edit: the sign-up and the sign-in by
+the code of an email alone, the sessions sliding a month, the oldest evicted
+over the limit, the replies of a sign-in held to a floor, the activity log
+strict, a PIN for the step-up; MongoDB, Redis and SMTP.
+"""
+
+__all__ = ("@CLASS_NAME@AuthUnit",)
+
+from ingot_auth.activities import AuthActivitiesUnit, AuthStrictActivityFailure
+from ingot_auth.auth import AuthUnit
+from ingot_auth.contrib.caches.redis import AuthRedisCache
+from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
+from ingot_auth.contrib.storages.mongodb import (
+    AuthMongoDbActivitiesStorage,
+    AuthMongoDbClosedSessionsStorage,
+    AuthMongoDbSessionsStorage,
+    AuthMongoDbStorage,
+)
+from ingot_auth.methods import AuthMethodsUnit
+from ingot_auth.methods.email_code import AuthEmailCodeMethod
+from ingot_auth.methods.password import AuthScryptPasswordHasher
+from ingot_auth.sessions import (
+    AuthEvictOldestLimit,
+    AuthSessionsUnit,
+    AuthSlidingFixedLifetime,
+)
+from ingot_auth.sign_in import AuthFloorTiming, AuthSignInUnit
+from ingot_auth.step_up import AuthStepUpUnit
+from ingot_auth.step_up.pin import AuthPinUnit
+from ingot_auth.storages import AuthMonthlySlicing
+from ingots.puer import Slot
+
+
+class @CLASS_NAME@MethodsUnit(AuthMethodsUnit):
+    email_code = Slot(AuthEmailCodeMethod)
+
+
+class @CLASS_NAME@SessionsUnit(AuthSessionsUnit):
+    lifetime = Slot(AuthSlidingFixedLifetime)
+    limit = Slot(AuthEvictOldestLimit)
+
+
+class @CLASS_NAME@SignInUnit(AuthSignInUnit):
+    timing = Slot(AuthFloorTiming)
+
+
+class @CLASS_NAME@ActivitiesUnit(AuthActivitiesUnit):
+    failure = Slot(AuthStrictActivityFailure)
+
+
+class @CLASS_NAME@ActivitiesStorage(AuthMongoDbActivitiesStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class @CLASS_NAME@ClosedSessionsStorage(AuthMongoDbClosedSessionsStorage):
+    slicing = Slot(AuthMonthlySlicing)
+
+
+class @CLASS_NAME@SessionsStorage(AuthMongoDbSessionsStorage):
+    closed = Slot(@CLASS_NAME@ClosedSessionsStorage)
+
+
+class @CLASS_NAME@Storage(AuthMongoDbStorage):
+    sessions = Slot(@CLASS_NAME@SessionsStorage)
+    activities = Slot(@CLASS_NAME@ActivitiesStorage)
+
+
+class @CLASS_NAME@PinHasher(AuthScryptPasswordHasher):
+    # of a like defence by OWASP, 16 MiB a hash and half the CPU of the default
+    SCRYPT_LOG_N = 14
+    SCRYPT_P = 5
+
+
+class @CLASS_NAME@Pin(AuthPinUnit):
+    hasher = Slot(@CLASS_NAME@PinHasher)
+
+
+class @CLASS_NAME@StepUpUnit(AuthStepUpUnit):
+    # its users sign up by a code, with no password: a PIN they set up
+    # right after a sign-in, the kind of the site
+    pin = Slot(@CLASS_NAME@Pin)
+
+
+class @CLASS_NAME@AuthUnit(AuthUnit):
+    storage = Slot(@CLASS_NAME@Storage)
+    cache = Slot(AuthRedisCache)
+    dispatcher = Slot(AuthMemoryDispatcher)
+    methods = Slot(@CLASS_NAME@MethodsUnit)
+    sessions = Slot(@CLASS_NAME@SessionsUnit)
+    sign_in = Slot(@CLASS_NAME@SignInUnit)
+    activities = Slot(@CLASS_NAME@ActivitiesUnit)
+    step_up = Slot(@CLASS_NAME@StepUpUnit)

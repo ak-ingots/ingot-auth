@@ -1,0 +1,11 @@
+"""The mail of the project: sent by SMTP."""
+
+__all__ = ("@CLASS_NAME@MailUnit",)
+
+from ingot_mail.contrib.aiosmtplib import AiosmtplibMailer
+from ingot_mail.mail import MailUnit
+from ingots.puer import Slot
+
+
+class @CLASS_NAME@MailUnit(MailUnit):
+    mailer = Slot(AiosmtplibMailer)

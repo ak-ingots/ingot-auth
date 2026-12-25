@@ -1,0 +1,44 @@
+"""
+gRPC in the project: the default server with the services of the auth bound
+to it, the errors encoded by the auth's policies.
+"""
+
+__all__ = ("@CLASS_NAME@GrpcUnit",)
+
+from ingot_auth.contrib.transports.grpcio import (
+    AuthGrpcEmailCodeBinding,
+    AuthGrpcErrorsUnit,
+    AuthGrpcFlowsBinding,
+    AuthGrpcMetadataBinding,
+    AuthGrpcNicknameBinding,
+    AuthGrpcPasswordBinding,
+    AuthGrpcPinBinding,
+    AuthGrpcProfilesBinding,
+    AuthGrpcSessionsBinding,
+)
+from ingot_grpcio.grpc import GrpcUnit
+from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
+from ingots.puer import Slot
+
+
+class @CLASS_NAME@GrpcServer(
+    AuthGrpcMetadataBinding,
+    AuthGrpcNicknameBinding,
+    AuthGrpcPasswordBinding,
+    AuthGrpcPinBinding,
+    AuthGrpcEmailCodeBinding,
+    AuthGrpcFlowsBinding,
+    AuthGrpcProfilesBinding,
+    AuthGrpcSessionsBinding,
+    DefaultGrpcServer,
+):
+    """The bindings of the services of the project go before the auth's."""
+
+
+class @CLASS_NAME@GrpcServersUnit(GrpcServersUnit):
+    default = Slot(@CLASS_NAME@GrpcServer)
+
+
+class @CLASS_NAME@GrpcUnit(GrpcUnit):
+    errors = Slot(AuthGrpcErrorsUnit)
+    servers = Slot(@CLASS_NAME@GrpcServersUnit)

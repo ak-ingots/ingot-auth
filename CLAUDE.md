@@ -33,6 +33,11 @@ it before a change that crosses parts. `api/` and `contrib/` have a
 - `api/`: the contract of gRPC and the RPCs the transports share.
 - `contrib/`: the backends, the transports, `policies/` that call out.
 - `testing/contracts/`: the guarantees a consumer runs (ADR 0005).
+- `py_bootstrap/`: the domain `ingot-auth` of ak-py-bootstrap (entry point
+  `py_bootstrap`), the starters `web` and `game`, each including
+  `ingots/project` and owning its files that differ, the auth preset in
+  `auth.py` ported from `examples/<kind>/extensions/auth.py` by hand: a
+  change of an example's stack goes into its starter too.
 - `examples/game`, `examples/web`: the stacks of the extras, run by their
   scenarios; `perf/game` their load.
 - `python -m ingot_auth` runs the addon on its own (prefix `INGOT`), the

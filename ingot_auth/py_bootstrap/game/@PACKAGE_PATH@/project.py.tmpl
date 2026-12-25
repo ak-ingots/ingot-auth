@@ -1,0 +1,27 @@
+"""The project of the game: the auth of its players over gRPC, on MongoDB,
+Redis and SMTP."""
+
+__all__ = ("@CLASS_NAME@Project",)
+
+from ingot_auth import AuthProject
+from ingot_grpcio import GrpcProject
+from ingot_pymongo import MongoDbProject
+from ingot_redis import RedisProject
+from ingots.puer import Slot
+
+from @UNITS_IMPORT@auth import @CLASS_NAME@AuthUnit
+from @UNITS_IMPORT@cli import @CLASS_NAME@CliUnit
+from @UNITS_IMPORT@grpcio import @CLASS_NAME@GrpcUnit
+from @UNITS_IMPORT@logging import @CLASS_NAME@LoggingUnit
+from @UNITS_IMPORT@mail import @CLASS_NAME@MailUnit
+from @UNITS_IMPORT@settings import @CLASS_NAME@SettingsUnit
+
+
+class @CLASS_NAME@Project(AuthProject, GrpcProject, MongoDbProject, RedisProject):
+    @ENV_CONFIGS_PREFIX@
+    settings = Slot(@CLASS_NAME@SettingsUnit)
+    logging = Slot(@CLASS_NAME@LoggingUnit)
+    mail = Slot(@CLASS_NAME@MailUnit)
+    grpc = Slot(@CLASS_NAME@GrpcUnit)
+    auth = Slot(@CLASS_NAME@AuthUnit)
+    cli = Slot(@CLASS_NAME@CliUnit)

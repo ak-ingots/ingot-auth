@@ -86,8 +86,11 @@ integration:  ## The storage in MongoDB and the cache in Redis against docker-co
 wheel-test: all  ## unittest on the built wheel, once per interpreter in PYTHONS
 	@$(MAKE) --no-print-directory installed-test WHEEL="$$(echo dist/*.whl)"
 
-# What the tests need beside the wheel: the client of Starlette's TestClient.
+# What the tests need beside the wheel: the client of Starlette's TestClient;
+# the tests of the bootstraps import ak-py-bootstrap too: the same range as
+# the dev group of pyproject.toml.
 TOOLS ?= httpx
+TEST_DEPS ?= ak-py-bootstrap>=0.14.0,<0.15
 
 # The tests of tests/ on WHEEL, with TOOLS, once per interpreter in PYTHONS: for `wheel-test`
 # and for the workflow `index-test` of the meta repository, which the `release`
@@ -100,7 +103,7 @@ installed-test:
 		echo "== $(notdir $(WHEEL)) on Python $$py"; \
 		tmp=$$(mktemp -d); \
 		uv venv --quiet --python $$py "$$tmp/venv"; \
-		uv pip install --quiet --python "$$tmp/venv/bin/python" "$(WHEEL)[$(EXTRAS)]" $(TOOLS); \
+		uv pip install --quiet --python "$$tmp/venv/bin/python" "$(WHEEL)[$(EXTRAS)]" $(TOOLS) "$(TEST_DEPS)"; \
 		cp -r tests README.md "$$tmp/"; \
 		(cd "$$tmp" && INGOT_AUTH_WHEEL_TEST=1 venv/bin/python -m unittest discover -s tests -t .) \
 			|| { rm -rf "$$tmp"; exit 1; }; \
