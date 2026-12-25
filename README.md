@@ -49,6 +49,27 @@ The [documentation](https://ingots.readthedocs.io/projects/ingot-auth/en/stable/
 has the guide, the contrib, the caches, the storages and the transports an
 application plugs in, and the Python API.
 
+### Starters
+
+The addon ships two bootstraps of
+[ak-py-bootstrap](https://ak-py-bootstrap.readthedocs.io/en/stable/), each a
+whole project to run and then edit: `ingot-auth/web`, the auth over HTTP and
+JSON on Starlette, `ingot-auth/game`, the auth over gRPC; both on MongoDB,
+Redis and SMTP, as the examples `web` and `game` compose them. They build
+over `ingots/project`, so with no `--name` an application is flat, and with
+one it is a package:
+
+```sh
+uvx --from ak-py-bootstrap --with 'ingot-auth[web]' bootstrap build ingot-auth/web
+uvx --from ak-py-bootstrap --with 'ingot-auth[game]' bootstrap build ingot-auth/game \
+    --name demo-shop --parent shop
+```
+
+The file `auth.py` is the preset of the starter: the storage, the cache, the
+methods, the sessions, the activities and the step-up it composes. It is
+yours once built; change what the application needs there. The next steps
+the tool prints name the services the project needs to run.
+
 ## Development
 
 Requires [uv](https://docs.astral.sh/uv/) and `make`; uv fetches the

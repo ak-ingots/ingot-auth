@@ -1,0 +1,24 @@
+"""The project of the site: the auth over HTTP, on MongoDB, Redis and SMTP."""
+
+__all__ = ("@CLASS_NAME@Project",)
+
+from ingot_auth import AuthProject
+from ingot_pymongo import MongoDbProject
+from ingot_redis import RedisProject
+from ingot_starlette import StarletteProject
+from ingots.puer import Slot
+
+from @UNITS_IMPORT@auth import @CLASS_NAME@AuthUnit
+from @UNITS_IMPORT@logging import @CLASS_NAME@LoggingUnit
+from @UNITS_IMPORT@mail import @CLASS_NAME@MailUnit
+from @UNITS_IMPORT@settings import @CLASS_NAME@SettingsUnit
+from @UNITS_IMPORT@starlette import @CLASS_NAME@StarletteUnit
+
+
+class @CLASS_NAME@Project(AuthProject, StarletteProject, MongoDbProject, RedisProject):
+    @ENV_CONFIGS_PREFIX@
+    settings = Slot(@CLASS_NAME@SettingsUnit)
+    logging = Slot(@CLASS_NAME@LoggingUnit)
+    mail = Slot(@CLASS_NAME@MailUnit)
+    starlette = Slot(@CLASS_NAME@StarletteUnit)
+    auth = Slot(@CLASS_NAME@AuthUnit)

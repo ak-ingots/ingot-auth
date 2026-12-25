@@ -1,0 +1,20 @@
+"""
+The command line of the project: those of the auth and of gRPC joined, ``auth
+...`` the operator's, ``auth step-up pin`` with the PIN it takes, ``grpc
+export`` the SDKs of the clients.
+"""
+
+__all__ = ("@CLASS_NAME@CliUnit",)
+
+from ingot_auth.cli import AuthCliUnit, AuthCommandsUnit
+from ingot_auth.cli.step_up import AuthStepUpCommandsUnit
+from ingot_grpcio.cli import GrpcCliUnit
+from ingots.puer import Slot
+
+
+class @CLASS_NAME@AuthCommandsUnit(AuthCommandsUnit):
+    step_up = Slot(AuthStepUpCommandsUnit)
+
+
+class @CLASS_NAME@CliUnit(AuthCliUnit, GrpcCliUnit):
+    auth = Slot(@CLASS_NAME@AuthCommandsUnit)

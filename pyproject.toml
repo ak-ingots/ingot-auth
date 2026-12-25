@@ -36,21 +36,21 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "ingot-mail>=0.8.0,<0.9",
-    "ingots>=0.40.0,<0.41",
+    "ingot-mail>=0.9.0,<0.10",
+    "ingots>=0.41.0,<0.42",
 ]
 
 [project.optional-dependencies]
-grpcio = ["ingot-grpcio>=0.20.0,<0.21"]
-pymongo = ["ingot-pymongo>=0.20.0,<0.21"]
-redis = ["ingot-redis>=0.8.0,<0.9"]
+grpcio = ["ingot-grpcio>=0.21.0,<0.22"]
+pymongo = ["ingot-pymongo>=0.21.0,<0.22"]
+redis = ["ingot-redis>=0.9.0,<0.10"]
 # The transport of HTTP and JSON, transcoding the contract: no grpcio.
-starlette = ["ingot-starlette[protobuf]>=0.7.0,<0.8"]
+starlette = ["ingot-starlette[protobuf]>=0.8.0,<0.9"]
 # The stacks of the kinds of applications, run by examples/<kind>/.
-game = ["ingot-auth[grpcio,pymongo,redis]", "ingot-mail[aiosmtplib]>=0.8.0,<0.9"]
+game = ["ingot-auth[grpcio,pymongo,redis]", "ingot-mail[aiosmtplib]>=0.9.0,<0.10"]
 web = [
     "ingot-auth[pymongo,redis,starlette]",
-    "ingot-mail[aiosmtplib]>=0.8.0,<0.9",
+    "ingot-mail[aiosmtplib]>=0.9.0,<0.10",
     "uvicorn[standard]>=0.54,<1",
 ]
 
@@ -60,6 +60,9 @@ issues = "https://github.com/ak-ingots/ingot-auth/issues"
 changelog = "https://github.com/ak-ingots/ingot-auth/blob/main/CHANGELOG.md"
 documentation = "https://ingots.readthedocs.io/projects/ingot-auth/"
 ecosystem = "https://github.com/ak-ingots/ingots-libs"
+
+[project.entry-points.py_bootstrap]
+ingot-auth = "ingot_auth.py_bootstrap"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14"]
@@ -83,11 +86,12 @@ dev = [
     "flake8-pyproject",
     "isort",
     "grpcio-tools>=1.84.1",
-    "ingot-mail[aiosmtplib]>=0.8.0,<0.9",
-    "ingot-grpcio>=0.20.0,<0.21",
-    "ingot-pymongo>=0.20.0,<0.21",
-    "ingot-redis>=0.8.0,<0.9",
-    "ingot-starlette[protobuf]>=0.7.0,<0.8",
+    "ingot-mail[aiosmtplib]>=0.9.0,<0.10",
+    "ingot-grpcio>=0.21.0,<0.22",
+    "ingot-pymongo>=0.21.0,<0.22",
+    "ingot-redis>=0.9.0,<0.10",
+    "ingot-starlette[protobuf]>=0.8.0,<0.9",
+    "ak-py-bootstrap>=0.14.0,<0.15",
     "httpx",
     "mypy",
     "mypy-protobuf>=5.1.0",

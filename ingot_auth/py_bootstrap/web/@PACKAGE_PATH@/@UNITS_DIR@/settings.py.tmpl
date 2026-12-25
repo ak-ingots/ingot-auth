@@ -1,0 +1,39 @@
+"""
+The settings of the project: the configs of the addons and its own.
+"""
+
+__all__ = ("@CLASS_NAME@Configs", "@CLASS_NAME@SettingsUnit")
+
+import logging
+
+from ingot_auth.methods.email_code import AuthEmailCodeConfigs
+from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
+from ingot_pymongo.settings import MongoDbSettingsUnit
+from ingot_pymongo.settings.configs import MongoDbConfigs
+from ingot_redis.settings import RedisSettingsUnit
+from ingot_redis.settings.configs import RedisConfigs
+from ingot_starlette.settings import StarletteSettingsUnit
+from ingot_starlette.settings.configs import StarletteConfigs
+from ingots.defaults.settings.configs import IntConfig, LogLevelConfig
+from ingots.puer import Slot
+
+
+class @CLASS_NAME@Configs(
+    AuthEmailCodeConfigs,
+    AuthConfigs,
+    StarletteConfigs,
+    MongoDbConfigs,
+    RedisConfigs,
+):
+    @LEVEL_CONFIG@ = LogLevelConfig(logging.INFO)
+
+    # a session slides a month while used, and lasts a quarter at most, the
+    # absolute timeout of OWASP
+    AUTH_SESSION_IDLE_TTL = IntConfig(30 * 86400)
+    AUTH_SESSION_TTL = IntConfig(90 * 86400)
+
+
+class @CLASS_NAME@SettingsUnit(
+    AuthSettingsUnit, StarletteSettingsUnit, MongoDbSettingsUnit, RedisSettingsUnit
+):
+    configs = Slot(@CLASS_NAME@Configs)
