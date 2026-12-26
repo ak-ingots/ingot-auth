@@ -93,7 +93,7 @@ class AuthAddMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
         self._check_group(parameters.group)
         await self._check_uid(parameters.profile_uid)
         auth = self.project.auth
-        async with auth.storage.transaction(owner=parameters.profile_uid):
+        async with auth.sessions.change_callers(parameters.profile_uid):
             await self._get_storage().add(parameters)
             await auth.activities.record(
                 self.parent,
@@ -102,7 +102,6 @@ class AuthAddMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
                 metadata,
                 context=AuthMembershipChanged(group=parameters.group),
             )
-        await auth.sessions.forget_callers(parameters.profile_uid)
 
 
 class AuthRemoveMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
@@ -130,7 +129,7 @@ class AuthRemoveMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
         self._check_group(parameters.group)
         await self._check_uid(parameters.profile_uid)
         auth = self.project.auth
-        async with auth.storage.transaction(owner=parameters.profile_uid):
+        async with auth.sessions.change_callers(parameters.profile_uid):
             await self._get_storage().remove(parameters)
             await auth.activities.record(
                 self.parent,
@@ -139,7 +138,6 @@ class AuthRemoveMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
                 metadata,
                 context=AuthMembershipChanged(group=parameters.group),
             )
-        await auth.sessions.forget_callers(parameters.profile_uid)
 
 
 class AuthListMembersOperation(BaseAuthMembersOperation[str, tuple[str, ...]]):

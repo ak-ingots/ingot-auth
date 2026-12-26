@@ -9,6 +9,7 @@ from ingots.defaults.operations import Permissions
 
 from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.caches import AuthCaller
+from ingot_auth.contrib.caches.memory import AuthMemorySessionsCache
 from ingot_auth.contrib.storages.memory import AuthMemoryActivitiesStorage
 from ingot_auth.profiles.hashes import build_profile_hash
 from ingot_auth.sessions import AuthSessionExpiredError, AuthSessionsUnit
@@ -188,6 +189,67 @@ class SessionsTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTe
             type(self.storage.access.members), "_get_groups", side_effect=OSError
         ):
             await self.sessions.authenticate(other)  # not forgotten
+
+    async def test_a_session_read_before_its_close_is_not_cached_after(self) -> None:
+        find = type(self.storage.sessions)._find
+
+        async def find_late(storage: t.Any, token_hash: str) -> t.Any:
+            found = await find(storage, token_hash)
+            await self.sessions.close(
+                "a1", self.opened.session_uid, AuthSessionCloseReason.REVOKED
+            )
+            return found
+
+        with mock.patch.object(type(self.storage.sessions), "_find", find_late):
+            await self.sessions.authenticate(self.token)  # the last of its token
+        with self.assertRaises(AuthSessionNotFoundError):
+            await self.sessions.authenticate(self.token)
+
+    async def test_a_session_closed_is_marked_for_as_long_as_one_is_cached(
+        self,
+    ) -> None:
+        cache = self.project.auth.cache.sessions
+        for ttl, term in ((300, 300), (1, 10)):
+            with (
+                self.subTest(ttl=ttl),
+                mock.patch.object(
+                    AuthSessionsUnit, "_get_cache_ttl", return_value=ttl * SECOND
+                ),
+            ):
+                opened = await self.sessions.open("b1", "nickname")
+                (read,) = await self.storage.sessions.get_open("b1")
+                await self.sessions.close(
+                    "b1", opened.session_uid, AuthSessionCloseReason.REVOKED
+                )
+                self.now += (term - 1) * SECOND
+                await cache.put(read, self.now + 60 * SECOND)
+                self.assertIsNone(await cache.get(read.token_hash))
+
+    async def test_a_session_read_before_the_commit_is_not_cached(self) -> None:
+        (before,) = await self.storage.sessions.get_open("a1")
+
+        async def commit(*args: t.Any) -> None:
+            # a request of another connection sees it open still
+            with mock.patch.object(
+                type(self.storage.sessions), "_find", return_value=before
+            ):
+                await self.sessions.authenticate(self.token)
+
+        with mock.patch.object(type(self.storage), "_commit", commit):
+            async with self.storage.transaction(owner="a1"):
+                await self.sessions.close(
+                    "a1", self.opened.session_uid, AuthSessionCloseReason.REVOKED
+                )
+        with self.assertRaises(AuthSessionNotFoundError):
+            await self.sessions.authenticate(self.token)
+
+    async def test_a_token_unknown_leaves_nothing_in_the_cache(self) -> None:
+        with (
+            mock.patch.object(AuthMemorySessionsCache, "_forget") as forget,
+            self.assertRaises(AuthSessionNotFoundError),
+        ):
+            await self.sessions.authenticate("unknown")
+        forget.assert_not_called()
 
     async def test_a_caller_formed_by_other_groups_is_formed_again(self) -> None:
         await self.sessions.authenticate(self.token)

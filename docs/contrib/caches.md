@@ -20,7 +20,9 @@ class AppAuthUnit(AuthUnit):
 
 An entry lives until the time it was put with, `AUTH_ATTEMPT_TTL` for an
 attempt and `AUTH_SESSION_CACHE_TTL` for a session and its caller, and is
-forgotten when it is got past it. A cache in memory is of one process: an
+forgotten when it is got past it. A session closed, a caller whose groups
+changed are marked as forgotten: a request that read them before the change
+caches them no more. A cache in memory is of one process: an
 application running more needs a cache they share, that in Redis.
 
 ## In Redis
@@ -46,8 +48,11 @@ class AppProject(AuthProject, RedisProject):
 An entry is JSON of plain values, never pickled, as more than the server
 may read the cache, under a key of the prefix `ingot_auth`,
 `ingot_auth:attempt:<uid>`, `ingot_auth:session:<hash>`,
-`ingot_auth:caller:<hash>:<digest>`, which Redis expires at its time; an
-attempt is taken by `GETDEL`, so two answers to it never both proceed. The
+`ingot_auth:caller:<hash>`, which Redis expires at its time; an
+attempt is taken by `GETDEL`, so two answers to it never both proceed. What
+is forgotten is `null` till its mark ends, and a session or a caller is put
+by a script of Lua, which leaves the mark in its place: a user of Redis not
+allowed `EVAL` fails every request that misses the cache. The
 state of an attempt is of its method, which gives it as plain values by
 `dump_state()` and takes it back by `load_state()`: a method of more than
 one step of an application overrides their hooks, `_dump_state()` and

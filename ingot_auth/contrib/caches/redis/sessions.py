@@ -51,8 +51,8 @@ class AuthRedisSessionsCache(AuthRedisCacheMixin, BaseAuthSessionsCache):
             "context": build_json_values(session.context),
         }
         key = self._redis_build_key("session", session.token_hash)
-        await self._redis_put(key, value, expires_at)
+        await self._redis_put_unless_forgotten(key, value, expires_at)
 
     @t.override
-    async def _forget(self, token_hash: str) -> None:
-        await self._redis_forget(self._redis_build_key("session", token_hash))
+    async def _forget(self, token_hash: str, until: datetime.datetime) -> None:
+        await self._redis_forget(self._redis_build_key("session", token_hash), until)

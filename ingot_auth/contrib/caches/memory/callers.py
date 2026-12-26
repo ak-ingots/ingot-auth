@@ -7,6 +7,8 @@ import typing as t
 
 from ingot_auth.caches import AuthCaller, BaseAuthCallersCache
 
+from .marks import AuthMemoryMarks
+
 
 class AuthMemoryCallersCache(BaseAuthCallersCache):
     """
@@ -16,19 +18,19 @@ class AuthMemoryCallersCache(BaseAuthCallersCache):
 
     def __init__(self) -> None:
         super().__init__()
-        self._callers: dict[tuple[str, str], tuple[AuthCaller, datetime.datetime]] = {}
+        self._callers: dict[str, tuple[str, AuthCaller, datetime.datetime]] = {}
+        self._forgotten = AuthMemoryMarks()
 
     @t.override
     async def _get(self, token_hash: str, groups_digest: str) -> AuthCaller | None:
-        key = (token_hash, groups_digest)
         try:
-            caller, expires_at = self._callers[key]
+            digest, caller, expires_at = self._callers[token_hash]
         except KeyError:
             return None
         if expires_at <= self._get_now():
-            del self._callers[key]
+            del self._callers[token_hash]
             return None
-        return caller
+        return caller if digest == groups_digest else None
 
     @t.override
     async def _put(
@@ -38,11 +40,13 @@ class AuthMemoryCallersCache(BaseAuthCallersCache):
         caller: AuthCaller,
         expires_at: datetime.datetime,
     ) -> None:
-        self._callers[token_hash, groups_digest] = (caller, expires_at)
+        if not self._forgotten.has(token_hash, self._get_now()):
+            self._callers[token_hash] = (groups_digest, caller, expires_at)
 
     @t.override
-    async def _forget(self, token_hash: str, groups_digest: str) -> None:
-        self._callers.pop((token_hash, groups_digest), None)
+    async def _forget(self, token_hash: str, until: datetime.datetime) -> None:
+        self._forgotten.add(token_hash, until, self._get_now())
+        self._callers.pop(token_hash, None)
 
     def _get_now(self) -> datetime.datetime:
         return datetime.datetime.now(datetime.UTC)

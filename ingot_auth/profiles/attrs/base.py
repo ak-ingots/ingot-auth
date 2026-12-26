@@ -117,14 +117,13 @@ class BaseAuthProfileAttrUnit[
             await self._check_policies(profile_uid, value, metadata)
         auth = self.project.auth
         old = await self.get_value(profile_uid)
-        async with auth.storage.transaction(owner=profile_uid):
+        async with auth.sessions.change_callers(profile_uid):
             await auth.storage.profiles.set_attr_value(
                 profile_uid, self.full_name, value
             )
             await auth.activities.record(
                 self, profile_uid, AuthActivityAction.UPDATE, metadata
             )
-        await auth.sessions.forget_callers(profile_uid)
         if old != value:
             event = AuthAttrChanged(
                 profile_uid=profile_uid, attr=self.full_name, old=old, new=value
