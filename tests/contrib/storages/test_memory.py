@@ -1,4 +1,4 @@
-"""The contracts of the addon, on the storage in memory."""
+"""The storage in memory, by the contracts of the addon."""
 
 import unittest
 
@@ -6,14 +6,11 @@ from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.project import AuthProject
 from ingot_auth.testing.contracts import (
     AuthActivitiesStorageContract,
-    AuthAttemptsCacheContract,
-    AuthCallersCacheContract,
     AuthIdentitiesStorageContract,
     AuthMembersStorageContract,
     AuthPinsStorageContract,
     AuthProfilesStorageContract,
     AuthSecretsStorageContract,
-    AuthSessionsCacheContract,
     AuthSessionsStorageContract,
     AuthSignUpRecordsStorageContract,
     AuthStorageTransactionsContract,
@@ -36,7 +33,6 @@ class MemoryProfilesStorageTestCase(
 class MemoryIdentitiesStorageTestCase(
     MemoryStorageMixin,
     AuthIdentitiesStorageContract,
-    AuthMembersStorageContract,
     unittest.IsolatedAsyncioTestCase,
 ):
     pass
@@ -82,12 +78,6 @@ class MemoryMembersStorageTestCase(
     pass
 
 
-class MemoryAttemptsCacheTestCase(
-    MemoryStorageMixin, AuthAttemptsCacheContract, unittest.IsolatedAsyncioTestCase
-):
-    pass
-
-
 class MemoryStorageTransactionsTestCase(
     MemoryStorageMixin,
     AuthStorageTransactionsContract,
@@ -99,22 +89,6 @@ class MemoryStorageTransactionsTestCase(
 class MemorySessionsStorageTestCase(
     MemoryStorageMixin,
     AuthSessionsStorageContract,
-    unittest.IsolatedAsyncioTestCase,
-):
-    pass
-
-
-class MemorySessionsCacheTestCase(
-    MemoryStorageMixin,
-    AuthSessionsCacheContract,
-    unittest.IsolatedAsyncioTestCase,
-):
-    pass
-
-
-class MemoryCallersCacheTestCase(
-    MemoryStorageMixin,
-    AuthCallersCacheContract,
     unittest.IsolatedAsyncioTestCase,
 ):
     pass

@@ -1,27 +1,31 @@
 """The change of a password by its user, its event and its mail."""
 
+import asyncio
 import typing as t
 import unittest
 from unittest import mock
 
 from ingot_mail.contrib.memory import MemoryMailer
 from ingots.defaults.operations import (
-    ANONYMOUS,
     BaseOperation,
     Caller,
     OperationMetadata,
-    OperationPermissionsError,
     Permissions,
 )
 from ingots.puer import Factories, Slot
 
-from ingot_auth.caches import AuthCaller
-from ingot_auth.contrib.storages.memory import AuthMemoryStorage
+from ingot_auth.contrib.storages.memory import (
+    AuthMemoryActivitiesStorage,
+    AuthMemorySecretsStorage,
+)
 from ingot_auth.methods import AuthMethodInvalidError
 from ingot_auth.methods.password import (
     AuthChangePasswordParameters,
+    AuthPassword,
     AuthPasswordChanged,
+    AuthPasswordLengthPolicy,
     AuthPasswordRefusedError,
+    AuthPasswordSetPolicies,
 )
 from ingot_auth.storages import (
     AuthActivityAction,
@@ -31,121 +35,94 @@ from ingot_auth.storages import (
     AuthSessionNotFoundError,
 )
 
-from tests import ROOT, find_activities, get_session
+from tests import ROOT, OperationsMixin, find_activities, get_session, masks
+from tests.methods.test_nickname import NoIdentifierPolicy
 from tests.methods.test_password import (
     TstAuthUnit,
     TstMethodsUnit,
     TstPassword,
     TstProject,
 )
+from tests.sessions import NOW, ClockFixture
 
 OLD: t.Final = "correct horse battery staple"
 NEW: t.Final = "another horse battery staple"
 
 
-class AuditOperation(BaseOperation[AuthPasswordChanged, None]):
-    """A subscriber of the application beside the mail."""
-
-    project: "AuditProject"
-
-    @t.override
-    def _get_permissions(self) -> Permissions:
-        return Permissions()
-
-    @t.override
-    async def _run(
-        self, parameters: AuthPasswordChanged, metadata: OperationMetadata
-    ) -> None:
-        self.project.seen.append(parameters)
-
-
-class AuditPassword(TstPassword):
-    # the mail dropped, the audit alone
-    ev_changed = Factories[BaseOperation[AuthPasswordChanged, None]](AuditOperation)
-
-
-class AuditMethods(TstMethodsUnit):
-    password = Slot(AuditPassword)
-
-
-class AuditAuth(TstAuthUnit):
-    methods = Slot(AuditMethods)
-
-
-class AuditProject(TstProject):
-    auth = Slot(AuditAuth)
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.seen: list[AuthPasswordChanged] = []
-
-
-class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
-    project: TstProject
+class ChangePasswordTestCase(
+    OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTestCase
+):
+    """a1 of an email and a nickname, signed in on a phone and on a laptop."""
 
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
-        self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         await self.set_up(TstProject())
 
-    async def set_up(self, project: TstProject) -> None:
+    async def set_up(self, project: TstProject, email: str = "a1@example.com") -> None:
         self.project = project
         auth = project.auth
-        storage = auth.storage
-        for kind, value in (("email", "alice@example.com"), ("nickname", "alice")):
-            await storage.profiles.identities.create(
-                AuthIdentity(kind=kind, value=value, profile_uid="a1")
-            )
-        await storage.profiles.secrets.put("a1", await auth.methods.password.hash(OLD))
-        self.phone = await auth.sessions.open("a1", "nickname")
-        self.laptop = await auth.sessions.open("a1", "nickname")
-        caller = await auth.sessions.authenticate(self.laptop.token)
-        assert isinstance(caller, AuthCaller)
-        self.caller = caller
+        self.sessions, self.password = auth.sessions, auth.methods.password
+        profiles = auth.storage.profiles
+        for kind, value in (("email", email), ("nickname", "alice")):
+            if value:
+                await profiles.identities.create(
+                    AuthIdentity(kind=kind, value=value, profile_uid="a1")
+                )
+        await profiles.secrets.put("a1", await self.password.hash(OLD))
+        self.phone = await self.sessions.open("a1", "nickname")
+        self.laptop = await self.sessions.open("a1", "nickname")
+        await self.sessions.authenticate(self.phone.token)  # cached
+        self.caller = await self.sessions.authenticate(self.laptop.token)
 
     async def change(
         self, old: str = OLD, new: str = NEW, caller: Caller | None = None
-    ) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller=caller or self.caller)
-        return await operations.run(
-            self.project.auth.methods.password.op_change,
+    ) -> int:
+        """Changes it, giving how many sessions it closed."""
+        result = await self.run_operation(
+            self.password.op_change,
             AuthChangePasswordParameters(old=old, new=new),
-            metadata,
+            caller or self.caller,
         )
+        return int(result.revoked)
 
-    def get_sent(self) -> tuple[t.Any, ...]:
+    async def get_mails(self) -> list[tuple[tuple[str, ...], str]]:
+        """The mails sent once the subscribers of the change are done."""
+        async with asyncio.timeout(10):
+            await self.project.events.join()
+        return self.get_sent()
+
+    def get_sent(self) -> list[tuple[tuple[str, ...], str]]:
         mailer = self.project.mail.mailer
         assert isinstance(mailer, MemoryMailer)
-        return mailer.get_sent()
+        return [(mail.to, mail.text) for mail in mailer.get_sent()]
+
+    async def assert_unchanged(self) -> None:
+        self.assertTrue(await self.password.verify(OLD, "a1"))
+        await self.sessions.authenticate(self.phone.token)
+        self.assertEqual(await self.get_mails(), [])
+        self.assertEqual(await find_activities(self.project), ())
 
     async def test_a_user_changes_its_password_and_is_told(self) -> None:
-        result = await self.change()
-        self.assertEqual(self.get_sent(), ())  # the reply first, the mail after
-        self.assertEqual(result.revoked, 1)
-        password = self.project.auth.methods.password
-        self.assertTrue(await password.verify(NEW, "a1"))
-        self.assertFalse(await password.verify(OLD, "a1"))
-        await self.project.events.join()
-        [mail] = self.get_sent()
-        self.assertEqual(mail.to, ("alice@example.com",))
-        self.assertNotIn(NEW, mail.text)
-        self.assertNotIn(OLD, mail.text)
+        await self.change()
+        self.assertEqual(self.get_sent(), [])  # the reply first, the mail after
+        self.assertTrue(await self.password.verify(NEW, "a1"))
+        self.assertFalse(await self.password.verify(OLD, "a1"))
+        [(to, text)] = await self.get_mails()
+        self.assertEqual(to, ("a1@example.com",))
+        self.assertIn("2026-11-12 12:00 UTC", text)
+        for password in (OLD, NEW):
+            self.assertNotIn(password, text)
 
     async def test_the_other_sessions_are_closed_this_one_kept(self) -> None:
-        await self.change()
-        sessions = self.project.auth.sessions
+        other = await self.sessions.open("b2", "nickname")
+        self.assertEqual(await self.change(), 1)
         with self.assertRaises(AuthSessionNotFoundError):
-            await sessions.authenticate(self.phone.token)
-        await sessions.authenticate(self.laptop.token)
-        self.assertEqual(
-            (await get_session(self.project, self.phone.session_uid)).close_reason,
-            AuthSessionCloseReason.REVOKED,
-        )
-
-    async def test_the_change_and_the_closes_are_recorded(self) -> None:
-        await self.change()
+            await self.sessions.authenticate(self.phone.token)
+        for kept in (self.laptop, other):
+            await self.sessions.authenticate(kept.token)
+        phone = await get_session(self.project, self.phone.session_uid)
+        self.assertIs(phone.close_reason, AuthSessionCloseReason.REVOKED)
         records = await find_activities(self.project, AuthActivityQuery(who="a1"))
         self.assertCountEqual(
             [(r.entity_type, r.entity_uid, r.action) for r in records],
@@ -154,6 +131,12 @@ class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
                 ("auth.sessions", self.phone.session_uid, AuthActivityAction.REVOKE),
             ],
         )
+
+    async def test_both_passwords_are_normalized(self) -> None:
+        await self.change(
+            old="ｃｏｒｒｅｃｔ" + OLD[7:], new="ａｎｏｔｈｅｒ" + NEW[7:]
+        )
+        self.assertTrue(await self.password.verify(NEW, "a1"))
 
     async def test_a_wrong_old_password_is_refused(self) -> None:
         with self.assertRaises(AuthPasswordRefusedError):
@@ -168,63 +151,135 @@ class ChangePasswordTestCase(unittest.IsolatedAsyncioTestCase):
         )
         await self.assert_unchanged()
 
-    async def test_a_profile_with_no_password_is_refused(self) -> None:
-        caller = await self.project.auth.sessions.authenticate(
-            (await self.project.auth.sessions.open("b2", "nickname")).token
-        )
-        with self.assertRaises(AuthPasswordRefusedError):
-            await self.change(caller=caller)
+    async def test_the_policies_of_a_change_are_its_own(self) -> None:
+        await self.set_up(StrictProject())
+        with self.assertRaises(AuthMethodInvalidError) as error:
+            await self.change(new="alice in the wonderland")
+        self.assertEqual(error.exception.policies, ("identifier",))
+        await self.assert_unchanged()
 
-    async def test_a_caller_of_no_session_is_refused(self) -> None:
+    async def test_a_profile_with_no_password_is_refused_in_the_same_time(
+        self,
+    ) -> None:
+        session = await self.sessions.open("b2", "email_code")
+        caller = await self.sessions.authenticate(session.token)
+        with mock.patch.object(
+            TstPassword, "_verify", autospec=True, return_value=True
+        ) as verify:
+            with self.assertRaises(AuthPasswordRefusedError):
+                await self.change(caller=caller)
+        verify.assert_called_once()
+
+    async def test_a_change_needs_its_flag_and_a_session(self) -> None:
+        self.assertEqual(
+            self.password.op_change().get_permissions(),
+            masks(AuthPassword.Flags.CAN_CHANGE),
+        )
         with self.assertRaises(AuthPasswordRefusedError):
             await self.change(caller=ROOT)
-        with self.assertRaises(OperationPermissionsError):
-            await self.change(caller=ANONYMOUS)
 
     async def test_a_password_changed_meanwhile_is_refused(self) -> None:
-        secrets = self.project.auth.storage.profiles.secrets
-        original = secrets.replace
+        replace = AuthMemorySecretsStorage._replace
+        theirs = await self.password.hash("the horse of another request")
 
-        async def changed_meanwhile(uid: str, old: str, new: str) -> None:
-            await secrets.put(uid, "changed by another request")
-            await original(uid, old, new)
+        async def changed_before(self: t.Any, uid: str, old: str, new: str) -> None:
+            self._secrets[uid] = theirs
+            await replace(self, uid, old, new)
 
-        with mock.patch.object(secrets, "replace", changed_meanwhile):
+        with mock.patch.object(AuthMemorySecretsStorage, "_replace", changed_before):
             with self.assertRaises(AuthPasswordRefusedError):
                 await self.change()
-        await self.project.events.join()
-        self.assertEqual(self.get_sent(), ())
-        await self.project.auth.sessions.authenticate(self.phone.token)
+        self.assertEqual(await self.get_mails(), [])
+        await self.sessions.authenticate(self.phone.token)
+
+    async def test_a_change_failing_midway_leaves_nothing(self) -> None:
+        append = AuthMemoryActivitiesStorage._append
+
+        async def fail_last(self: t.Any, kept: t.Any, record: t.Any) -> None:
+            if record.action == AuthActivityAction.REVOKE:  # all written by then
+                raise OSError
+            await append(self, kept, record)
+
+        with mock.patch.object(AuthMemoryActivitiesStorage, "_append", fail_last):
+            with self.assertRaises(OSError):
+                await self.change()
+        await self.assert_unchanged()
 
     async def test_a_session_closed_meanwhile_is_not_counted(self) -> None:
-        sessions = self.project.auth.sessions
-        gone = AuthSessionNotFoundError.for_uid(self.phone.session_uid)
-        with mock.patch.object(sessions, "close", side_effect=gone):
-            result = await self.change()
-        self.assertEqual(result.revoked, 0)
+        sessions = self.project.auth.storage.sessions
+        read = await sessions.get_open("a1")
+        with mock.patch.object(type(sessions), "_get_open", side_effect=[read, ()]):
+            self.assertEqual(await self.change(), 0)
 
     async def test_a_profile_of_no_email_is_told_by_no_mail(self) -> None:
-        storage = self.project.auth.storage
-        assert isinstance(storage, AuthMemoryStorage)
-        del storage.profiles.identities._uids["email", "alice@example.com"]
+        await self.set_up(TstProject(), email="")
         await self.change()
-        await self.project.events.join()
-        self.assertEqual(self.get_sent(), ())
+        self.assertEqual(await self.get_mails(), [])
+
+    async def test_no_password_goes_into_the_logs(self) -> None:
+        with self.assertLogs("ingots.defaults.operations", "DEBUG") as logs:
+            await self.change()
+            with self.assertRaises(AuthPasswordRefusedError):
+                await self.change()
+            await self.get_mails()
+        shown = "\n".join(logs.output)
+        self.assertIn("AuthChangePasswordParameters()", shown)
+        for secret in (OLD, NEW, "alice", "a1@example.com"):
+            self.assertNotIn(secret, shown)
 
     async def test_an_application_takes_the_event_its_own_way(self) -> None:
-        project = AuditProject()
+        project = StrictProject()
         await self.set_up(project)
         await self.change()
-        await project.events.join()
-        self.assertEqual(self.get_sent(), ())
-        [event] = project.seen
+        self.assertEqual(await self.get_mails(), [])
         self.assertEqual(
-            (event.profile_uid, event.session_uid),
-            ("a1", self.laptop.session_uid),
+            project.seen,
+            [
+                AuthPasswordChanged(
+                    profile_uid="a1",
+                    session_uid=self.laptop.session_uid,
+                    changed_at=NOW,
+                )
+            ],
         )
 
-    async def assert_unchanged(self) -> None:
-        self.assertTrue(await self.project.auth.methods.password.verify(OLD, "a1"))
-        await self.project.auth.sessions.authenticate(self.phone.token)
-        await self.project.events.join()
-        self.assertEqual(self.get_sent(), ())
+
+class AuditOperation(BaseOperation[AuthPasswordChanged, None]):
+    """A subscriber of the application."""
+
+    project: "StrictProject"
+
+    @t.override
+    def _get_permissions(self) -> Permissions:
+        return Permissions()
+
+    @t.override
+    async def _run(
+        self, parameters: AuthPasswordChanged, metadata: OperationMetadata
+    ) -> None:
+        self.project.seen.append(parameters)
+
+
+class StrictPassword(TstPassword):
+    """A policy of a change alone; the mail dropped, the audit in its place."""
+
+    policies_change = AuthPasswordSetPolicies(
+        AuthPasswordLengthPolicy, NoIdentifierPolicy
+    )
+    ev_changed = Factories[BaseOperation[AuthPasswordChanged, None]](AuditOperation)
+
+
+class StrictMethodsUnit(TstMethodsUnit):
+    password = Slot(StrictPassword)
+
+
+class StrictAuthUnit(TstAuthUnit):
+    methods = Slot(StrictMethodsUnit)
+
+
+class StrictProject(TstProject):
+    auth = Slot(StrictAuthUnit)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.seen: list[AuthPasswordChanged] = []

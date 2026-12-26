@@ -8,13 +8,13 @@ from ingots.puer import Slot
 from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
 from ingot_auth.activities import AuthListActivitiesParameters
 from ingot_auth.methods import AuthMethodsUnit
-from ingot_auth.sessions import AuthRevokeOwnSessionParameters
+from ingot_auth.sessions import (
+    AuthRevokeOwnSessionParameters,
+    AuthSessionExpiredError,
+)
 from ingot_auth.sign_in import AuthSignedIn, AuthStartSignInParameters
 from ingot_auth.sign_up import AuthSignedUp, AuthStartSignUpParameters
-from ingot_auth.storages import (
-    AuthActivityAction,
-    AuthMembership,
-)
+from ingot_auth.storages import AuthActivityAction
 from ingot_auth.testing.methods import AuthTestingMethod, AuthTestingStart
 
 from tests import OperationsMixin, find_activities
@@ -33,7 +33,7 @@ class TstProject(AuthMemoryProject):
 
 
 class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
-    """Each change of state of the core recorded, by its action and context."""
+    """The sign-up, the sign-in and the sessions: by whom, with what context."""
 
     RUN_UID = "r1"
 
@@ -117,14 +117,14 @@ class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase)
         )
 
     async def test_a_session_expiring_is_recorded_by_the_server(self) -> None:
-        uid, signed_in = await self.sign_up_and_in()
+        _, signed_in = await self.sign_up_and_in()
         sessions = self.auth.sessions
         later = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=31)
         with (
             mock.patch.object(type(sessions), "_get_now", return_value=later),
             self.assertLogs("ingot_auth.sessions", "INFO") as logs,
         ):
-            with self.assertRaises(Exception):
+            with self.assertRaises(AuthSessionExpiredError):
                 await sessions.authenticate(signed_in.token)
         (expired,) = await self.last()
         self.assertEqual(
@@ -137,31 +137,3 @@ class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase)
             ),
         )
         self.assertIn(expired.run_uid, logs.output[0])
-
-    async def test_the_members_are_recorded(self) -> None:
-        uid, _ = await self.sign_up_and_in()
-        members = self.auth.access.members
-        membership = AuthMembership(group="auth.sessions.grp_admins", profile_uid=uid)
-        await self.run_operation(members.op_add, membership)
-        await self.run_operation(members.op_remove, membership)
-        unbound, bound = await self.last(2)
-        self.assertEqual(
-            [
-                (r.action, r.entity_type, r.entity_uid, r.context)
-                for r in (bound, unbound)
-            ],
-            [
-                (
-                    AuthActivityAction.BIND,
-                    "auth.access.members",
-                    uid,
-                    {"group": "auth.sessions.grp_admins"},
-                ),
-                (
-                    AuthActivityAction.UNBIND,
-                    "auth.access.members",
-                    uid,
-                    {"group": "auth.sessions.grp_admins"},
-                ),
-            ],
-        )

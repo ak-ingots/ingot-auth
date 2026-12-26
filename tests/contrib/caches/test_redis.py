@@ -14,12 +14,14 @@ from ingot_redis import RedisProject
 from ingot_redis.logging import RedisLoggingUnit
 from ingot_redis.settings import RedisSettingsUnit
 from ingot_redis.settings.configs import RedisConfigs
+from ingots.defaults.operations import Permissions
 from ingots.puer import Slot
 from ingots.testing import ProjectFixture, ProjectTestCase
 
 from ingot_auth import AuthProject
 from ingot_auth.__main__ import AuthMonthlyMemoryStorage
 from ingot_auth.auth import AuthUnit
+from ingot_auth.caches import AuthCaller
 from ingot_auth.contrib.caches.redis import AuthRedisCache
 from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
 from ingot_auth.logging import AuthLoggingUnit
@@ -66,6 +68,7 @@ class TstProject(AuthProject, RedisProject):
     auth = Slot(TstAuthUnit)
 
 
+@unittest.skipUnless(PORT, "no Redis: run make integration")
 class ServerMixin:
     """The server of the tests, its database empty for each."""
 
@@ -80,7 +83,6 @@ class ServerMixin:
         return self.server
 
 
-@unittest.skipUnless(PORT, "no Redis: run make integration")
 class RedisAttemptsCacheTestCase(
     ServerMixin, AuthAttemptsCacheContract, ProjectTestCase
 ):
@@ -99,7 +101,6 @@ class RedisAttemptsCacheTestCase(
         self.assertIn(b'"subject": "al"', t.cast(bytes, data))
 
 
-@unittest.skipUnless(PORT, "no Redis: run make integration")
 class RedisSessionsCacheTestCase(
     ServerMixin, AuthSessionsCacheContract, ProjectTestCase
 ):
@@ -115,15 +116,16 @@ class RedisSessionsCacheTestCase(
         self.assertEqual(await sessions.get("h1"), session)
 
 
-@unittest.skipUnless(PORT, "no Redis: run make integration")
 class RedisCallersCacheTestCase(ServerMixin, AuthCallersCacheContract, ProjectTestCase):
-    pass
-
-
-class StateTestCase(unittest.TestCase):
-    def test_a_state_comes_back_from_its_plain_values(self) -> None:
-        project = TstProject()
-        testing = project.auth.methods.testing
-        for secret in (None, "s3cret"):
-            state = AuthTestingState(subject="al", code="1", secret=secret)
-            self.assertEqual(testing.load_state(testing.dump_state(state)), state)
+    async def test_a_root_caller_is_got_as_one(self) -> None:
+        callers = self.project.auth.cache.callers
+        caller = AuthCaller(
+            uid="a1",
+            permissions=Permissions(),
+            is_root=True,
+            session_uid="s1",
+            profile_hash="h",
+        )
+        until = datetime.datetime.now(datetime.UTC) + datetime.timedelta(seconds=60)
+        await callers.put("h1", "g1", caller, until)
+        self.assertEqual(await callers.get("h1", "g1"), caller)

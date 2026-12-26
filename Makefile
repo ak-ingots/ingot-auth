@@ -8,7 +8,7 @@ DOC_OUT := docs/build
 
 PYTHONS ?= 3.14 3.15
 
-EXTRAS ?= grpcio,pymongo,redis,starlette
+EXTRAS ?= game,web
 
 AGAINST ?= origin/main
 

@@ -1,181 +1,111 @@
-"""The profiles over gRPC: the hash of the caller."""
+"""The profiles over gRPC: that of the caller, its hash, the attributes."""
 
-from ingot_grpcio.grpc.errors import GrpcError
+import grpc
 
+from ingot_auth.api import PROFILE_HASH_KEY
 from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.api.metadata.v1 import metadata_pb2
-from ingot_auth.api.methods.nickname.v1 import nickname_pb2
 from ingot_auth.api.profiles.attrs.v1 import attrs_pb2 as profile_attrs_pb2
 from ingot_auth.api.profiles.v1 import profiles_pb2
 from ingot_auth.api.sessions.v1 import sessions_pb2
-from ingot_auth.contrib.transports.grpcio.base import (
-    PROFILE_HASH_KEY,
-)
-from ingot_auth.storages import (
-    AuthMembership,
-)
+from ingot_auth.storages import AuthMembership
 
-from .fixtures import GrpcTestCase, TstNicknameProject
+from .fixtures import Bearer, GrpcTestCase
+from tests import ROOT
+
+NAME = "auth.profiles.display_name"
 
 
 class ProfilesTestCase(GrpcTestCase):
-    async def test_every_reply_tells_the_hash_of_the_profile(self) -> None:
-        client = await self.connect(TstNicknameProject)
-        nickname = client.auth_methods_nickname
-        signed_up = (
-            await nickname.SignUp(
-                nickname_pb2.SignUpRequest(
-                    nickname="Alice", password="pass word pass word"
-                )
-            )
-        ).result.signed_up
-        signed_in = (
-            await nickname.SignIn(
-                nickname_pb2.SignInRequest(
-                    nickname="alice", password="pass word pass word"
-                )
-            )
-        ).result.signed_in
-        bearer = [("authorization", f"Bearer {signed_in.token}")]
-        call = client.auth_profiles.GetOwnProfile(
+    async def get_profile(self, bearer: Bearer) -> profiles_pb2.GetOwnProfileResponse:
+        return await self.client.auth_profiles.GetOwnProfile(
             profiles_pb2.GetOwnProfileRequest(), metadata=bearer
-        )
-        profile = await call
-        told = dict(await call.trailing_metadata())[PROFILE_HASH_KEY]
-        self.assertEqual(told, profile.hash)
-        self.assertEqual(dict(profile.permissions)["auth.profiles"], 2)
-        # a group joined: the permissions change, the callers forgotten
-        await self.run_as_root(
-            self.project.auth.access.members.op_add,
-            AuthMembership(group="auth.sessions.grp_admins", profile_uid=signed_up.uid),
-        )
-        sessions_call = client.auth_sessions.ListOwnSessions(
-            sessions_pb2.ListOwnSessionsRequest(), metadata=bearer
-        )
-        await sessions_call
-        changed = dict(await sessions_call.trailing_metadata())[PROFILE_HASH_KEY]
-        self.assertNotEqual(changed, told)
-        profile = await client.auth_profiles.GetOwnProfile(
-            profiles_pb2.GetOwnProfileRequest(), metadata=bearer
-        )
-        self.assertEqual(
-            (dict(profile.permissions)["auth.sessions"] & 28, profile.hash),
-            (28, changed),
-        )
-        # the anonymous caller has no profile to tell
-        metadata_call = client.auth_metadata.GetMetadata(
-            metadata_pb2.GetMetadataRequest()
-        )
-        await metadata_call
-        self.assertNotIn(
-            PROFILE_HASH_KEY, dict(await metadata_call.trailing_metadata())
         )
 
-    async def test_a_user_sets_its_own_attribute_and_reads_it(self) -> None:
-        client = await self.connect(TstNicknameProject)
-        nickname = client.auth_methods_nickname
-        await nickname.SignUp(
-            nickname_pb2.SignUpRequest(nickname="Alice", password="pass word pass word")
-        )
-        signed_in = (
-            await nickname.SignIn(
-                nickname_pb2.SignInRequest(
-                    nickname="alice", password="pass word pass word"
-                )
+    async def test_every_reply_tells_the_hash_of_the_profile_of_the_caller(
+        self,
+    ) -> None:
+        client = await self.connect()
+        alice = await self.add_user("alice")
+
+        async def read_hash() -> str:
+            call = client.auth_sessions.ListOwnSessions(
+                sessions_pb2.ListOwnSessionsRequest(), metadata=alice.bearer
             )
-        ).result.signed_in
-        bearer = [("authorization", f"Bearer {signed_in.token}")]
-        name = "auth.profiles.display_name"
-        metadata = await client.auth_metadata.GetMetadata(
-            metadata_pb2.GetMetadataRequest()
+            await call
+            return str(dict(await call.trailing_metadata())[PROFILE_HASH_KEY])
+
+        before = await self.get_profile(alice.bearer)
+        self.assertEqual(await read_hash(), before.hash)
+        # a group joined: the caller holds more, its next reply tells another
+        operations = self.project.operations
+        await operations.runner.run(
+            self.project.auth.access.members.op_add,
+            AuthMembership(group="auth.sessions.grp_admins", profile_uid=alice.uid),
+            operations.create_metadata(caller=ROOT),
         )
+        changed = await read_hash()
+        self.assertNotEqual(changed, before.hash)
+        after = await self.get_profile(alice.bearer)
+        self.assertEqual(after.hash, changed)
         self.assertEqual(
-            list(metadata.profile_attrs),
-            [
-                attrs_pb2.AttrInfo(
-                    name=name,
-                    kind=attrs_pb2.ATTR_KIND_STR,
-                    purpose=attrs_pb2.ATTR_PURPOSE_FUNCTIONAL,
-                )
-            ],
+            (before.permissions["auth.sessions"], after.permissions["auth.sessions"]),
+            (3, 31),
         )
-        attrs = client.auth_profiles_attrs
-        value = attrs_pb2.AttrValue(name=name, str_value="Alice")
-        await attrs.SetOwnAttr(
-            profile_attrs_pb2.SetOwnAttrRequest(value=value), metadata=bearer
-        )
-        profile = await client.auth_profiles.GetOwnProfile(
-            profiles_pb2.GetOwnProfileRequest(), metadata=bearer
-        )
-        self.assertEqual(list(profile.attr_values), [value])
-        for request, reason, error_metadata in (
+        # who has no profile is told none
+        call = client.auth_metadata.GetMetadata(metadata_pb2.GetMetadataRequest())
+        await call
+        self.assertNotIn(PROFILE_HASH_KEY, dict(await call.trailing_metadata()))
+
+    async def test_a_user_sets_its_own_attribute_and_unsets_it(self) -> None:
+        client = await self.connect()
+        bearer = (await self.add_user("alice")).bearer
+        set_own = client.auth_profiles_attrs.SetOwnAttr
+        value = attrs_pb2.AttrValue(name=NAME, str_value="Alice")
+        # a value of no variant unsets it
+        for given, kept in ((value, [value]), (attrs_pb2.AttrValue(name=NAME), [])):
+            request = profile_attrs_pb2.SetOwnAttrRequest(value=given)
+            await set_own(request, metadata=bearer)
+            profile = await self.get_profile(bearer)
+            self.assertEqual(list(profile.attr_values), kept)
+        for wrong, code, reason, metadata in (
             (
                 attrs_pb2.AttrValue(name="auth.profiles.avatar", str_value="x"),
+                grpc.StatusCode.NOT_FOUND,
                 "ATTR_NOT_FOUND",
                 {"name": "auth.profiles.avatar"},
             ),
             (
-                attrs_pb2.AttrValue(name=name, int_value=7),
+                attrs_pb2.AttrValue(name=NAME, int_value=7),
+                grpc.StatusCode.INVALID_ARGUMENT,
                 "ATTR_INVALID",
-                {"attr": name, "reason": "kind"},
+                {"attr": NAME, "reason": "kind"},
             ),
             (
-                attrs_pb2.AttrValue(name=name, decimal_value="NaN"),
+                attrs_pb2.AttrValue(name=NAME, decimal_value="NaN"),
+                grpc.StatusCode.INVALID_ARGUMENT,
                 "ATTR_VALUE_INVALID",
-                {"name": name},
+                {"name": NAME},
             ),
         ):
-            with self.assertRaises(GrpcError) as error:
-                await attrs.SetOwnAttr(
-                    profile_attrs_pb2.SetOwnAttrRequest(value=request), metadata=bearer
+            with self.subTest(reason):
+                request = profile_attrs_pb2.SetOwnAttrRequest(value=wrong)
+                await self.assert_refused(
+                    set_own(request, metadata=bearer), code, reason, metadata
                 )
-            self.assertEqual(
-                (error.exception.reason, error.exception.metadata),
-                (reason, error_metadata),
-            )
-        # a value of no variant unsets it
-        await attrs.SetOwnAttr(
-            profile_attrs_pb2.SetOwnAttrRequest(value=attrs_pb2.AttrValue(name=name)),
-            metadata=bearer,
-        )
-        profile = await client.auth_profiles.GetOwnProfile(
-            profiles_pb2.GetOwnProfileRequest(), metadata=bearer
-        )
-        self.assertEqual(list(profile.attr_values), [])
 
-    async def test_the_support_sets_the_attribute_of_another(self) -> None:
-        client = await self.connect(TstNicknameProject)
-        nickname = client.auth_methods_nickname
-        uids, tokens = [], []
-        for name in ("Alice", "Bob"):
-            uids.append(
-                (
-                    await nickname.SignUp(
-                        nickname_pb2.SignUpRequest(
-                            nickname=name, password="pass word pass word"
-                        )
-                    )
-                ).result.signed_up.uid
-            )
-            tokens.append(
-                (
-                    await nickname.SignIn(
-                        nickname_pb2.SignInRequest(
-                            nickname=name, password="pass word pass word"
-                        )
-                    )
-                ).result.signed_in.token
-            )
-        await self.project.auth.storage.access.members.add(
-            AuthMembership(group="app.grp_support", profile_uid=uids[1])
+    async def test_the_attribute_of_another_is_set_by_who_may(self) -> None:
+        client = await self.connect()
+        alice = await self.add_user("alice")
+        admin = await self.add_user("eve", "app.grp_admins")
+        value = attrs_pb2.AttrValue(name=NAME, str_value="Al")
+        request = profile_attrs_pb2.SetAttrRequest(profile_uid=alice.uid, value=value)
+        set_attr = client.auth_profiles_attrs.SetAttr
+        await self.assert_refused(
+            set_attr(request, metadata=alice.bearer),
+            grpc.StatusCode.PERMISSION_DENIED,
+            "PERMISSION_DENIED",
         )
-        value = attrs_pb2.AttrValue(name="auth.profiles.display_name", str_value="Al")
-        await client.auth_profiles_attrs.SetAttr(
-            profile_attrs_pb2.SetAttrRequest(profile_uid=uids[0], value=value),
-            metadata=[("authorization", f"Bearer {tokens[1]}")],
-        )
-        profile = await client.auth_profiles.GetOwnProfile(
-            profiles_pb2.GetOwnProfileRequest(),
-            metadata=[("authorization", f"Bearer {tokens[0]}")],
-        )
+        await set_attr(request, metadata=admin.bearer)
+        profile = await self.get_profile(alice.bearer)
         self.assertEqual(list(profile.attr_values), [value])

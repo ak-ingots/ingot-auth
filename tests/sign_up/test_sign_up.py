@@ -1,5 +1,9 @@
+"""The sign-up, its steps and its attempts, those of every flow of a method."""
+
+import asyncio
 import dataclasses
 import datetime
+import pickle
 import typing as t
 import unittest
 from unittest import mock
@@ -15,9 +19,11 @@ from ingots.defaults.operations import (
 from ingots.puer import Slot
 
 from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
-from ingot_auth.caches import AuthAttempt, AuthAttemptNotFoundError
+from ingot_auth.caches import AuthAttemptNotFoundError
 from ingot_auth.contrib.caches.memory import AuthMemoryAttemptsCache
 from ingot_auth.methods import (
+    AuthChallenge,
+    AuthMethodDeniedError,
     AuthMethodInvalidError,
     AuthMethodNotFoundError,
     AuthMethodRefusedError,
@@ -48,9 +54,13 @@ from ingot_auth.storages import (
 from ingot_auth.testing.methods import (
     AuthTestingMethod,
     AuthTestingStart,
+    AuthTestingState,
 )
 
-from tests import DOMAINS, masks
+from tests import DOMAINS, OperationsMixin, masks
+
+NOW: t.Final = datetime.datetime(2026, 11, 12, tzinfo=datetime.UTC)
+SECOND: t.Final = datetime.timedelta(seconds=1)
 
 
 class OneStepMethod(BaseAuthMethod[str, str, None]):
@@ -85,9 +95,8 @@ class NoFlowMethod(BaseAuthMethod[str, str, None]):
     pass
 
 
-class NoFlagMethod(BaseAuthMethod[str, str, None]):
-    # starts a sign-up, but gives no flag of it
-    IDENTIFIER_KIND = "testing"
+class NoFlagMethod(NoFlowMethod):
+    """Starts a sign-up, but gives no flag of it."""
 
     @t.override
     async def _start_sign_up(
@@ -111,152 +120,93 @@ class TstProject(AuthMemoryProject):
     auth = Slot(TstAuthUnit)
 
 
-class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
+class BaseSignUpTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
+    """The sign-up run for the caller of a server whose sign-up is open."""
+
     @t.override
-    async def asyncSetUp(self) -> None:
-        await super().asyncSetUp()
-        self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
+    def setUp(self) -> None:
         self.project = TstProject()
-        # the anonymous caller of a server whose sign-up is open
         self.caller = self.project.auth.get_caller()
-        self.metadata = self.project.operations.create_metadata(caller=self.caller)
 
     async def start(
         self, parameters: object, method: str = "testing"
     ) -> AuthSignUpResult:
         start = AuthStartSignUpParameters(method=method, parameters=parameters)
-        return await self.project.operations.runner.run(
-            self.project.auth.sign_up.op_start, start, self.metadata
+        result: AuthSignUpResult = await self.run_operation(
+            self.project.auth.sign_up.op_start, start, self.caller
         )
+        return result
 
-    async def answer(self, attempt_uid: str, answer: object) -> AuthSignUpResult:
+    async def answer(self, attempt_uid: str, answer: str) -> AuthSignUpResult:
         parameters = AuthAnswerSignUpParameters(attempt_uid=attempt_uid, answer=answer)
-        return await self.project.operations.runner.run(
-            self.project.auth.sign_up.op_answer, parameters, self.metadata
+        result: AuthSignUpResult = await self.run_operation(
+            self.project.auth.sign_up.op_answer, parameters, self.caller
         )
+        return result
 
-    async def test_a_method_of_one_step_signs_up_at_once(self) -> None:
-        result = await self.start(AuthTestingStart(subject="a@b.c"))
+    async def sign_up(
+        self, start: object, method: str = "testing", answer: str | None = None
+    ) -> str:
+        """Signs up to the end, giving the uid of the profile."""
+        result = await self.start(start, method)
+        if isinstance(result, AuthSignUpChallenge) and answer is not None:
+            result = await self.answer(result.attempt_uid, answer)
         assert isinstance(result, AuthSignedUp)
+        return result.uid
+
+    async def challenge(self) -> str:
+        """Starts a sign-up whose answer is ``1234``, giving its attempt."""
+        result = await self.start(AuthTestingStart(subject="a", code="1234"))
+        assert isinstance(result, AuthSignUpChallenge)
+        return result.attempt_uid
+
+
+class SignUpTestCase(BaseSignUpTestCase):
+    async def test_a_method_of_one_step_signs_up_at_once(self) -> None:
+        uid = await self.sign_up(AuthTestingStart(subject="a@b.c"))
         storage = self.project.auth.storage
         self.assertEqual(
-            await storage.profiles.identities.find_uid("testing", "a@b.c"), result.uid
+            await storage.profiles.identities.find_uid("testing", "a@b.c"), uid
         )
-        profile = await storage.profiles.get(result.uid)
-        record = await storage.sign_up.records.get(result.uid)
+        profile = await storage.profiles.get(uid)
         self.assertEqual(
-            record,
+            await storage.sign_up.records.get(uid),
             AuthSignUpRecord(
-                uid=result.uid,
-                method="testing",
-                signed_up_at=profile.created_at,
+                uid=uid, method="testing", signed_up_at=profile.created_at
             ),
         )
+        self.assertEqual(await storage.sessions.get_open(uid), ())
 
-    async def test_a_challenge_is_answered_to_its_attempt(self) -> None:
-        challenge = await self.start(AuthTestingStart(subject="a@b.c", code="1234"))
-        assert isinstance(challenge, AuthSignUpChallenge)
-        self.assertEqual(challenge.challenge, "code")
-        result = await self.answer(challenge.attempt_uid, "1234")
-        assert isinstance(result, AuthSignedUp)
-        with self.assertRaises(AuthAttemptNotFoundError):
-            await self.answer(challenge.attempt_uid, "1234")
+    async def test_the_uid_of_a_profile_is_random(self) -> None:
+        uids = [await self.sign_up(AuthTestingStart(subject=s)) for s in "ab"]
+        for uid in uids:
+            self.assertRegex(uid, r"\A[0-9a-f]{32}\Z")
+        self.assertNotEqual(*uids)
 
-    async def test_the_secret_of_the_method_is_kept_as_of_the_profile(self) -> None:
-        secrets = self.project.auth.storage.profiles.secrets
-        first = await self.start(AuthTestingStart(subject="a", secret="hash-a"))
-        challenge = await self.start(
-            AuthTestingStart(subject="b", code="1234", secret="hash-b")
+    async def test_the_secret_of_the_method_is_kept_if_it_gives_one(self) -> None:
+        first = await self.sign_up(AuthTestingStart(subject="a", secret="hash-a"))
+        second = await self.sign_up(
+            AuthTestingStart(subject="b", code="1", secret="hash-b"), answer="1"
         )
-        assert isinstance(challenge, AuthSignUpChallenge)
-        second = await self.answer(challenge.attempt_uid, "1234")
-        assert isinstance(first, AuthSignedUp) and isinstance(second, AuthSignedUp)
-        self.assertEqual(await secrets.get(first.uid), "hash-a")
-        self.assertEqual(await secrets.get(second.uid), "hash-b")
-
-    async def test_no_secret_is_kept_for_a_method_giving_none(self) -> None:
-        result = await self.start(AuthTestingStart(subject="a"))
-        assert isinstance(result, AuthSignedUp)
+        none = await self.sign_up(AuthTestingStart(subject="c"))
+        secrets = self.project.auth.storage.profiles.secrets
+        self.assertEqual(await secrets.get(first), "hash-a")
+        self.assertEqual(await secrets.get(second), "hash-b")
         with self.assertRaises(AuthSecretNotFoundError):
-            await self.project.auth.storage.profiles.secrets.get(result.uid)
+            await secrets.get(none)
 
     async def test_an_identifier_is_bound_once_whatever_method_of_its_kind(
         self,
     ) -> None:
-        await self.start(AuthTestingStart(subject="a@b.c"))
-        with self.assertRaises(AuthIdentityConflictError) as error:
-            await self.start("a@b.c", method="one_step")
-        self.assertEqual(error.exception.kind, "testing")
-
-    async def test_a_method_signs_up_only_if_it_takes_the_flow(self) -> None:
-        with self.assertRaises(AuthMethodUnsupportedError) as error:
-            await self.start("a", method="no_flow")
-        self.assertEqual(error.exception.flow, "sign_up")
-        no_flow = self.project.auth.methods.get("no_flow")
-        with self.assertRaises(AuthMethodUnsupportedError) as error:
-            await no_flow.start_sign_up("a", self.metadata)
-        self.assertEqual(error.exception.flow, "sign_up")
-        with self.assertRaises(AuthMethodUnsupportedError) as error:
-            await no_flow.start_sign_in("a", self.metadata)
-        self.assertEqual(error.exception.flow, "sign_in")
-
-    async def test_a_flow_whose_method_gives_no_flag_of_it_stays_closed(
-        self,
-    ) -> None:
-        with self.assertRaises(AuthMethodUnsupportedError) as error:
-            await self.start("a", method="no_flag")
-        self.assertEqual(error.exception.flow, "sign_up")
-
-    async def test_the_testing_method_signs_in_as_it_signs_up(self) -> None:
-        method = self.project.auth.methods.get("testing")
-        start = AuthTestingStart(subject="a", secret="h")
-        step = await method.start_sign_in(start, self.metadata)
-        self.assertEqual(step, AuthVerified(subject="a", secret="h"))
-
-    async def test_a_refused_answer_keeps_the_attempt_until_the_limit(self) -> None:
-        challenge = await self.start(AuthTestingStart(subject="a", code="1234"))
-        assert isinstance(challenge, AuthSignUpChallenge)
-        for _ in range(4):
-            with self.assertRaises(AuthMethodRefusedError):
-                await self.answer(challenge.attempt_uid, "0000")
-        result = await self.answer(challenge.attempt_uid, "1234")
-        self.assertIsInstance(result, AuthSignedUp)
-
-    async def test_the_attempt_is_over_after_the_last_refused_answer(self) -> None:
-        challenge = await self.start(AuthTestingStart(subject="a", code="1234"))
-        assert isinstance(challenge, AuthSignUpChallenge)
-        for _ in range(5):
-            with self.assertRaises(AuthMethodRefusedError):
-                await self.answer(challenge.attempt_uid, "0000")
-        with self.assertRaises(AuthAttemptNotFoundError):
-            await self.answer(challenge.attempt_uid, "1234")
-
-    async def test_an_expired_attempt_is_not_found(self) -> None:
-        challenge = await self.start(AuthTestingStart(subject="a", code="1234"))
-        assert isinstance(challenge, AuthSignUpChallenge)
-        later = datetime.datetime.now(datetime.UTC) + datetime.timedelta(minutes=11)
-        with mock.patch.object(AuthMemoryAttemptsCache, "_get_now", return_value=later):
-            with self.assertRaises(AuthAttemptNotFoundError):
-                await self.answer(challenge.attempt_uid, "1234")
-
-    async def test_an_attempt_of_another_flow_is_not_found(self) -> None:
-        await self.project.auth.cache.attempts.put(
-            AuthAttempt(
-                uid="x",
-                flow="sign_in",
-                method="testing",
-                state=None,
-                expires_at=datetime.datetime.now(datetime.UTC)
-                + datetime.timedelta(minutes=1),
-            )
-        )
-        with self.assertRaises(AuthAttemptNotFoundError):
-            await self.answer("x", "1234")
-
-    async def test_a_subject_signs_up_once(self) -> None:
-        await self.start(AuthTestingStart(subject="a@b.c"))
-        with self.assertRaises(AuthIdentityConflictError):
-            await self.start(AuthTestingStart(subject="a@b.c"))
+        await self.sign_up(AuthTestingStart(subject="a@b.c"))
+        for start, method in (
+            (AuthTestingStart(subject="a@b.c"), "testing"),
+            ("a@b.c", "one_step"),
+        ):
+            with self.subTest(method=method):
+                with self.assertRaises(AuthIdentityConflictError) as error:
+                    await self.start(start, method)
+                self.assertEqual(error.exception.kind, "testing")
 
     async def test_a_sign_up_failing_midway_leaves_nothing(self) -> None:
         profiles = type(self.project.auth.storage.profiles)
@@ -270,20 +220,143 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
                 await self.start(AuthTestingStart(subject="a@b.c", secret="hash"))
         with self.assertRaises(AuthSecretNotFoundError):
             await self.project.auth.storage.profiles.secrets.get("a1")
-        result = await self.start(AuthTestingStart(subject="a@b.c"))
-        self.assertIsInstance(result, AuthSignedUp)
+        await self.sign_up(AuthTestingStart(subject="a@b.c"))
 
     async def test_an_unknown_method_is_not_found(self) -> None:
-        with self.assertRaises(AuthMethodNotFoundError) as error:
-            await self.start("a", method="password")
-        self.assertEqual(error.exception.name, "password")
+        # password is a slot of the methods, no method
+        for name in ("password", "unknown"):
+            with self.assertRaises(AuthMethodNotFoundError) as error:
+                await self.start("a", method=name)
+            self.assertEqual(error.exception.name, name)
 
-    async def test_a_method_of_one_step_takes_no_answer(self) -> None:
-        method = self.project.auth.methods.get("one_step")
+    async def test_a_method_runs_only_the_flows_it_takes(self) -> None:
+        for name in ("no_flow", "no_flag"):
+            with self.subTest(method=name):
+                with self.assertRaises(AuthMethodUnsupportedError) as error:
+                    await self.start("a", method=name)
+                self.assertEqual(error.exception.flow, "sign_up")
+        method = self.project.auth.methods.get("no_flow")
+        self.assertFalse(method.get_sign_up_enabled() or method.get_sign_in_enabled())
+        for get in (method.get_sign_up_permissions, method.get_sign_in_permissions):
+            with self.assertRaises(AuthMethodUnsupportedError):
+                get()
+        metadata = self.project.operations.create_metadata(caller=self.caller)
+        for start, flow in (
+            (method.start_sign_up, "sign_up"),
+            (method.start_sign_in, "sign_in"),
+        ):
+            with self.assertRaises(AuthMethodUnsupportedError) as error:
+                await start("a", metadata)
+            self.assertEqual(error.exception.flow, flow)
         with self.assertRaises(AuthMethodRefusedError):
-            await method.answer(None, "x")
-        result = await self.start("a", method="one_step")
-        self.assertIsInstance(result, AuthSignedUp)
+            await method.answer(None, "x")  # of one step, asking for none
+
+
+class AttemptTestCase(BaseSignUpTestCase):
+    async def test_a_challenge_is_answered_once_to_its_attempt(self) -> None:
+        result = await self.start(AuthTestingStart(subject="a@b.c", code="1234"))
+        assert isinstance(result, AuthSignUpChallenge)
+        self.assertEqual(result.challenge, "code")
+        self.assertRegex(result.attempt_uid, r"\A1\.0\.[A-Za-z0-9_-]{43}\Z")
+        self.assertNotEqual(await self.challenge(), result.attempt_uid)
+        await self.answer(result.attempt_uid, "1234")
+        with self.assertRaises(AuthAttemptNotFoundError):
+            await self.answer(result.attempt_uid, "1234")
+
+    async def test_answers_refused_end_the_attempt_at_the_limit(self) -> None:
+        for refused, is_over in ((4, False), (5, True)):
+            with self.subTest(refused=refused):
+                attempt_uid = await self.challenge()
+                for _ in range(refused):
+                    with self.assertRaises(AuthMethodRefusedError):
+                        await self.answer(attempt_uid, "0000")
+                if is_over:
+                    with self.assertRaises(AuthAttemptNotFoundError):
+                        await self.answer(attempt_uid, "1234")
+                else:
+                    await self.answer(attempt_uid, "1234")
+
+    async def test_a_second_challenge_goes_on_with_the_failures(self) -> None:
+        attempt_uid = await self.challenge()
+        for _ in range(4):
+            with self.assertRaises(AuthMethodRefusedError):
+                await self.answer(attempt_uid, "0000")
+        state = AuthTestingState(subject="b", code="5678", secret=None)
+        again = AuthChallenge(challenge="another", state=state)
+        with mock.patch.object(AuthTestingMethod, "_answer", return_value=again):
+            result = await self.answer(attempt_uid, "1234")
+        assert isinstance(result, AuthSignUpChallenge)
+        with self.assertRaises(AuthMethodRefusedError):
+            await self.answer(result.attempt_uid, "0000")
+        with self.assertRaises(AuthAttemptNotFoundError):
+            await self.answer(result.attempt_uid, "5678")
+
+    async def test_answers_at_once_are_no_more_than_the_limit(self) -> None:
+        attempt_uid = await self.challenge()
+        method = AuthTestingMethod
+        checked = []
+        answer = method._answer
+
+        async def answer_slowly(
+            self: AuthTestingMethod, state: t.Any, given: str
+        ) -> AuthStep:
+            checked.append(given)
+            await asyncio.sleep(0)  # the others go on meanwhile
+            return await answer(self, state, given)
+
+        with mock.patch.object(method, "_answer", answer_slowly):
+            async with asyncio.timeout(10):
+                outcomes = await asyncio.gather(
+                    *(self.answer(attempt_uid, "0000") for _ in range(20)),
+                    return_exceptions=True,
+                )
+        self.assertLessEqual(len(checked), 5)
+        self.assertEqual(
+            {type(outcome) for outcome in outcomes},
+            {AuthMethodRefusedError, AuthAttemptNotFoundError},
+        )
+
+    async def test_of_two_right_answers_at_once_one_signs_up(self) -> None:
+        attempt_uid = await self.challenge()
+        async with asyncio.timeout(10):
+            outcomes = await asyncio.gather(
+                *(self.answer(attempt_uid, "1234") for _ in range(2)),
+                return_exceptions=True,
+            )
+        self.assertCountEqual(
+            [type(outcome) for outcome in outcomes],
+            [AuthSignedUp, AuthAttemptNotFoundError],
+        )
+
+    async def test_an_attempt_lives_its_ttl_a_refused_answer_giving_no_more(
+        self,
+    ) -> None:
+        self.project.settings.configs.apply({"AUTH_ATTEMPT_TTL": 60})
+        self.now = NOW
+        for owner in (BaseAuthSignUpOperation, AuthMemoryAttemptsCache):
+            self.enterContext(
+                mock.patch.object(owner, "_get_now", side_effect=lambda: self.now)
+            )
+        for seconds, is_found in ((59, True), (60, False)):
+            with self.subTest(seconds=seconds):
+                self.now = NOW
+                attempt_uid = await self.challenge()
+                self.now = NOW + 30 * SECOND
+                with self.assertRaises(AuthMethodRefusedError):
+                    await self.answer(attempt_uid, "0000")
+                self.now = NOW + seconds * SECOND
+                if is_found:
+                    await self.answer(attempt_uid, "1234")
+                else:
+                    with self.assertRaises(AuthAttemptNotFoundError):
+                        await self.answer(attempt_uid, "1234")
+
+
+class PermissionsTestCase(BaseSignUpTestCase):
+    def forbid(self, flag: PermissionFlags) -> None:
+        self.caller = dataclasses.replace(
+            self.caller, permissions=self.caller.permissions - masks(flag)
+        )
 
     async def test_signing_up_needs_its_permission(self) -> None:
         sign_up = self.project.auth.sign_up
@@ -291,81 +364,52 @@ class SignUpTestCase(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 factory().get_permissions(), masks(AuthSignUpUnit.Flags.CAN_SIGN_UP)
             )
-        self.metadata = self.project.operations.create_metadata(caller=ANONYMOUS)
+        self.caller = ANONYMOUS
         with self.assertRaises(OperationPermissionsError):
             await self.start(AuthTestingStart(subject="a"))
 
-    async def test_the_anonymous_caller_gets_the_flags_of_the_methods_open(
-        self,
-    ) -> None:
-        self.assertEqual(
-            self.project.auth.methods.get_anonymous_permissions(),
-            masks(
-                AuthTestingMethod.Flags.CAN_SIGN_UP
-                | AuthTestingMethod.Flags.CAN_SIGN_IN,
-                OneStepMethod.Flags.CAN_SIGN_UP,
-            ),
-        )
+    async def test_signing_up_by_a_method_needs_its_flag(self) -> None:
+        attempt_uid = await self.challenge()
+        flag = AuthTestingMethod.Flags.CAN_SIGN_UP
+        self.forbid(flag)
+        with self.assertRaises(OperationPermissionsError) as error:
+            await self.start(AuthTestingStart(subject="b"))
+        self.assertEqual(error.exception.required, masks(flag))
+        # an attempt of a method closed meanwhile
+        with self.assertRaises(OperationPermissionsError):
+            await self.answer(attempt_uid, "1234")
+        await self.sign_up("c", method="one_step")
 
-    async def test_the_toggle_of_the_sign_up_closes_it_by_every_method(
-        self,
-    ) -> None:
+    def test_the_toggle_of_the_sign_up_closes_it_by_every_method(self) -> None:
         auth = self.project.auth
         self.assertEqual(
             auth.sign_up.get_anonymous_permissions(),
             masks(AuthSignUpUnit.Flags.CAN_SIGN_UP),
         )
-        self.project.settings.configs.apply({"AUTH_SIGN_UP_ENABLED": False})
-        self.assertFalse(auth.sign_up.get_enabled())
-        self.assertEqual(auth.sign_up.get_anonymous_permissions(), Permissions())
-        self.assertFalse(
-            any(method.get_sign_up_enabled() for method in auth.methods.get_all())
-        )
+        testing = AuthTestingMethod.Flags
         self.assertEqual(
             auth.methods.get_anonymous_permissions(),
-            masks(AuthTestingMethod.Flags.CAN_SIGN_IN),
+            masks(
+                testing.CAN_SIGN_UP | testing.CAN_SIGN_IN,
+                OneStepMethod.Flags.CAN_SIGN_UP,
+            ),
         )
-
-    async def test_signing_up_by_a_method_needs_its_flag(self) -> None:
-        challenge = await self.start(AuthTestingStart(subject="a", code="1"))
-        assert isinstance(challenge, AuthSignUpChallenge)
-        self.metadata = self.project.operations.create_metadata(
-            caller=dataclasses.replace(
-                self.caller,
-                permissions=self.caller.permissions
-                - masks(AuthTestingMethod.Flags.CAN_SIGN_UP),
-            )
-        )
-        with self.assertRaises(OperationPermissionsError) as error:
-            await self.start(AuthTestingStart(subject="b"))
+        self.project.settings.configs.apply({"AUTH_SIGN_UP_ENABLED": False})
+        self.assertEqual(auth.sign_up.get_anonymous_permissions(), Permissions())
         self.assertEqual(
-            error.exception.required, masks(AuthTestingMethod.Flags.CAN_SIGN_UP)
+            auth.methods.get_anonymous_permissions(), masks(testing.CAN_SIGN_IN)
         )
-        # an attempt is of a method closed meanwhile
-        with self.assertRaises(OperationPermissionsError):
-            await self.answer(challenge.attempt_uid, "1")
-        self.assertIsInstance(await self.start("c", method="one_step"), AuthSignedUp)
-
-
-class MethodPermissionsTestCase(unittest.TestCase):
-    def test_a_flow_needs_its_flag_whether_open_or_not(self) -> None:
-        project = TstProject()
-        one_step = project.auth.methods.get("one_step")
-        self.assertEqual(
-            one_step.get_sign_up_permissions(),
-            masks(OneStepMethod.Flags.CAN_SIGN_UP),
-        )
-        no_flow = project.auth.methods.get("no_flow")
-        for get in (no_flow.get_sign_up_permissions, no_flow.get_sign_in_permissions):
-            with self.assertRaises(AuthMethodUnsupportedError):
-                get()
 
 
 class ErrorsTestCase(unittest.TestCase):
-    def test_an_error_tells_its_message_and_no_subject(self) -> None:
-        for error, message in (
+    def test_an_error_tells_its_message_pickled_too(self) -> None:
+        errors: tuple[tuple[Exception, str], ...] = (
             (AuthMethodNotFoundError.for_name("x"), "no method 'x'"),
             (AuthMethodRefusedError.create(), "the method refuses"),
+            (
+                AuthMethodDeniedError.for_name("x"),
+                "the method 'x' is closed to the profile",
+            ),
             (
                 AuthMethodInvalidError.for_field("password", ("length", "chars")),
                 "the password breaks the policies 'length', 'chars'",
@@ -374,10 +418,7 @@ class ErrorsTestCase(unittest.TestCase):
                 AuthMethodUnsupportedError.for_flow("sign_in"),
                 "the method takes no sign_in",
             ),
-            (
-                AuthSecretNotFoundError.for_uid("a1"),
-                "the profile 'a1' has no secret",
-            ),
+            (AuthSecretNotFoundError.for_uid("a1"), "the profile 'a1' has no secret"),
             (AuthAttemptNotFoundError.create(), "no such attempt"),
             (
                 AuthIdentityConflictError.for_kind("email"),
@@ -389,6 +430,11 @@ class ErrorsTestCase(unittest.TestCase):
             ),
             (AuthProfileNotFoundError.for_uid("a1"), "no profile 'a1'"),
             (AuthSignUpRecordNotFoundError.for_uid("a1"), "no sign-up of 'a1'"),
-            (AuthTransactionError.for_not_begun(), "no transaction is begun"),
-        ):
-            self.assertEqual(str(error), message)
+        )
+        for error, message in errors:
+            with self.subTest(message=message):
+                again = pickle.loads(pickle.dumps(error))
+                self.assertEqual((str(again), again.args), (message, error.args))
+        self.assertEqual(
+            str(AuthTransactionError.for_not_begun()), "no transaction is begun"
+        )

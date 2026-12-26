@@ -10,6 +10,8 @@ from ingots.puer import Slot, Unit
 from ingot_auth.api.attrs.errors import AuthAttrValueInvalidError
 from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.api.attrs.values import (
+    build_attr_info_message,
+    build_attr_purposes,
     build_attr_value,
     build_attr_value_message,
     build_attr_values,
@@ -118,6 +120,19 @@ class AttrValuesTestCase(unittest.TestCase):
         values: dict[str, AuthAttrValue] = {"a": 1, "b": "x"}
         messages = [build_attr_value_message(n, v) for n, v in values.items()]
         self.assertEqual(build_attr_values(messages), values)
+
+    def test_every_purpose_has_its_message_one_not_known_passed_by(self) -> None:
+        messages = [
+            build_attr_info_message(
+                AuthAttrInfo(name="a", kind="str", purpose=purpose)
+            ).purpose
+            for purpose in AuthAttrPurpose
+        ]
+        self.assertEqual(len(set(messages)), len(AuthAttrPurpose))
+        for purpose, message in zip(AuthAttrPurpose, messages, strict=True):
+            self.assertEqual(build_attr_purposes([message]), {purpose})
+        unspecified = attrs_pb2.ATTR_PURPOSE_UNSPECIFIED
+        self.assertEqual(build_attr_purposes([unspecified]), frozenset())
 
     def test_what_is_no_value_of_a_kind_is_refused(self) -> None:
         for messages in (

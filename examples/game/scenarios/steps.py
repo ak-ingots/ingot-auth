@@ -28,6 +28,8 @@ from .project import ScenariosProject
 
 # the mail of a code goes in the background: how long a scenario waits for it
 MAIL_TIMEOUT = 10.0
+# a command of the operator starts a process in its container
+COMMAND_TIMEOUT = 60.0
 
 # the password of every player of a scenario: its strength is not under test
 PASSWORD = "s3cret-password"
@@ -138,7 +140,12 @@ class Operator:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-        out, err = await process.communicate()
+        try:
+            async with asyncio.timeout(COMMAND_TIMEOUT):
+                out, err = await process.communicate()
+        except TimeoutError:
+            process.kill()
+            raise
         return t.cast(int, process.returncode), out.decode(), err.decode()
 
 
