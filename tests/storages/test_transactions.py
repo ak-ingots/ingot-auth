@@ -1,5 +1,6 @@
 """The events held by a transaction of the storage: the facade of the core."""
 
+import asyncio
 import dataclasses
 import typing as t
 import unittest
@@ -74,36 +75,31 @@ class TransactionEventsTestCase(unittest.IsolatedAsyncioTestCase):
         shop = self.project.shop
         self.project.events.publish(shop.ev_written, Written(uid=uid), self.metadata)
 
-    async def test_a_commit_sends_the_events_of_its_block(self) -> None:
-        async with self.project.auth.storage.transaction(owner=None):
-            self.publish("a")
+    async def get_seen(self) -> list[str]:
+        async with asyncio.timeout(10):
             await self.project.events.join()
-            self.assertEqual(self.project.shop.seen, [])
-        await self.project.events.join()
-        self.assertEqual(self.project.shop.seen, ["a"])
+        return self.project.shop.seen
+
+    async def test_the_events_go_once_the_outermost_block_commits(self) -> None:
+        storage = self.project.auth.storage
+        async with storage.transaction(owner=None):
+            async with storage.transaction(owner=None):
+                self.publish("a")
+            self.assertEqual(await self.get_seen(), [])
+        self.assertEqual(await self.get_seen(), ["a"])
 
     async def test_a_rollback_drops_them(self) -> None:
-        with self.assertRaises(LookupError):
-            async with self.project.auth.storage.transaction(owner=None):
-                self.publish("a")
-                raise LookupError
-        await self.project.events.join()
-        self.assertEqual(self.project.shop.seen, [])
+        for error_cls in (LookupError, asyncio.CancelledError):
+            with self.subTest(error=error_cls.__name__):
+                with self.assertRaises(error_cls):
+                    async with self.project.auth.storage.transaction(owner=None):
+                        self.publish("a")
+                        raise error_cls
+                self.assertEqual(await self.get_seen(), [])
 
     async def test_a_failed_commit_drops_them(self) -> None:
         self.project = FailingProject()
         with self.assertRaises(ConnectionError):
             async with self.project.auth.storage.transaction(owner=None):
                 self.publish("a")
-        await self.project.events.join()
-        self.assertEqual(self.project.shop.seen, [])
-
-    async def test_a_block_inside_another_sends_with_the_other(self) -> None:
-        storage = self.project.auth.storage
-        async with storage.transaction(owner=None):
-            async with storage.transaction(owner=None):
-                self.publish("a")
-            await self.project.events.join()
-            self.assertEqual(self.project.shop.seen, [])
-        await self.project.events.join()
-        self.assertEqual(self.project.shop.seen, ["a"])
+        self.assertEqual(await self.get_seen(), [])

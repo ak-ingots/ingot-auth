@@ -1,148 +1,93 @@
-"""The projects, the servers and the clients of the tests over gRPC."""
+"""The project of the tests over gRPC, its server, its client and its users."""
 
-import datetime
 import socket
 import typing as t
 import unittest
+from collections.abc import Iterator
 
+import grpc
 from grpc import aio
 from ingot_grpcio import GrpcProject
 from ingot_grpcio.cli import GrpcCliUnit
 from ingot_grpcio.grpc import GrpcUnit
 from ingot_grpcio.grpc.clients import DefaultGrpcClient, GrpcClientsUnit
+from ingot_grpcio.grpc.errors import GrpcError
 from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
-from ingot_grpcio.grpc.services import GrpcService
 from ingot_grpcio.logging import GrpcLoggingUnit
 from ingot_grpcio.settings import GrpcSettingsUnit
 from ingot_grpcio.settings.configs import GrpcConfigs
-from ingots.defaults.operations import Caller, Permissions
-from ingots.defaults.settings.configs import BoolConfig
+from ingots.defaults.operations import Permissions
 from ingots.puer import Slot
 from ingots.testing import ProjectFixture
 
 from ingot_auth import AuthProject
-from ingot_auth.__main__ import (
-    AuthMemoryMailUnit,
-    AuthMemorySessionsUnit,
-    AuthMemorySignInUnit,
-    AuthMonthlyMemoryStorage,
-)
-from ingot_auth.access.groups import (
-    AuthGroup,
-    AuthGroupsOwner,
-    AuthGroupsUnit,
-    AuthSystemGroup,
-)
-from ingot_auth.access.members import (
-    AuthMembersUnit,
-)
-from ingot_auth.api.access.groups.v1 import (
-    groups_pb2_grpc,
-)
-from ingot_auth.api.access.members.v1 import (
-    members_pb2_grpc,
-)
-from ingot_auth.auth import AuthUnit
+from ingot_auth.__main__ import AuthMemoryMailUnit, AuthMemoryUnit
+from ingot_auth.access.groups import AuthGroup, AuthGroupsOwner
+from ingot_auth.access.members import AuthMembersUnit
+from ingot_auth.api.methods.nickname.v1 import nickname_pb2
 from ingot_auth.cli import AuthCliUnit
-from ingot_auth.contrib.caches.memory import AuthMemoryCache
-from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
 from ingot_auth.contrib.transports.grpcio import (
     AuthGrpcAdminBinding,
     AuthGrpcEmailCodeBinding,
     AuthGrpcErrorsUnit,
     AuthGrpcFlowsBinding,
-    AuthGrpcGroupsServicer,
-    AuthGrpcMembersServicer,
     AuthGrpcMetadataBinding,
     AuthGrpcNicknameBinding,
     AuthGrpcPasswordBinding,
     AuthGrpcPinBinding,
-    AuthGrpcSessionsBinding,
-    AuthGrpcSignOutBinding,
 )
 from ingot_auth.logging import AuthLoggingUnit
-from ingot_auth.metadata import (
-    AuthMetadataUnit,
-)
-from ingot_auth.methods import (
-    AuthMethodsUnit,
-    BaseAuthMethod,
-)
-from ingot_auth.methods.email_code import (
-    AuthEmailCodeConfigs,
-    AuthEmailCodeMethod,
-)
-from ingot_auth.methods.nickname import (
-    AuthNicknameConfigs,
-    AuthNicknameMethod,
-)
+from ingot_auth.methods import AuthMethodsUnit
+from ingot_auth.methods.email_code import AuthEmailCodeConfigs, AuthEmailCodeMethod
+from ingot_auth.methods.nickname import AuthNicknameConfigs, AuthNicknameMethod
 from ingot_auth.methods.password import AuthPassword, AuthScryptPasswordHasher
 from ingot_auth.profiles import AuthProfilesUnit
 from ingot_auth.profiles.attrs import AuthDisplayNameAttrUnit
 from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
-from ingot_auth.step_up import (
-    AuthEveryCallGuard,
-    AuthStepUpUnit,
-)
+from ingot_auth.step_up import AuthEveryCallGuard, AuthStepUpUnit
 from ingot_auth.step_up.pin import AuthPinUnit
+from ingot_auth.storages import AuthMembership
 
-from tests import ROOT, masks
+from tests import masks
 
-NOW: t.Final = datetime.datetime(2026, 11, 9, tzinfo=datetime.UTC)
-HOUR: t.Final = datetime.timedelta(hours=1)
-NOVEMBER: t.Final = "202611010000"  # the slice of NOW, by the month
-ADMIN: t.Final = Caller(
-    uid="admin",
-    permissions=masks(
-        *AuthGroupsUnit.Flags,
-        *AuthMembersUnit.Flags,
-    ),
-)
+PASSWORD: t.Final = "correct horse battery staple"
+Bearer: t.TypeAlias = list[tuple[str, str]]
 
 
-class AdminCaller:
-    async def _get_caller(self, context: aio.ServicerContext[t.Any, t.Any]) -> Caller:
-        return ADMIN
-
-
-class GroupsServicer(AdminCaller, AuthGrpcGroupsServicer):
-    pass
-
-
-class MembersServicer(AdminCaller, AuthGrpcMembersServicer):
-    pass
-
-
-class TstAdminBinding:
-    auth_access_groups = GrpcService(groups_pb2_grpc.GroupsStub, GroupsServicer)
-    auth_access_members = GrpcService(members_pb2_grpc.MembersStub, MembersServicer)
-
-
-class TstAnonymousServer(
-    AuthGrpcMetadataBinding, AuthGrpcAdminBinding, DefaultGrpcServer
-):
-    pass
-
-
-class TstServer(AuthGrpcMetadataBinding, TstAdminBinding, DefaultGrpcServer):
-    pass
-
-
-class TstClient(
-    AuthGrpcPinBinding,
+class TstServices(
     AuthGrpcMetadataBinding,
-    AuthGrpcAdminBinding,
     AuthGrpcNicknameBinding,
-    AuthGrpcPasswordBinding,
     AuthGrpcEmailCodeBinding,
     AuthGrpcFlowsBinding,
-    AuthGrpcSessionsBinding,
-    DefaultGrpcClient,
+    AuthGrpcPasswordBinding,
+    AuthGrpcPinBinding,
+    AuthGrpcAdminBinding,
 ):
+    """Every service of the auth, for the server and its client."""
+
+
+class TstServer(TstServices, DefaultGrpcServer):
     pass
 
 
-class TstConfigs(AuthConfigs, GrpcConfigs):
+class Deadline(aio.UnaryUnaryClientInterceptor):
+    """No call of a test waits forever."""
+
+    @t.override
+    async def intercept_unary_unary(
+        self, continuation: t.Any, client_call_details: t.Any, request: t.Any
+    ) -> t.Any:
+        return await continuation(client_call_details._replace(timeout=10), request)
+
+
+class TstClient(TstServices, DefaultGrpcClient):
+    @t.override
+    def _iter_interceptors(self) -> Iterator[aio.ClientInterceptor]:
+        yield from super()._iter_interceptors()
+        yield Deadline()
+
+
+class TstConfigs(AuthNicknameConfigs, AuthEmailCodeConfigs, AuthConfigs, GrpcConfigs):
     pass
 
 
@@ -155,127 +100,20 @@ class TstLoggingUnit(AuthLoggingUnit, GrpcLoggingUnit):
 
 
 class AdminsGroup(AuthGroup):
-    @t.override
-    def _get_permissions(self) -> Permissions:
-        return super()._get_permissions() | masks(*AuthMembersUnit.Flags)
-
-
-class ArchivistsGroup(AuthGroup):
-    """Who deletes the old slices: no group of the core grants it."""
+    """What no group of the core grants."""
 
     @t.override
     def _get_permissions(self) -> Permissions:
         return super()._get_permissions() | masks(
-            {"auth.activities.slices": 2, "auth.sessions.slices": 2}
+            *AuthMembersUnit.Flags,
+            AuthPinUnit.Flags.CAN_RESET,
+            {"auth.access.groups": 1, "auth.profiles.display_name": 4},
+            {"auth.activities.slices": 2, "auth.sessions.slices": 2},
         )
-
-
-class SupportGroup(AuthGroup):
-    """Who sets the name of any user."""
-
-    @t.override
-    def _get_permissions(self) -> Permissions:
-        return super()._get_permissions() | masks({"auth.profiles.display_name": 4})
 
 
 class TstAppUnit(AuthGroupsOwner):
     grp_admins = Slot(AdminsGroup)
-    grp_support = Slot(SupportGroup)
-    grp_archivists = Slot(ArchivistsGroup)
-
-
-class TstAuthUnit(AuthUnit):
-    storage = Slot(AuthMonthlyMemoryStorage)
-    cache = Slot(AuthMemoryCache)
-
-
-class TstClientsUnit(GrpcClientsUnit):
-    default = Slot(TstClient)
-
-
-class TstServersUnit(GrpcServersUnit):
-    default = Slot(TstServer)
-
-
-class TstAnonymousServersUnit(GrpcServersUnit):
-    default = Slot(TstAnonymousServer)
-
-
-class TstGrpcUnit(GrpcUnit):
-    errors = Slot(AuthGrpcErrorsUnit)
-    clients = Slot(TstClientsUnit)
-
-
-class TstAdminGrpcUnit(TstGrpcUnit):
-    servers = Slot(TstServersUnit)
-
-
-class TstAnonymousGrpcUnit(TstGrpcUnit):
-    servers = Slot(TstAnonymousServersUnit)
-
-
-class TstCliUnit(AuthCliUnit, GrpcCliUnit):
-    pass
-
-
-class TstProject(AuthProject, GrpcProject):
-    cli = Slot(TstCliUnit)
-    settings = Slot(TstSettingsUnit)
-    logging = Slot(TstLoggingUnit)
-    auth = Slot(TstAuthUnit)
-    grpc = Slot(TstGrpcUnit)
-    app = Slot(TstAppUnit)
-
-
-class TstAdminProject(TstProject):
-    grpc = Slot(TstAdminGrpcUnit)
-
-
-class TstAnonymousProject(TstProject):
-    grpc = Slot(TstAnonymousGrpcUnit)
-
-
-class ClosedSystemGroup(AuthSystemGroup):
-    """The metadata closed to anyone."""
-
-    @t.override
-    def _get_permissions(self) -> Permissions:
-        readers = masks(AuthMetadataUnit.Flags.CAN_READ)
-        return super()._get_permissions() - readers
-
-
-class ClosedAuthUnit(TstAuthUnit):
-    grp_system = Slot(ClosedSystemGroup)
-
-
-class TstClosedProject(TstAnonymousProject):
-    auth = Slot(ClosedAuthUnit)
-
-
-class NoFlowMethod(BaseAuthMethod[str, str, None]):
-    pass
-
-
-class TstMethodsUnit(AuthMethodsUnit):
-    nickname = Slot(AuthNicknameMethod)
-    no_flow = Slot(NoFlowMethod)
-
-
-class TstMethodsAuthUnit(TstAuthUnit):
-    methods = Slot(TstMethodsUnit)
-
-
-class TstMethodsConfigs(AuthNicknameConfigs, TstConfigs):
-    AUTH_SIGN_UP_NICKNAME_ENABLED = BoolConfig(False)
-
-
-class TstMethodsSettingsUnit(TstSettingsUnit):
-    configs = Slot(TstMethodsConfigs)
-
-
-class TstMethodsProject(TstAnonymousProject):
-    settings = Slot(TstMethodsSettingsUnit)
-    auth = Slot(TstMethodsAuthUnit)
 
 
 class CheapHasher(AuthScryptPasswordHasher):
@@ -286,8 +124,17 @@ class CheapPassword(AuthPassword):
     hasher_default = Slot(CheapHasher)
 
 
-class TstNicknameMethodsUnit(AuthMethodsUnit):
+class CheapPin(AuthPinUnit):
+    hasher = Slot(CheapHasher)
+
+
+class EightDigits(AuthEmailCodeMethod):
+    CODE_LENGTH = 8
+
+
+class TstMethodsUnit(AuthMethodsUnit):
     nickname = Slot(AuthNicknameMethod)
+    email_code = Slot(EightDigits)
     password = Slot(CheapPassword)
 
 
@@ -295,162 +142,106 @@ class TstProfilesUnit(AuthProfilesUnit):
     display_name = Slot(AuthDisplayNameAttrUnit)
 
 
-class TstNicknameAuthUnit(TstAuthUnit):
-    profiles = Slot(TstProfilesUnit)
-    cache = Slot(AuthMemoryCache)
-    sessions = Slot(AuthMemorySessionsUnit)
-    sign_in = Slot(AuthMemorySignInUnit)
-    methods = Slot(TstNicknameMethodsUnit)
-
-
-class TstNicknameConfigs(AuthNicknameConfigs, TstConfigs):
-    pass
-
-
-class TstNicknameSettingsUnit(TstSettingsUnit):
-    configs = Slot(TstNicknameConfigs)
-
-
-class TstNicknameServer(
-    AuthGrpcMetadataBinding,
-    AuthGrpcAdminBinding,
-    AuthGrpcNicknameBinding,
-    AuthGrpcPasswordBinding,
-    AuthGrpcSessionsBinding,
-    AuthGrpcSignOutBinding,
-    DefaultGrpcServer,
-):
-    pass
-
-
-class TstNicknameServersUnit(GrpcServersUnit):
-    default = Slot(TstNicknameServer)
-
-
-class TstNicknameGrpcUnit(TstGrpcUnit):
-    servers = Slot(TstNicknameServersUnit)
-
-
-class TstNicknameProject(TstProject):
-    settings = Slot(TstNicknameSettingsUnit)
-    auth = Slot(TstNicknameAuthUnit)
-    grpc = Slot(TstNicknameGrpcUnit)
-
-
-class PinAdminsGroup(AuthGroup):
-    @t.override
-    def _get_permissions(self) -> Permissions:
-        return super()._get_permissions() | masks(*AuthPinUnit.Flags)
-
-
-class TstPinAppUnit(TstAppUnit):
-    grp_pin_admins = Slot(PinAdminsGroup)
-
-
-class TstPinUnit(AuthPinUnit):
-    hasher = Slot(CheapHasher)
-
-
-class PinStepUpUnit(AuthStepUpUnit):
-    """The setup of a kind proved every call, the PIN set again among them."""
+class TstStepUpUnit(AuthStepUpUnit):
+    """A PIN set only with a proof, every call."""
 
     setup = Slot(AuthEveryCallGuard)
-    pin = Slot(TstPinUnit)
+    pin = Slot(CheapPin)
 
 
-class TstPinAuthUnit(TstNicknameAuthUnit):
-    step_up = Slot(PinStepUpUnit)
+class TstAuthUnit(AuthMemoryUnit):
+    methods = Slot(TstMethodsUnit)
+    profiles = Slot(TstProfilesUnit)
+    step_up = Slot(TstStepUpUnit)
 
 
-class TstPinServer(AuthGrpcPinBinding, TstNicknameServer):
+class TstServersUnit(GrpcServersUnit):
+    default = Slot(TstServer)
+
+
+class TstClientsUnit(GrpcClientsUnit):
+    default = Slot(TstClient)
+
+
+class TstGrpcUnit(GrpcUnit):
+    errors = Slot(AuthGrpcErrorsUnit)
+    servers = Slot(TstServersUnit)
+    clients = Slot(TstClientsUnit)
+
+
+class TstCliUnit(AuthCliUnit, GrpcCliUnit):
     pass
 
 
-class TstPinServersUnit(TstNicknameServersUnit):
-    default = Slot(TstPinServer)
-
-
-class TstPinGrpcUnit(TstNicknameGrpcUnit):
-    servers = Slot(TstPinServersUnit)
-
-
-class TstPinProject(TstNicknameProject):
-    """The setup of its PIN proved every call, by the password or a PIN."""
-
-    auth = Slot(TstPinAuthUnit)
-    app = Slot(TstPinAppUnit)
-    grpc = Slot(TstPinGrpcUnit)
-
-
-class TstEmailCodeMethodsUnit(AuthMethodsUnit):
-    email_code = Slot(AuthEmailCodeMethod)
-
-
-class TstEmailCodeAuthUnit(TstAuthUnit):
-    cache = Slot(AuthMemoryCache)
-    dispatcher = Slot(AuthMemoryDispatcher)
-    sessions = Slot(AuthMemorySessionsUnit)
-    sign_in = Slot(AuthMemorySignInUnit)
-    methods = Slot(TstEmailCodeMethodsUnit)
-
-
-class TstEmailCodeConfigs(AuthEmailCodeConfigs, TstConfigs):
-    pass
-
-
-class TstEmailCodeSettingsUnit(TstSettingsUnit):
-    configs = Slot(TstEmailCodeConfigs)
-
-
-class TstEmailCodeServer(
-    AuthGrpcMetadataBinding,
-    AuthGrpcEmailCodeBinding,
-    AuthGrpcFlowsBinding,
-    DefaultGrpcServer,
-):
-    pass
-
-
-class TstEmailCodeServersUnit(GrpcServersUnit):
-    default = Slot(TstEmailCodeServer)
-
-
-class TstEmailCodeGrpcUnit(TstGrpcUnit):
-    servers = Slot(TstEmailCodeServersUnit)
-
-
-class TstEmailCodeProject(TstProject):
+class TstProject(AuthProject, GrpcProject):
+    cli = Slot(TstCliUnit)
+    settings = Slot(TstSettingsUnit)
+    logging = Slot(TstLoggingUnit)
     mail = Slot(AuthMemoryMailUnit)
-    settings = Slot(TstEmailCodeSettingsUnit)
-    auth = Slot(TstEmailCodeAuthUnit)
-    grpc = Slot(TstEmailCodeGrpcUnit)
+    auth = Slot(TstAuthUnit)
+    grpc = Slot(TstGrpcUnit)
+    app = Slot(TstAppUnit)
 
 
-def find_free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
+class User(t.NamedTuple):
+    uid: str
+    bearer: Bearer
 
 
 class GrpcTestCase(unittest.IsolatedAsyncioTestCase):
     async def connect(
-        self, project_cls: type[TstProject] = TstAdminProject, **configs: str
+        self, project_cls: type[TstProject] = TstProject, **configs: str
     ) -> TstClient:
-        """The project of the test, of the class it chooses, its server and client."""
+        """The project of the test, its server, and a client of it."""
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = str(probe.getsockname()[1])
         fixture = ProjectFixture(
             project_cls,
             configs={
                 "GRPC_DEFAULT_LISTEN_HOST": "127.0.0.1",
                 "GRPC_DEFAULT_HOST": "127.0.0.1",
-                "GRPC_DEFAULT_PORT": str(find_free_port()),
+                "GRPC_DEFAULT_PORT": port,
                 **configs,
             },
         )
         self.project = await fixture.create(self)
         await self.project.grpc.servers.default
-        return await self.project.grpc.clients.default
+        self.client = await self.project.grpc.clients.default
+        return self.client
 
-    async def run_as_root(self, factory: t.Any, parameters: t.Any) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller=ROOT)
-        return await operations.runner.run(factory, parameters, metadata)
+    async def sign_up(self, nickname: str, *groups: str) -> str:
+        """The uid of a new user, a member of the groups."""
+        request = nickname_pb2.SignUpRequest(nickname=nickname, password=PASSWORD)
+        reply = await self.client.auth_methods_nickname.SignUp(request)
+        uid = reply.result.signed_up.uid
+        for group in groups:
+            await self.project.auth.storage.access.members.add(
+                AuthMembership(group=group, profile_uid=uid)
+            )
+        return uid
+
+    async def sign_in(self, nickname: str, password: str = PASSWORD) -> Bearer:
+        """The metadata of the calls of a new session of a user."""
+        request = nickname_pb2.SignInRequest(nickname=nickname, password=password)
+        reply = await self.client.auth_methods_nickname.SignIn(request)
+        return [("authorization", f"Bearer {reply.result.signed_in.token}")]
+
+    async def add_user(self, nickname: str, *groups: str) -> User:
+        uid = await self.sign_up(nickname, *groups)
+        return User(uid, await self.sign_in(nickname))
+
+    async def assert_refused(
+        self,
+        call: t.Awaitable[object],
+        code: grpc.StatusCode,
+        reason: str,
+        metadata: dict[str, str] | None = None,
+    ) -> GrpcError:
+        with self.assertRaises(GrpcError) as caught:
+            await call
+        error = caught.exception
+        self.assertEqual(
+            (error.code, error.reason, error.metadata), (code, reason, metadata or {})
+        )
+        return error

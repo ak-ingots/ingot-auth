@@ -1,3 +1,4 @@
+import asyncio
 import typing as t
 import unittest
 from dataclasses import dataclass, field
@@ -8,11 +9,9 @@ from ingots.defaults.operations import (
     OperationMetadata,
     Permissions,
 )
-from ingots.puer import Factory, Slot
+from ingots.puer import Factories, Factory, Slot
 
 from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
-from ingot_auth.contrib.dispatchers.memory import AuthMemoryDispatcher
-from ingot_auth.project import AuthProject
 
 from tests import ROOT
 
@@ -39,14 +38,29 @@ class RecordOperation(BaseOperation[Record, None]):
     async def _run(self, parameters: Record, metadata: OperationMetadata) -> None:
         if parameters.name == "failing":
             raise OSError(parameters.name)
+        await asyncio.sleep(0.01)  # a shutdown not waiting for it is over before
         parameters.done.append(parameters.name)
         auth = self.project.auth
         for record in parameters.then:
             await auth.dispatcher.dispatch(auth.op_record, record, metadata)
+        if parameters.name == "c":
+            self.project.events.publish(auth.ev_recorded, parameters, metadata)
+
+
+class SeeOperation(BaseOperation[Record, None]):
+    @t.override
+    def _get_permissions(self) -> Permissions:
+        return Permissions()
+
+    @t.override
+    async def _run(self, parameters: Record, metadata: OperationMetadata) -> None:
+        await asyncio.sleep(0.01)
+        parameters.done.append(f"{parameters.name} seen")
 
 
 class TstAuthUnit(AuthMemoryUnit):
     op_record = Factory(RecordOperation)
+    ev_recorded = Factories[BaseOperation[Record, None]](SeeOperation)
 
 
 class TstProject(AuthMemoryProject):
@@ -69,28 +83,22 @@ class MemoryDispatcherTestCase(unittest.IsolatedAsyncioTestCase):
         auth = self.project.auth
         await self.dispatcher.dispatch(auth.op_record, record, self.metadata)
 
-    def test_the_auth_in_memory_dispatches_in_the_process(self) -> None:
-        project: AuthProject = AuthMemoryProject()
-        self.assertIsInstance(project.auth.dispatcher, AuthMemoryDispatcher)
-
     async def test_an_operation_runs_after_its_dispatch_returns(self) -> None:
         await self.dispatch(Record(name="a", done=self.done))
         self.assertEqual(self.done, [])
         await self.dispatcher.join()
         self.assertEqual(self.done, ["a"])
 
-    async def test_the_operations_one_dispatches_are_waited_for_too(self) -> None:
+    async def test_the_shutdown_waits_for_all_dispatched_then_their_events(
+        self,
+    ) -> None:
+        # one dispatched by another too, whose event is published last of all
         last = Record(name="c", done=self.done)
         then = Record(name="b", done=self.done, then=(last,))
         await self.dispatch(Record(name="a", done=self.done, then=(then,)))
-        await self.dispatcher.join()
-        self.assertEqual(self.done, ["a", "b", "c"])
-
-    async def test_the_shutdown_waits_for_the_operations_dispatched(self) -> None:
-        last = Record(name="b", done=self.done)
-        await self.dispatch(Record(name="a", done=self.done, then=(last,)))
-        await self.project._do_shut_down()
-        self.assertEqual(self.done, ["a", "b"])
+        async with asyncio.timeout(10):
+            await self.project._do_shut_down()
+        self.assertEqual(self.done, ["a", "b", "c", "c seen"])
 
     async def test_an_operation_failing_is_logged_and_fails_nothing_else(
         self,

@@ -1,3 +1,5 @@
+"""The password of a profile: its hashers, its verifying, its hash made anew."""
+
 import typing as t
 import unittest
 from unittest import mock
@@ -10,12 +12,12 @@ from ingot_auth.methods.password import (
     AuthPassword,
     AuthPbkdf2PasswordHasher,
     AuthScryptPasswordHasher,
-    phc,
+    BaseAuthPasswordHasher,
 )
 
 
+# cheap for the tests
 class TstScryptHasher(AuthScryptPasswordHasher):
-    # cheap for the tests
     SCRYPT_LOG_N = 4
 
 
@@ -27,21 +29,16 @@ class TstPbkdf2Hasher(AuthPbkdf2PasswordHasher):
     ITERATIONS = 10
 
 
-class TstMoreIterationsHasher(AuthPbkdf2PasswordHasher):
+class TstCostlierPbkdf2Hasher(AuthPbkdf2PasswordHasher):
     ITERATIONS = 11
 
 
 class TstPassword(AuthPassword):
     hasher_default = Slot(TstScryptHasher)
     hasher_pbkdf2 = Slot(TstPbkdf2Hasher)
-    # hashers of another cost for the tests, verifying as the others
-    hasher_costlier = Slot(TstCostlierScryptHasher)
-    hasher_more_iterations = Slot(TstMoreIterationsHasher)
-
-
-class TstPbkdf2Password(AuthPassword):
-    hasher_default = Slot(TstPbkdf2Hasher)
-    hasher_scrypt = Slot(TstScryptHasher)
+    # makers of hashes of another cost, verifying none here
+    hasher_costlier_scrypt = Slot(TstCostlierScryptHasher)
+    hasher_costlier_pbkdf2 = Slot(TstCostlierPbkdf2Hasher)
 
 
 class TstMethodsUnit(AuthMethodsUnit):
@@ -56,32 +53,21 @@ class TstProject(AuthMemoryProject):
     auth = Slot(TstAuthUnit)
 
 
-class TstPbkdf2MethodsUnit(AuthMethodsUnit):
-    password = Slot(TstPbkdf2Password)
-
-
-class TstPbkdf2AuthUnit(AuthMemoryUnit):
-    methods = Slot(TstPbkdf2MethodsUnit)
-
-
-class TstPbkdf2Project(AuthMemoryProject):
-    auth = Slot(TstPbkdf2AuthUnit)
-
-
 class PasswordTestCase(unittest.IsolatedAsyncioTestCase):
     @t.override
-    async def asyncSetUp(self) -> None:
-        await super().asyncSetUp()
+    def setUp(self) -> None:
         self.project = TstProject()
         self.password = self.project.auth.methods.password
+        self.secrets = self.project.auth.storage.profiles.secrets
 
     async def test_a_password_verifies_against_the_secret_of_its_profile(
         self,
     ) -> None:
-        secret = await self.password.hash("correct horse")
-        await self.project.auth.storage.profiles.secrets.put("a1", secret)
+        await self.secrets.put("a1", await self.password.hash("correct horse"))
+        await self.secrets.put("b2", await self.password.hash("another horse"))
         self.assertTrue(await self.password.verify("correct horse", "a1"))
         self.assertFalse(await self.password.verify("correct horsE", "a1"))
+        self.assertFalse(await self.password.verify("correct horse", "b2"))
 
     async def test_no_profile_and_no_secret_verify_against_a_dummy(self) -> None:
         with mock.patch.object(
@@ -89,113 +75,83 @@ class PasswordTestCase(unittest.IsolatedAsyncioTestCase):
         ) as verify:
             self.assertFalse(await self.password.verify("x", None))
             self.assertFalse(await self.password.verify("x", "a1"))
+        # one hash, made once: a new one each time would double the time
         self.assertEqual(verify.call_count, 2)
         self.assertEqual(len({call.args[2] for call in verify.call_args_list}), 1)
 
-    def test_a_password_is_normalized_to_nfkc(self) -> None:
-        self.assertEqual(self.password.normalize("ｃｏｒｒｅｃｔ"), "correct")
+    async def test_a_right_password_is_hashed_again_by_the_default(self) -> None:
+        for hasher in (
+            self.password.hasher_costlier_scrypt,
+            self.password.hasher_pbkdf2,
+            self.password.hasher_costlier_pbkdf2,
+        ):
+            with self.subTest(type(hasher).__name__):
+                before = hasher.hash("correct horse")
+                await self.secrets.put("a1", before)
+                self.assertFalse(await self.password.verify("correct horsE", "a1"))
+                self.assertEqual(await self.secrets.get("a1"), before)
+                self.assertTrue(await self.password.verify("correct horse", "a1"))
+                after = await self.secrets.get("a1")
+                self.assertTrue(after.startswith("$scrypt$ln=4,r=8,p=1$"), after)
+                self.assertTrue(await self.password.verify("correct horse", "a1"))
+                self.assertEqual(await self.secrets.get("a1"), after)
 
-    async def test_another_hasher_keeps_the_passwords_set_before(self) -> None:
-        scrypt_secret = await self.password.hash("correct horse")
-        pbkdf2_project = TstPbkdf2Project()
-        pbkdf2_password = pbkdf2_project.auth.methods.password
-        pbkdf2_secret = pbkdf2_password._hash("correct horse")
-        self.assertTrue(pbkdf2_secret.startswith("$pbkdf2-sha256$i=10$"))
-        for secret in (scrypt_secret, pbkdf2_secret):
-            with self.subTest(secret=secret[:16]):
-                self.assertTrue(pbkdf2_password._verify("correct horse", secret))
-                self.assertTrue(self.password._verify("correct horse", secret))
-                self.assertFalse(pbkdf2_password._verify("correct horsE", secret))
-
-    async def test_a_sign_in_hashes_again_by_the_cost_of_today(self) -> None:
-        secrets = self.project.auth.storage.profiles.secrets
-        costlier = self.password.hasher_costlier.hash("correct horse")
-        await secrets.put("a1", costlier)
-        self.assertFalse(await self.password.verify("correct horsE", "a1"))
-        self.assertTrue((await secrets.get("a1")).startswith("$scrypt$ln=5,"))
-        self.assertTrue(await self.password.verify("correct horse", "a1"))
-        secret = await secrets.get("a1")
-        self.assertTrue(secret.startswith("$scrypt$ln=4,r=8,p=1$"))
-        self.assertTrue(await self.password.verify("correct horse", "a1"))
-        self.assertEqual(await secrets.get("a1"), secret)
-
-    async def test_a_sign_in_hashes_again_by_another_hasher(self) -> None:
-        pbkdf2_project = TstPbkdf2Project()
-        pbkdf2_password = pbkdf2_project.auth.methods.password
-        secrets = pbkdf2_project.auth.storage.profiles.secrets
-        await secrets.put("a1", await self.password.hash("correct horse"))
-        self.assertTrue(await pbkdf2_password.verify("correct horse", "a1"))
-        self.assertTrue((await secrets.get("a1")).startswith("$pbkdf2-sha256$i=10$"))
-
-    def test_a_hash_of_no_algorithm_known_verifies_nothing(self) -> None:
+    async def test_a_hash_of_no_algorithm_known_verifies_nothing(self) -> None:
         for secret in ("", "x", "$argon2id$v=19$m=65536,t=3,p=4$c2FsdA$aGFzaA"):
             with self.subTest(secret=secret):
-                self.assertFalse(self.password._verify("x", secret))
+                await self.secrets.put("a1", secret)
+                self.assertFalse(await self.password.verify("x", "a1"))
 
 
 class HasherTestCase(unittest.TestCase):
     @t.override
     def setUp(self) -> None:
         self.project = TstProject()
-        self.password = self.project.auth.methods.password
+        password = self.project.auth.methods.password
+        self.scrypt, self.pbkdf2 = password.hasher_default, password.hasher_pbkdf2
+        self.password = password
 
-    def test_a_hash_verifies_its_password_only(self) -> None:
-        for hasher in (self.password.hasher_default, self.password.hasher_pbkdf2):
-            with self.subTest(hasher=hasher.NAME):
-                secret = hasher.hash("correct horse")
-                self.assertTrue(secret.startswith(f"${hasher.NAME}$"))
-                self.assertTrue(hasher.verify("correct horse", secret))
-                self.assertFalse(hasher.verify("correct horsE", secret))
-                self.assertNotEqual(hasher.hash("x"), hasher.hash("x"))
-
-    def test_a_hash_of_another_cost_verifies_and_needs_a_rehash(self) -> None:
-        for hasher, other in (
-            (self.password.hasher_default, self.password.hasher_costlier),
-            (self.password.hasher_pbkdf2, self.password.hasher_more_iterations),
+    def test_a_hash_verifies_its_password_whatever_its_cost(self) -> None:
+        for hasher, costlier in (
+            (self.scrypt, self.password.hasher_costlier_scrypt),
+            (self.pbkdf2, self.password.hasher_costlier_pbkdf2),
         ):
-            with self.subTest(hasher=hasher.NAME):
-                secret = other.hash("x")
-                self.assertTrue(hasher.verify("x", secret))
-                self.assertTrue(hasher.needs_rehash(secret))
-                self.assertFalse(hasher.needs_rehash(hasher.hash("x")))
+            for maker, is_old in ((hasher, False), (costlier, True)):
+                with self.subTest(type(maker).__name__):
+                    secret = maker.hash("correct horse")
+                    self.assertTrue(hasher.verify("correct horse", secret))
+                    self.assertFalse(hasher.verify("correct horsE", secret))
+                    self.assertIs(hasher.needs_rehash(secret), is_old)
+                    self.assertNotEqual(maker.hash("correct horse"), secret)  # its salt
 
-    def test_a_hash_of_another_algorithm_verifies_nothing(self) -> None:
-        scrypt = self.password.hasher_default
-        pbkdf2 = self.password.hasher_pbkdf2
-        self.assertFalse(scrypt.verify("x", pbkdf2.hash("x")))
-        self.assertFalse(pbkdf2.verify("x", scrypt.hash("x")))
-        self.assertTrue(scrypt.needs_rehash(pbkdf2.hash("x")))
+    def test_what_is_no_hash_of_a_hasher_verifies_nothing(self) -> None:
+        hashers: tuple[tuple[BaseAuthPasswordHasher, tuple[str, ...]], ...] = (
+            (self.scrypt, ("ln=4,r=8", "ln=four,r=8,p=1")),
+            (self.pbkdf2, ("n=10", "i")),
+        )
+        for hasher, wrong_parameters in hashers:
+            _, name, right, salt, digest = hasher.hash("x").split("$")
+            other = self.pbkdf2 if hasher is self.scrypt else self.scrypt
+            for secret in (
+                "",
+                f"x${name}${right}${salt}${digest}",
+                f"${other.NAME}${right}${salt}${digest}",
+                f"${name}${right}$!!${digest}",
+                f"${name}${right}${salt}$",
+                *(f"${name}${wrong}${salt}${digest}" for wrong in wrong_parameters),
+            ):
+                with self.subTest(secret=secret):
+                    self.assertFalse(hasher.verify("x", secret))
+            self.assertTrue(hasher.needs_rehash(other.hash("x")))
 
-    def test_what_is_not_a_hash_of_scrypt_verifies_nothing(self) -> None:
-        hasher = self.password.hasher_default
-        secret = hasher.hash("x")
-        _, _, parameters, salt, digest = secret.split("$")
-        for other in (
-            "",
-            "x" + secret,
-            f"$scrypt$ln=4,r=8${salt}${digest}",
-            f"$scrypt$ln=four,r=8,p=1${salt}${digest}",
-            f"$scrypt${parameters}$!!${digest}",
+    def test_the_cost_is_that_of_owasp_by_default(self) -> None:
+        project = AuthMemoryProject()
+        password = project.auth.methods.password
+        for hasher, prefix in (
+            (password.hasher_scrypt, "$scrypt$ln=17,r=8,p=1$"),
+            (password.hasher_pbkdf2, "$pbkdf2-sha256$i=600000$"),
         ):
-            with self.subTest(other=other):
-                self.assertFalse(hasher.verify("x", other))
+            self.assertFalse(hasher.needs_rehash(f"{prefix}salt$hash"))
 
-    def test_what_is_not_a_hash_of_pbkdf2_verifies_nothing(self) -> None:
-        hasher = self.password.hasher_pbkdf2
-        secret = hasher.hash("x")
-        _, _, parameters, salt, digest = secret.split("$")
-        for other in (
-            "",
-            f"$pbkdf2-sha256$n=10${salt}${digest}",
-            f"$pbkdf2-sha256$i${salt}${digest}",
-            f"$pbkdf2-sha256${parameters}$!!${digest}",
-        ):
-            with self.subTest(other=other):
-                self.assertFalse(hasher.verify("x", other))
-
-
-class PhcTestCase(unittest.TestCase):
-    def test_the_name_of_a_hash(self) -> None:
-        self.assertEqual(phc.get_name("$scrypt$ln=4,r=8,p=1$s$h"), "scrypt")
-        self.assertEqual(phc.get_name("scrypt$ln=4"), "")
-        self.assertEqual(phc.get_name(""), "")
+    def test_the_password_takes_no_hasher_by_default(self) -> None:
+        self.assertIs(AuthPassword.hasher_default.cls, BaseAuthPasswordHasher)

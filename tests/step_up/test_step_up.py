@@ -3,7 +3,6 @@
 import dataclasses
 import typing as t
 import unittest
-from unittest import mock
 
 from ingots.defaults.operations import (
     ANONYMOUS,
@@ -28,12 +27,12 @@ from ingot_auth.step_up import (
     BaseAuthProvedOperation,
 )
 
-from tests import ROOT
+from tests import ROOT, OperationsMixin
 from tests.methods.test_password import TstAuthUnit, TstProject
 
 PASSWORD: t.Final = "correct horse battery staple"
 RIGHT: t.Final = AuthPasswordProof(password=PASSWORD)
-WRONG: t.Final = AuthPasswordProof(password="another horse battery staple")
+ANOTHER: t.Final = AuthPasswordProof(password="another horse battery staple")
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -110,19 +109,8 @@ class CodeGuard(AuthEveryCallGuard):
 class TstStepUpUnit(AuthStepUpUnit):
     """The exceptions of the project, guards of their own beside the default."""
 
-    strict = Slot(AuthEveryCallGuard)
     by_password = Slot(PasswordGuard)
     by_code = Slot(CodeGuard)
-
-
-class StrictPayOperation(ProvedPayOperation):
-    """Proved every call, whatever the project."""
-
-    project: "StepUpProject"
-
-    @t.override
-    def _get_proof_guard(self) -> BaseAuthProofGuard:
-        return self.project.auth.step_up.strict
 
 
 class PasswordPayOperation(ProvedPayOperation):
@@ -133,18 +121,6 @@ class PasswordPayOperation(ProvedPayOperation):
         return self.project.auth.step_up.by_password
 
 
-class ShopUnit(Unit):
-    op_pay = Factory(ProvedPayOperation)
-
-
-class StrictShopUnit(ShopUnit):
-    op_pay = Factory(StrictPayOperation)
-
-
-class PasswordShopUnit(ShopUnit):
-    op_pay = Factory(PasswordPayOperation)
-
-
 class CodePayOperation(ProvedPayOperation):
     project: "StepUpProject"
 
@@ -153,8 +129,10 @@ class CodePayOperation(ProvedPayOperation):
         return self.project.auth.step_up.by_code
 
 
-class CodeShopUnit(ShopUnit):
-    op_pay = Factory(CodePayOperation)
+class ShopUnit(Unit):
+    op_pay = Factory(ProvedPayOperation)
+    op_pay_by_password = Factory(PasswordPayOperation)
+    op_pay_by_code = Factory(CodePayOperation)
 
 
 class OpenAuthUnit(TstAuthUnit):
@@ -166,9 +144,6 @@ class StepUpProject(TstProject):
 
     auth = Slot(OpenAuthUnit)
     shop = Slot(ShopUnit)
-    strict = Slot(StrictShopUnit)
-    by_password = Slot(PasswordShopUnit)
-    by_code = Slot(CodeShopUnit)
 
     def __init__(self) -> None:
         super().__init__()
@@ -188,39 +163,30 @@ class EveryCallProject(StepUpProject):
     auth = Slot(EveryCallAuthUnit)
 
 
-class StepUpFixture(unittest.IsolatedAsyncioTestCase):
-    """A project, alice with a password, bob with none, and a payment."""
+class StepUpFixture(OperationsMixin, unittest.IsolatedAsyncioTestCase):
+    """a1 and c1, each with a password of its own, b1 with none, and a payment."""
 
     project: StepUpProject
 
     async def set_up(self, project: StepUpProject) -> None:
-        self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project = project
         auth = project.auth
-        password = await auth.methods.password.hash(PASSWORD)
-        await auth.storage.profiles.secrets.put("a1", password)
+        for uid, proof in (("a1", RIGHT), ("c1", ANOTHER)):
+            secret = await auth.methods.password.hash(proof.password)
+            await auth.storage.profiles.secrets.put(uid, secret)
         self.alice = await self.sign_in("a1")
-        self.bob = await self.sign_in("b1")  # no password
+        self.bob = await self.sign_in("b1")
 
     async def sign_in(self, profile_uid: str) -> AuthCaller:
         session = await self.project.auth.sessions.open(profile_uid, "nickname")
-        caller = await self.project.auth.sessions.authenticate(session.token)
-        assert isinstance(caller, AuthCaller)
-        return caller
+        return await self.project.auth.sessions.authenticate(session.token)
 
     async def pay(
-        self,
-        caller: Caller,
-        proof: AuthProof | None = None,
-        order_uid: str = "o1",
-        shop: ShopUnit | None = None,
+        self, caller: Caller, proof: AuthProof | None = None, factory: t.Any = None
     ) -> t.Any:
-        operations = self.project.operations
-        shop = shop or self.project.shop
-        return await operations.run(
-            shop.op_pay,
-            ProvedPayParameters(order_uid=order_uid, proof=proof),
-            operations.create_metadata(caller=caller),
+        parameters = ProvedPayParameters(order_uid="o1", proof=proof)
+        return await self.run_operation(
+            factory or self.project.shop.op_pay, parameters, caller
         )
 
 
@@ -235,33 +201,41 @@ class EveryCallTestCase(StepUpFixture):
         await self.set_up(EveryCallProject())
 
     async def test_a_right_proof_runs_the_operation_wrapped(self) -> None:
-        self.assertEqual(await self.pay(self.alice, RIGHT), "paid o1")
+        full_width = AuthPasswordProof(password="ｃｏｒｒｅｃｔ" + PASSWORD[7:])
+        for proof in (RIGHT, full_width, CodeProof(code="42")):
+            self.assertEqual(await self.pay(self.alice, proof), "paid o1")
         # at the place of the wrapper, its permissions and its name its own
-        self.assertEqual(self.project.paid_at, ["shop.op_pay"])
+        self.assertEqual(self.project.paid_at, ["shop.op_pay"] * 3)
 
-    async def test_nothing_runs_unproved(self) -> None:
-        with self.assertRaises(AuthProofRequiredError):
-            await self.pay(self.alice)
-        self.assertEqual(self.project.paid_at, [])
-
-    async def test_no_proof_is_required_with_the_kinds_of_the_guard(self) -> None:
-        with self.assertRaises(AuthProofRequiredError) as caught:
-            await self.pay(self.alice)
-        self.assertEqual(caught.exception.accepted, (AuthPasswordProof, CodeProof))
+    async def test_nothing_runs_unproved_the_kinds_accepted_told(self) -> None:
+        # to bob too: what a caller has set up, its profile tells
+        for caller in (self.alice, self.bob, ANONYMOUS):
+            with self.subTest(caller=caller.uid):
+                with self.assertRaises(AuthProofRequiredError) as caught:
+                    await self.pay(caller)
+                self.assertEqual(
+                    caught.exception.accepted, (AuthPasswordProof, CodeProof)
+                )
         self.assertEqual(
             str(caught.exception), "a proof is required: AuthPasswordProof, CodeProof"
         )
+        self.assertEqual(self.project.paid_at, [])
 
-    async def test_the_kinds_required_are_not_of_the_caller(self) -> None:
-        # what the caller has set up is the client's to know, by the profile
-        with self.assertRaises(AuthProofRequiredError) as caught:
-            await self.pay(self.bob)
-        self.assertEqual(caught.exception.accepted, (AuthPasswordProof, CodeProof))
+    async def test_a_wrong_proof_is_refused(self) -> None:
+        # another: the right password of c1, given by a1
+        for proof in (ANOTHER, AuthPasswordProof(password=""), CodeProof(code="7")):
+            with self.subTest(kind=type(proof)):
+                with self.assertRaises(AuthProofRefusedError):
+                    await self.pay(self.alice, proof)
+        self.assertEqual(self.project.paid_at, [])
 
     async def test_a_proof_of_a_kind_not_set_up_is_refused_as_such(self) -> None:
-        with self.assertRaises(AuthProofNotConfiguredError) as caught:
-            await self.pay(self.bob, RIGHT)
-        self.assertIs(caught.exception.kind, AuthPasswordProof)
+        # of no profile: anonymous, and the caller of a call bearing no token
+        for caller in (self.bob, ANONYMOUS, self.project.auth.get_caller()):
+            with self.subTest(caller=caller.uid):
+                with self.assertRaises(AuthProofNotConfiguredError) as caught:
+                    await self.pay(caller, RIGHT)
+                self.assertIs(caught.exception.kind, AuthPasswordProof)
         self.assertEqual(
             str(caught.exception), "the proof is not set up: AuthPasswordProof"
         )
@@ -274,39 +248,31 @@ class EveryCallTestCase(StepUpFixture):
         with self.assertRaises(AuthProofRequiredError):
             await self.pay(self.alice, OtherProof(password=PASSWORD))
 
-    async def test_a_wrong_proof_is_refused(self) -> None:
-        with self.assertRaises(AuthProofRefusedError):
-            await self.pay(self.alice, WRONG)
-        with self.assertRaises(AuthProofRefusedError):
-            await self.pay(self.alice, CodeProof(code="7"))
-
-    async def test_a_caller_with_no_profile_has_none_set_up(self) -> None:
-        with self.assertRaises(AuthProofNotConfiguredError):
-            await self.pay(ANONYMOUS, RIGHT)
-
-    async def test_root_alone_proves_nothing(self) -> None:
+    async def test_root_proves_nothing(self) -> None:
         self.assertEqual(await self.pay(ROOT), "paid o1")
-        with self.assertRaises(AuthProofNotConfiguredError):
-            await self.pay(self.project.auth.get_caller(), RIGHT)
 
-    async def test_a_guard_of_a_unit_narrows_the_kinds(self) -> None:
-        shop = self.project.by_password
+    async def test_a_guard_of_an_operation_narrows_the_kinds(self) -> None:
+        by_password = self.project.shop.op_pay_by_password
         with self.assertRaises(AuthProofRequiredError) as caught:
-            await self.pay(self.alice, CodeProof(code="42"), shop=shop)
+            await self.pay(self.alice, CodeProof(code="42"), by_password)
         self.assertEqual(caught.exception.accepted, (AuthPasswordProof,))
-        self.assertEqual(await self.pay(self.alice, RIGHT, shop=shop), "paid o1")
-        with self.assertRaises(AuthProofNotConfiguredError) as not_set_up:
-            await self.pay(self.bob, AuthPasswordProof(password="x"), shop=shop)
-        self.assertIs(not_set_up.exception.kind, AuthPasswordProof)
+        self.assertEqual(await self.pay(self.alice, RIGHT, by_password), "paid o1")
 
     async def test_the_project_tells_the_kinds_it_accepts(self) -> None:
         step_up = self.project.auth.step_up
         self.assertEqual(tuple(step_up.get_verifiers()), (AuthPasswordProof, CodeProof))
         self.assertIs(step_up.get_verifier(CodeProof), step_up.code)
 
+    async def test_no_proof_goes_into_the_logs(self) -> None:
+        with self.assertLogs("ingots.defaults.operations", "DEBUG") as logs:
+            await self.pay(self.alice, RIGHT)
+        shown = "\n".join(logs.output)
+        self.assertIn("ProvedPayParameters(", shown)
+        self.assertNotIn(PASSWORD, shown)
+
 
 class OpenTestCase(StepUpFixture):
-    """A project that sets no proof: nothing asked but by a unit's own guard."""
+    """A project that sets no proof: nothing asked but by a guard of an operation."""
 
     @t.override
     async def asyncSetUp(self) -> None:
@@ -315,22 +281,20 @@ class OpenTestCase(StepUpFixture):
 
     async def test_nothing_is_asked(self) -> None:
         self.assertEqual(await self.pay(self.alice), "paid o1")
-        self.assertEqual(await self.pay(ANONYMOUS, WRONG), "paid o1")
+        self.assertEqual(await self.pay(ANONYMOUS, ANOTHER), "paid o1")
 
-    async def test_a_unit_proves_otherwise_by_its_guard(self) -> None:
-        with self.assertRaises(AuthProofRequiredError) as caught:
-            await self.pay(self.alice, shop=self.project.strict)
-        self.assertEqual(caught.exception.accepted, (AuthPasswordProof,))
-        self.assertEqual(
-            await self.pay(self.alice, RIGHT, shop=self.project.strict), "paid o1"
-        )
+    async def test_an_operation_is_proved_by_its_own_guard(self) -> None:
+        by_password = self.project.shop.op_pay_by_password
+        with self.assertRaises(AuthProofRequiredError):
+            await self.pay(self.alice, factory=by_password)
+        self.assertEqual(await self.pay(self.alice, RIGHT, by_password), "paid o1")
 
     async def test_a_kind_of_a_guard_the_project_has_not_is_required(self) -> None:
-        self.assertIsNone(self.project.auth.step_up.get_verifier(CodeProof))
+        self.assertEqual(
+            tuple(self.project.auth.step_up.get_verifiers()), (AuthPasswordProof,)
+        )
         with self.assertRaises(AuthProofRequiredError) as caught:
-            await self.pay(self.alice, CodeProof(code="42"), shop=self.project.by_code)
+            await self.pay(
+                self.alice, CodeProof(code="42"), self.project.shop.op_pay_by_code
+            )
         self.assertEqual(caught.exception.accepted, (CodeProof,))
-
-    async def test_the_project_tells_its_kinds_all_the_same(self) -> None:
-        step_up = self.project.auth.step_up
-        self.assertEqual(tuple(step_up.get_verifiers()), (AuthPasswordProof,))

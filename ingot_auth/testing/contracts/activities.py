@@ -94,7 +94,8 @@ class AuthActivitiesStorageContract(BaseAuthContract):
             when=NOW + HOUR,
         )
         third = create_record(entity_uid="2", when=NOW + 2 * HOUR)
-        for record in (first, second, third):
+        # by three processes, their clocks apart: not in the order of the times
+        for record in (second, first, third):
             await activities.append(record.when, record)
         for query, found in (
             (AuthActivityQuery(), (third, second, first)),
@@ -124,18 +125,6 @@ class AuthActivitiesStorageContract(BaseAuthContract):
         await activities.prepare(_at(2026, 11, 2))  # known, nothing more
         self.assertEqual(len(await activities.get_slices()), 2)
 
-    async def test_a_transaction_begins_with_the_slice_of_now(self) -> None:
-        storage = self.project.auth.storage
-        async with storage.transaction(owner=None):
-            pass
-        now = datetime.datetime.now(UTC)
-        self.assertTrue(
-            any(
-                kept.since <= now < kept.until
-                for kept in await storage.activities.get_slices()
-            )
-        )
-
     async def test_a_slicing_changed_takes_the_next_slice(self) -> None:
         activities = self.project.auth.storage.activities
         for slicing, when in (
@@ -162,6 +151,20 @@ class AuthActivitiesStorageContract(BaseAuthContract):
         self.assertEqual(
             [kept.uid for kept in await activities.get_slices()],
             ["202703010000", NOVEMBER],
+        )
+
+    async def test_a_slice_cut_before_a_later_one_ends_where_it_begins(self) -> None:
+        activities = self.project.auth.storage.activities
+        for slicing, when in (
+            (AuthDailySlicing(), _at(2026, 11, 20, 5)),
+            (AuthMonthlySlicing(), NOW),  # late, by a process of another slicing
+        ):
+            with mock.patch.object(type(activities), "slicing", slicing):
+                await activities.append(when, create_record(when=when))
+        since, until = _at(2026, 11, 20), _at(2026, 11, 21)
+        self.assertEqual(
+            [(s.since, s.until, s.count) for s in await activities.get_slices()],
+            [(since, until, 1), (_at(2026, 11, 1), since, 1)],
         )
 
     async def test_a_slice_outlives_the_transaction_that_cut_it(self) -> None:
@@ -214,6 +217,10 @@ class AuthActivitiesStorageContract(BaseAuthContract):
         await activities.delete("202612010000", _at(2027, 1, 1))
         query = AuthActivityQuery()
         self.assertEqual(len(await activities.find("202701010000", query)), 1)
+        # a record late cuts the slice again: those deleted are not back
+        late = create_record(entity_uid="late")
+        await activities.append(late.when, late)
+        self.assertEqual(await activities.find(NOVEMBER, query), (late,))
 
     async def test_a_slice_of_nothing_is_not_found(self) -> None:
         activities = self.project.auth.storage.activities

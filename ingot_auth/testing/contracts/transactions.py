@@ -2,92 +2,166 @@
 
 __all__ = ("AuthStorageTransactionsContract",)
 
+import asyncio
 import contextlib
+import datetime
+import typing as t
 
 from ingot_auth.storages import (
     AuthIdentity,
+    AuthMembership,
     AuthProfile,
+    AuthSessionCloseReason,
+    AuthSignUpRecord,
+    AuthSignUpRecordNotFoundError,
     AuthTransactionError,
 )
 
+from .activities import create_record
 from .base import BaseAuthContract
-from .profiles import NOW
+from .profiles import CONTEXT, NOW
+from .sessions import create_session
 
-ALICE = AuthIdentity(kind="nickname", value="alice", profile_uid="a1")
+if t.TYPE_CHECKING:
+    from collections.abc import Awaitable
+
+ALICE: t.Final = AuthIdentity(kind="nickname", value="alice", profile_uid="a1")
+ADMIN: t.Final = AuthMembership(group="admins", profile_uid="a1")
+EDITOR: t.Final = AuthMembership(group="editors", profile_uid="a1")
+LEVEL: t.Final = "app.level"
+# in seconds: a write out of the transaction waits for its end, a deadlock
+TIMEOUT: t.Final = 20
 
 
 class AuthStorageTransactionsContract(BaseAuthContract):
     """
-    The transactions of a storage: they span its storages, here the
-    profiles, their secrets and their identities, global; each of one owner,
-    whose data alone it writes, the global data aside (ADR 0021).
+    The transactions of a storage: they span its storages, what they write
+    read in them, kept or undone as a whole; each of one owner, whose data
+    alone it writes, the global data aside (ADR 0021).
     """
 
+    async def prepare(self) -> None:
+        """A profile, a1, with something in every storage to change."""
+        storage = self.project.auth.storage
+        await storage.profiles.create(AuthProfile(uid="a1", created_at=NOW))
+        await storage.profiles.set_attr_value("a1", LEVEL, 1)
+        await storage.profiles.secrets.put("a1", "hash-1")
+        await storage.profiles.pins.put("a1", "pin-1")
+        await storage.access.members.add(ADMIN)
+        await storage.sessions.open(create_session("s1", "h1"))
+        await storage.sessions.open(create_session("s2", "h2"))
+        for archive in (storage.activities, storage.sessions.closed):
+            await archive.prepare(NOW)  # a slice outlives a rollback
+
     async def write(self) -> None:
-        profiles = self.project.auth.storage.profiles
-        await profiles.create(AuthProfile(uid="a1", created_at=NOW))
-        await profiles.secrets.put("a1", "hash")
-        await profiles.identities.create(ALICE)
-
-    async def assert_written(self, written: bool) -> None:
-        profiles = self.project.auth.storage.profiles
-        secrets = await profiles.get_secrets("a1")
-        self.assertEqual(
-            (secrets.password, await profiles.identities.get_of("a1")),
-            ("hash", (ALICE,)) if written else (None, ()),
+        """A write of every storage, of the data of a1 and its identity."""
+        storage = self.project.auth.storage
+        later = NOW + datetime.timedelta(minutes=1)
+        await storage.profiles.set_attr_value("a1", LEVEL, 2)
+        await storage.profiles.secrets.replace("a1", "hash-1", "hash-2")
+        await storage.profiles.pins.put("a1", "pin-2")
+        await storage.profiles.pins.add_failure("a1")
+        await storage.profiles.identities.create(ALICE)
+        await storage.access.members.add(EDITOR)
+        await storage.access.members.remove(ADMIN)
+        await storage.sessions.touch("s1", later)
+        await storage.sessions.close(
+            create_session("s2", "h2"), AuthSessionCloseReason.REVOKED, later
         )
+        await storage.sessions.open(create_session("s3", "h3"))
+        await storage.sign_up.records.add(
+            AuthSignUpRecord(
+                uid="a1", method="testing", signed_up_at=NOW, context=CONTEXT
+            )
+        )
+        await storage.activities.append(NOW, create_record())
 
-    async def test_a_commit_keeps_what_is_written(self) -> None:
+    async def read(self) -> dict[str, object]:
+        """What :meth:`write` changes, each by its storage."""
         storage = self.project.auth.storage
-        await storage.begin(owner="a1")
-        await self.write()
-        await storage.commit()
-        await self.assert_written(True)
+        secrets = await storage.profiles.get_secrets("a1")
+        sessions = await storage.sessions.get_open("a1")
+        try:
+            sign_up = (await storage.sign_up.records.get("a1")).method
+        except AuthSignUpRecordNotFoundError:
+            sign_up = None
+        slices = {
+            archive.full_name: [
+                kept.count for kept in await archive.get_slices() if kept.since <= NOW
+            ]
+            for archive in (storage.activities, storage.sessions.closed)
+        }
+        return {
+            "attrs": await storage.profiles.get_attr_values("a1", {LEVEL: int}),
+            "password": secrets.password,
+            "pin": secrets.pin,
+            "identities": await storage.profiles.identities.get_of("a1"),
+            "groups": await storage.access.members.get_groups("a1"),
+            "sessions": sorted(session.uid for session in sessions),
+            "seen": {s.seen_at for s in sessions if s.uid == "s1"},
+            "sign_up": sign_up,
+            **slices,
+        }
 
-    async def test_a_rollback_undoes_what_is_written(self) -> None:
-        storage = self.project.auth.storage
-        await storage.begin(owner="a1")
-        await self.write()
-        await storage.rollback()
-        await self.assert_written(False)
-
-    async def test_a_rollback_keeps_what_was_there(self) -> None:
-        storage = self.project.auth.storage
-        await storage.profiles.secrets.put("a1", "hash")
-        await storage.begin(owner="a1")
-        await storage.profiles.secrets.put("a1", "other")
-        await storage.rollback()
-        self.assertEqual(await storage.profiles.secrets.get("a1"), "hash")
-
-    async def test_a_block_is_committed(self) -> None:
-        async with self.project.auth.storage.transaction(owner="a1"):
-            await self.write()
-        await self.assert_written(True)
-
-    async def test_a_block_raising_is_rolled_back(self) -> None:
-        with self.assertRaises(LookupError):
+    async def test_a_block_is_committed_whole_and_reads_what_it_wrote(self) -> None:
+        await self.prepare()
+        before = await self.read()
+        async with asyncio.timeout(TIMEOUT):
             async with self.project.auth.storage.transaction(owner="a1"):
                 await self.write()
-                raise LookupError
-        await self.assert_written(False)
+                written = await self.read()
+        self.assertEqual(await self.read(), written)
+        for name, value in before.items():
+            self.assertNotEqual(written[name], value, name)
+
+    async def test_a_block_raising_undoes_the_whole_of_it(self) -> None:
+        await self.prepare()
+        before = await self.read()
+        # a cancellation too, of a request its client gave up
+        for error_cls in (LookupError, asyncio.CancelledError):
+            with self.subTest(error=error_cls.__name__):
+                with self.assertRaises(error_cls):
+                    async with asyncio.timeout(TIMEOUT):
+                        async with self.project.auth.storage.transaction(owner="a1"):
+                            await self.write()
+                            raise error_cls
+                self.assertEqual(await self.read(), before)
+
+    async def test_a_transaction_begun_is_committed_or_rolled_back(self) -> None:
+        storage = self.project.auth.storage
+        secrets = storage.profiles.secrets
+        await storage.begin(owner="a1")
+        await secrets.put("a1", "hash-1")
+        await storage.commit()
+        self.assertIsNone(storage.get_transaction())
+        await secrets.put("b2", "hash-3")  # out of it, any owner
+        await storage.begin(owner="a1")
+        await secrets.put("a1", "hash-2")
+        await storage.rollback()
+        self.assertIsNone(storage.get_transaction())
+        await secrets.put("b2", "hash-4")
+        self.assertEqual(await secrets.get("a1"), "hash-1")
 
     async def test_a_block_inside_another_is_the_other(self) -> None:
         storage = self.project.auth.storage
+        await storage.profiles.secrets.put("a1", "hash-1")
         with self.assertRaises(LookupError):
             async with storage.transaction(owner="a1"):
                 async with storage.transaction(owner="a1"):
-                    await self.write()
+                    await storage.profiles.secrets.put("a1", "hash-2")
+                self.assertIsNotNone(storage.get_transaction())
                 raise LookupError
-        await self.assert_written(False)
+        self.assertEqual(await storage.profiles.secrets.get("a1"), "hash-1")
 
-    async def test_the_transaction_is_over_after_it_ends(self) -> None:
+    async def test_a_transaction_begins_with_the_slices_of_now(self) -> None:
         storage = self.project.auth.storage
         async with storage.transaction(owner=None):
-            self.assertIsNotNone(storage.get_transaction())
-        self.assertIsNone(storage.get_transaction())
-        await storage.begin(owner=None)
-        await storage.rollback()
-        self.assertIsNone(storage.get_transaction())
+            pass
+        now = datetime.datetime.now(datetime.UTC)
+        for archive in (storage.activities, storage.sessions.closed):
+            with self.subTest(archive=archive.full_name):
+                slices = await archive.get_slices()
+                self.assertTrue(any(s.since <= now < s.until for s in slices))
 
     async def test_a_transaction_is_begun_once(self) -> None:
         storage = self.project.auth.storage
@@ -102,26 +176,50 @@ class AuthStorageTransactionsContract(BaseAuthContract):
             with self.assertRaises(AuthTransactionError):
                 await end()
 
-    async def test_a_transaction_of_an_owner_writes_its_data_alone(self) -> None:
+    def write_each(self) -> "dict[str, Awaitable[object]]":
+        """Every write of the data of a1, one alone each."""
         storage = self.project.auth.storage
-        profiles = storage.profiles
-        async with storage.transaction(owner="a1"):
-            await profiles.create(AuthProfile(uid="a1", created_at=NOW))
-            await profiles.secrets.put("a1", "hash")
-            await profiles.identities.create(ALICE)  # global, the debt of a sign-up
-            with self.assertRaises(AuthTransactionError):
-                await profiles.secrets.put("b2", "hash")
-            with self.assertRaises(AuthTransactionError):
-                await profiles.create(AuthProfile(uid="b2", created_at=NOW))
-        # out of a transaction, any owner
-        await profiles.create(AuthProfile(uid="b2", created_at=NOW))
+        profiles, members = storage.profiles, storage.access.members
+        profile = AuthProfile(uid="a1", created_at=NOW)
+        record = AuthSignUpRecord(
+            uid="a1", method="testing", signed_up_at=NOW, context={}
+        )
+        return {
+            "profiles.create": profiles.create(profile),
+            "profiles.set_attr_value": profiles.set_attr_value("a1", LEVEL, 2),
+            "secrets.put": profiles.secrets.put("a1", "hash-2"),
+            "secrets.replace": profiles.secrets.replace("a1", "hash-1", "hash-2"),
+            "pins.put": profiles.pins.put("a1", "pin-2"),
+            "pins.add_failure": profiles.pins.add_failure("a1"),
+            "pins.reset_failures": profiles.pins.reset_failures("a1"),
+            "pins.delete": profiles.pins.delete("a1"),
+            "members.add": members.add(EDITOR),
+            "members.remove": members.remove(ADMIN),
+            "sessions.open": storage.sessions.open(create_session("s3", "h3")),
+            "sessions.close": storage.sessions.close(
+                create_session("s1", "h1"), AuthSessionCloseReason.REVOKED, NOW
+            ),
+            "sign_up.records.add": storage.sign_up.records.add(record),
+        }
 
-    async def test_a_transaction_of_the_global_data_writes_no_owner(self) -> None:
+    async def test_a_transaction_writes_no_data_of_another_owner(self) -> None:
+        await self.prepare()
+        before = await self.read()
+        for owner in ("b2", None):  # None: of the global data
+            for name, write in self.write_each().items():
+                with self.subTest(owner=owner, write=name):
+                    with self.assertRaises(AuthTransactionError) as caught:
+                        async with self.project.auth.storage.transaction(owner=owner):
+                            await write
+                    self.assertIn("'a1'", str(caught.exception))
+        self.assertEqual(await self.read(), before)
+
+    async def test_the_global_data_is_written_whatever_the_owner(self) -> None:
+        # the identity of a sign-up, in the transaction of its profile
         storage = self.project.auth.storage
-        with self.assertRaises(AuthTransactionError) as caught:
-            async with storage.transaction(owner=None):
-                await storage.profiles.secrets.put("a1", "hash")
-        self.assertIn("'a1'", str(caught.exception))
+        async with storage.transaction(owner="b2"):
+            await storage.profiles.identities.create(ALICE)
+        self.assertEqual(await storage.profiles.identities.get_of("a1"), (ALICE,))
 
     async def test_a_block_inside_another_is_of_its_owner(self) -> None:
         storage = self.project.auth.storage

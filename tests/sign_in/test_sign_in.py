@@ -1,7 +1,6 @@
-import asyncio
-import contextlib
+"""The sign-in: a session opened for the profile of what a method verified."""
+
 import dataclasses
-import hashlib
 import typing as t
 import unittest
 from unittest import mock
@@ -9,20 +8,14 @@ from unittest import mock
 from ingots.defaults.operations import (
     Caller,
     OperationPermissionsError,
-    Permissions,
+    PermissionFlags,
 )
 from ingots.puer import Slot
 
-from ingot_auth.__main__ import (
-    AuthMemoryProject,
-    AuthMemorySessionsUnit,
-    AuthMemoryUnit,
-    AuthMonthlyMemoryStorage,
-)
-from ingot_auth.access.groups import AuthSignedInGroup
-from ingot_auth.auth import AuthUnit
+from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
+from ingot_auth.access.strategies import AuthGroupsGrants
 from ingot_auth.caches import AuthAttemptNotFoundError
-from ingot_auth.contrib.caches.memory import AuthMemoryCache
+from ingot_auth.contrib.storages.memory import AuthMemoryActivitiesStorage
 from ingot_auth.methods import (
     AuthMethodDeniedError,
     AuthMethodRefusedError,
@@ -31,30 +24,20 @@ from ingot_auth.methods import (
 from ingot_auth.project import AuthProject
 from ingot_auth.sign_in import (
     AuthAnswerSignInParameters,
-    AuthFloorTiming,
-    AuthNoTiming,
     AuthSignedIn,
     AuthSignInChallenge,
     AuthSignInResult,
     AuthSignInUnit,
     AuthStartSignInParameters,
-    BaseAuthTiming,
 )
 from ingot_auth.sign_up import (
-    AuthSignedUp,
     AuthSignUpChallenge,
+    AuthSignUpResult,
     AuthStartSignUpParameters,
 )
-from ingot_auth.testing.methods import (
-    AuthTestingMethod,
-    AuthTestingStart,
-)
+from ingot_auth.testing.methods import AuthTestingMethod, AuthTestingStart
 
-from tests import OWN, masks
-
-
-def hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
+from tests import OWN, OperationsMixin, masks
 
 
 class TstMethodsUnit(AuthMethodsUnit):
@@ -69,161 +52,104 @@ class TstProject(AuthMemoryProject):
     auth = Slot(TstAuthUnit)
 
 
-class FloorSignInUnit(AuthSignInUnit):
-    timing = Slot(AuthFloorTiming)
-
-
-# the timing of the unit in memory is none, which no floor extends: an auth
-# in memory of its own, with a floor
-class FloorAuthUnit(AuthUnit):
-    storage = Slot(AuthMonthlyMemoryStorage)
-    cache = Slot(AuthMemoryCache)
-    sessions = Slot(AuthMemorySessionsUnit)
-    methods = Slot(TstMethodsUnit)
-    sign_in = Slot(FloorSignInUnit)
-
-
-class FloorProject(AuthProject):
-    auth = Slot(FloorAuthUnit)
-
-
-class ClosedSignedInGroup(AuthSignedInGroup):
-    """Takes the sign-in of every method off the profiles."""
-
-    @t.override
-    def _get_permissions(self) -> Permissions:
-        return Permissions()
-
-
-class ClosedAuthUnit(TstAuthUnit):
-    grp_signed_in = Slot(ClosedSignedInGroup)
-
-
-class ClosedProject(AuthMemoryProject):
-    auth = Slot(ClosedAuthUnit)
-
-
-class BaseSignInTestCase(unittest.IsolatedAsyncioTestCase):
-    """The project of a test case and the calls of the sign-in, no test."""
+class SignInMixin(OperationsMixin):
+    """The flows of the testing method, run for the caller of the auth."""
 
     project: AuthProject
 
-    @t.override
-    async def asyncSetUp(self) -> None:
-        await super().asyncSetUp()
-        self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
-        self.project = self.create_project()
-
-    def create_project(self) -> AuthProject:
-        return TstProject()
-
-    def create_caller(self) -> Caller:
-        """The anonymous caller of a server whose flows are open."""
-        return self.project.auth.get_caller()
-
-    async def sign_up(self, subject: str) -> str:
-        start = AuthStartSignUpParameters(
-            method="testing", parameters=AuthTestingStart(subject=subject)
-        )
-        result = await self.project.operations.runner.run(
+    async def start_sign_up(self, start: AuthTestingStart) -> AuthSignUpResult:
+        parameters = AuthStartSignUpParameters(method="testing", parameters=start)
+        result: AuthSignUpResult = await self.run_operation(
             self.project.auth.sign_up.op_start,
-            start,
-            self.project.operations.create_metadata(caller=self.create_caller()),
+            parameters,
+            self.project.auth.get_caller(),
         )
-        assert isinstance(result, AuthSignedUp)
-        return result.uid
+        return result
 
     async def start(
-        self,
-        start: AuthTestingStart,
-        caller: Caller | None = None,
+        self, start: AuthTestingStart, caller: Caller | None = None
     ) -> AuthSignInResult:
         parameters = AuthStartSignInParameters(method="testing", parameters=start)
-        return await self.project.operations.runner.run(
+        result: AuthSignInResult = await self.run_operation(
             self.project.auth.sign_in.op_start,
             parameters,
-            self.project.operations.create_metadata(
-                caller=caller or self.create_caller()
-            ),
+            caller or self.project.auth.get_caller(),
         )
+        return result
+
+    async def challenge(self, subject: str, code: str) -> str:
+        """Starts a sign-in whose answer is ``code``, giving its attempt."""
+        result = await self.start(AuthTestingStart(subject=subject, code=code))
+        assert isinstance(result, AuthSignInChallenge) and result.challenge == "code"
+        return result.attempt_uid
 
     async def answer(self, attempt_uid: str, answer: str) -> AuthSignInResult:
         parameters = AuthAnswerSignInParameters(attempt_uid=attempt_uid, answer=answer)
-        return await self.project.operations.runner.run(
+        result: AuthSignInResult = await self.run_operation(
             self.project.auth.sign_in.op_answer,
             parameters,
-            self.project.operations.create_metadata(caller=self.create_caller()),
+            self.project.auth.get_caller(),
         )
+        return result
 
 
-class SignInTestCase(BaseSignInTestCase):
+class SignInTestCase(SignInMixin, unittest.IsolatedAsyncioTestCase):
+    @t.override
+    def setUp(self) -> None:
+        self.project = TstProject()
+
     async def test_a_profile_signs_in_and_its_token_gives_its_caller(self) -> None:
-        uid = await self.sign_up("a@b.c")
+        await self.start_sign_up(AuthTestingStart(subject="a@b.c"))
+        auth = self.project.auth
+        uid = await auth.storage.profiles.identities.find_uid("testing", "a@b.c")
         result = await self.start(AuthTestingStart(subject="a@b.c"))
         assert isinstance(result, AuthSignedIn)
-        caller = await self.project.auth.sessions.authenticate(result.token)
+        caller = await auth.sessions.authenticate(result.token)
         self.assertEqual((caller.uid, caller.session_uid), (uid, result.session_uid))
         self.assertEqual(
             caller.permissions, masks(AuthTestingMethod.Flags.CAN_SIGN_IN) | OWN
         )
-        session = await self.project.auth.storage.sessions.find(
-            hash_token(result.token)
-        )
-        self.assertEqual((session.profile_uid, session.method), (uid, "testing"))
+        (session,) = await auth.storage.sessions.get_open(uid)
+        self.assertEqual(session.method, "testing")
         self.assertNotIn(result.token, repr(result))
 
     async def test_a_method_of_two_steps_signs_in_by_the_answer(self) -> None:
-        uid = await self.sign_up("a@b.c")
-        challenge = await self.start(AuthTestingStart(subject="a@b.c", code="1"))
-        assert isinstance(challenge, AuthSignInChallenge)
-        self.assertEqual(challenge.challenge, "code")
+        await self.start_sign_up(AuthTestingStart(subject="a@b.c"))
+        attempt_uid = await self.challenge("a@b.c", code="1")
         with self.assertRaises(AuthMethodRefusedError):
-            await self.answer(challenge.attempt_uid, "2")
-        result = await self.answer(challenge.attempt_uid, "1")
-        assert isinstance(result, AuthSignedIn)
-        caller = await self.project.auth.sessions.authenticate(result.token)
-        self.assertEqual(caller.uid, uid)
+            await self.answer(attempt_uid, "2")
+        self.assertIsInstance(await self.answer(attempt_uid, "1"), AuthSignedIn)
 
-    async def test_a_subject_bound_to_no_profile_is_refused(self) -> None:
-        with self.assertRaises(AuthMethodRefusedError):
+    async def test_a_subject_of_no_profile_is_refused_as_a_wrong_secret(self) -> None:
+        with self.assertRaises(AuthMethodRefusedError) as error:
             await self.start(AuthTestingStart(subject="a@b.c"))
+        self.assertEqual(error.exception.args, AuthMethodRefusedError.create().args)
 
     async def test_an_attempt_of_a_sign_up_is_none_of_a_sign_in(self) -> None:
-        start = AuthStartSignUpParameters(
-            method="testing", parameters=AuthTestingStart(subject="a", code="1")
-        )
-        challenge = await self.project.operations.runner.run(
-            self.project.auth.sign_up.op_start,
-            start,
-            self.project.operations.create_metadata(caller=self.create_caller()),
-        )
+        await self.start_sign_up(AuthTestingStart(subject="a"))
+        challenge = await self.start_sign_up(AuthTestingStart(subject="a", code="1"))
         assert isinstance(challenge, AuthSignUpChallenge)
         with self.assertRaises(AuthAttemptNotFoundError):
             await self.answer(challenge.attempt_uid, "1")
 
-    def test_the_anonymous_caller_gets_the_flag_of_the_sign_in(self) -> None:
-        self.assertEqual(
-            self.project.auth.sign_in.get_anonymous_permissions(),
-            masks(AuthSignInUnit.Flags.CAN_SIGN_IN),
-        )
-
     async def test_signing_in_needs_the_flags_of_the_flow_and_the_method(
         self,
     ) -> None:
-        await self.sign_up("a@b.c")
-        sign_in = self.project.auth.sign_in
-        for factory in (sign_in.op_start, sign_in.op_answer):
-            self.assertEqual(
-                factory().get_permissions(), masks(AuthSignInUnit.Flags.CAN_SIGN_IN)
-            )
-        caller = self.create_caller()
-        for lacking in (
+        await self.start_sign_up(AuthTestingStart(subject="a@b.c"))
+        auth = self.project.auth
+        needed = masks(AuthSignInUnit.Flags.CAN_SIGN_IN)
+        self.assertEqual(auth.sign_in.get_anonymous_permissions(), needed)
+        for factory in (auth.sign_in.op_start, auth.sign_in.op_answer):
+            self.assertEqual(factory().get_permissions(), needed)
+        caller = auth.get_caller()
+        flags: tuple[PermissionFlags, ...] = (
             AuthSignInUnit.Flags.CAN_SIGN_IN,
             AuthTestingMethod.Flags.CAN_SIGN_IN,
-        ):
-            with self.subTest(lacking=lacking):
+        )
+        for flag in flags:
+            with self.subTest(lacking=flag):
                 without = dataclasses.replace(
-                    caller, permissions=caller.permissions - masks(lacking)
+                    caller, permissions=caller.permissions - masks(flag)
                 )
                 with self.assertRaises(OperationPermissionsError):
                     await self.start(AuthTestingStart(subject="a@b.c"), without)
@@ -231,63 +157,30 @@ class SignInTestCase(BaseSignInTestCase):
     async def test_a_profile_without_the_sign_in_of_the_method_is_denied(
         self,
     ) -> None:
-        self.project = ClosedProject()
-        await self.sign_up("a@b.c")
-        with self.assertRaises(AuthMethodDeniedError) as error:
-            await self.start(AuthTestingStart(subject="a@b.c"))
+        await self.start_sign_up(AuthTestingStart(subject="a@b.c"))
+        with mock.patch.object(AuthGroupsGrants, "get_permissions", return_value=OWN):
+            with self.assertRaises(AuthMethodDeniedError) as error:
+                await self.start(AuthTestingStart(subject="a@b.c"))
         self.assertEqual(error.exception.name, "testing")
         self.assertEqual(
-            str(error.exception), "the method 'testing' is closed to the profile"
+            await self.project.auth.storage.sessions.get_all_open(None, 9), ()
         )
 
+    async def test_a_sign_in_failing_midway_opens_and_evicts_nothing(self) -> None:
+        self.project.settings.configs.apply({"AUTH_SESSIONS_MAX": 1})
+        await self.start_sign_up(AuthTestingStart(subject="a@b.c"))
+        first = await self.start(AuthTestingStart(subject="a@b.c"))
+        assert isinstance(first, AuthSignedIn)
+        append = AuthMemoryActivitiesStorage._append
 
-class TimingTestCase(BaseSignInTestCase):
-    """The replies of the sign-in held to a floor."""
+        async def fail_last(self: t.Any, kept: t.Any, record: t.Any) -> None:
+            if record.action == "sign_in":  # the eviction written by then
+                raise OSError
+            await append(self, kept, record)
 
-    @t.override
-    def create_project(self) -> AuthProject:
-        return FloorProject()
-
-    async def test_a_reply_and_a_refusal_wait_for_the_floor(self) -> None:
-        await self.sign_up("a@b.c")
-        for start in (AuthTestingStart(subject="a@b.c"), AuthTestingStart(subject="x")):
-            with self.subTest(subject=start.subject):
-                with mock.patch.object(
-                    asyncio, "sleep", new_callable=mock.AsyncMock
-                ) as sleep:
-                    with contextlib.suppress(AuthMethodRefusedError):
-                        await self.start(start)
-                (rest,) = sleep.await_args_list[-1].args
-                self.assertTrue(0 < rest <= 0.3, rest)
-
-    async def test_an_answer_waits_for_the_floor_too(self) -> None:
-        await self.sign_up("a@b.c")
-        with mock.patch.object(asyncio, "sleep", new_callable=mock.AsyncMock) as sleep:
-            challenge = await self.start(AuthTestingStart(subject="a@b.c", code="1"))
-            assert isinstance(challenge, AuthSignInChallenge)
-            with self.assertRaises(AuthMethodRefusedError):
-                await self.answer(challenge.attempt_uid, "2")
-        self.assertEqual(sleep.await_count, 2)
-
-
-class TimingStrategiesTestCase(unittest.IsolatedAsyncioTestCase):
-    def test_the_sign_in_has_no_timing_by_default(self) -> None:
-        self.assertIs(AuthSignInUnit.timing.cls, BaseAuthTiming)
-
-    async def test_no_timing_holds_nothing(self) -> None:
-        project = TstProject()
-        timing = project.auth.sign_in.timing
-        self.assertIsInstance(timing, AuthNoTiming)
-        with mock.patch.object(asyncio, "sleep", new_callable=mock.AsyncMock) as sleep:
-            async with timing.hold():
-                pass
-        sleep.assert_not_awaited()
-
-    async def test_the_floor_is_of_the_configs(self) -> None:
-        project = FloorProject()
-        project.settings.configs.apply({"AUTH_SIGN_IN_MIN_DURATION": 0.5})
-        with mock.patch.object(asyncio, "sleep", new_callable=mock.AsyncMock) as sleep:
-            async with project.auth.sign_in.timing.hold():
-                pass
-        (rest,) = sleep.await_args_list[-1].args
-        self.assertTrue(0.4 < rest <= 0.5, rest)
+        with mock.patch.object(AuthMemoryActivitiesStorage, "_append", fail_last):
+            with self.assertRaises(OSError):
+                await self.start(AuthTestingStart(subject="a@b.c"))
+        (kept,) = await self.project.auth.storage.sessions.get_all_open(None, 9)
+        self.assertEqual(kept.uid, first.session_uid)
+        await self.project.auth.sessions.authenticate(first.token)

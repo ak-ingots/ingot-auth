@@ -1,162 +1,154 @@
-"""The policy of a password leaked, by a range of Pwned Passwords, no network."""
+"""The policy of a leaked password, on a service of its own, no network."""
 
+import asyncio
+import dataclasses
 import hashlib
 import http.server
 import threading
 import typing as t
 import unittest
-from dataclasses import dataclass
 from unittest import mock
 
 from ingots.defaults.operations import Caller, Permissions
 from ingots.puer import Factory, Slot, Unit
 
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
+from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.contrib.policies import AuthPwnedConfig, AuthPwnedPolicy
 from ingot_auth.policies import AuthPolicyViolationError
 
-ANONYMOUS: t.Final = Caller(uid="anonymous", permissions=Permissions())
 LEAKED = "password123"
 DIGEST = hashlib.sha1(LEAKED.encode()).hexdigest().upper()
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class Value:
-    value: str
+    value: str = dataclasses.field(repr=False)
 
 
-class RangePwned(AuthPwnedPolicy):
-    """A range given here: the leaked password twice, padding of none."""
-
-    RANGE = f"0018A45C4D1DEF81644B54AB7F969B88D65:1\r\n{DIGEST[5:]}:2\r\n"
-
-    @t.override
-    async def _fetch_range(self, prefix: str) -> str:
-        return (
-            self.RANGE
-            if prefix == DIGEST[:5]
-            else "0018A45C4D1DEF81644B54AB7F969B88D65:0"
-        )
-
-
-class PaddedPwned(RangePwned):
-    RANGE = f"{DIGEST[5:]}:0\r\n"
-
-
-class OftenPwned(RangePwned):
-    CONFIG = AuthPwnedConfig(min_count=3)
-
-
-class DownPwned(AuthPwnedPolicy):
-    @t.override
-    async def _fetch_range(self, prefix: str) -> str:
-        raise TimeoutError("timed out")
-
-
-class StrictDownPwned(DownPwned):
-    CONFIG = AuthPwnedConfig(is_fail_open=False)
-
-
-class TstPoliciesUnit(Unit):
-    range = Factory(RangePwned)
-    padded = Factory(PaddedPwned)
-    often = Factory(OftenPwned)
-    down = Factory(DownPwned)
-    strict_down = Factory(StrictDownPwned)
-
-
-class TstAuthUnit(AuthMemoryUnit):
-    policies = Slot(TstPoliciesUnit)
+class PoliciesUnit(Unit):
+    pwned = Factory(AuthPwnedPolicy)
 
 
 class TstProject(AuthMemoryProject):
-    auth = Slot(TstAuthUnit)
+    policies = Slot(PoliciesUnit)
 
 
-class PwnedTestCase(unittest.IsolatedAsyncioTestCase):
+class PwnedServer(http.server.ThreadingHTTPServer):
+    """The service: what it answers, once let to, and the requests it got."""
+
+    daemon_threads = True
+
+    def __init__(self) -> None:
+        super().__init__(("127.0.0.1", 0), PwnedHandler)
+        self.status = 200
+        self.body = ""
+        self.requests: list[tuple[str, dict[str, str]]] = []
+        self.arrived, self.released = threading.Event(), threading.Event()
+        self.released.set()
+
     @t.override
-    async def asyncSetUp(self) -> None:
-        await super().asyncSetUp()
-        self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
-        self.project = TstProject()
-        self.metadata = self.project.operations.create_metadata(caller=ANONYMOUS)
-
-    async def get_broken(self, policy: t.Any, value: str) -> str | None:
-        try:
-            await self.project.operations.runner.run(
-                policy, Value(value=value), self.metadata
-            )
-        except AuthPolicyViolationError as error:
-            return error.policy
-        return None
-
-    async def test_a_leaked_password_is_refused(self) -> None:
-        policies = self.project.auth.policies
-        self.assertEqual(await self.get_broken(policies.range, LEAKED), "pwned")
-        self.assertIsNone(
-            await self.get_broken(policies.range, "correct horse battery staple")
-        )
-
-    async def test_the_padding_and_a_count_under_the_minimum_pass(self) -> None:
-        policies = self.project.auth.policies
-        self.assertIsNone(await self.get_broken(policies.padded, LEAKED))
-        self.assertIsNone(await self.get_broken(policies.often, LEAKED))
-
-    async def test_a_service_down_lets_through_unless_told(self) -> None:
-        policies = self.project.auth.policies
-        with self.assertLogs("ingot_auth.contrib.policies.pwned", "WARNING"):
-            self.assertIsNone(await self.get_broken(policies.down, LEAKED))
-        self.assertEqual(
-            await self.get_broken(policies.strict_down, LEAKED), "pwned_unchecked"
-        )
+    def handle_error(self, request: t.Any, client_address: t.Any) -> None:
+        pass  # the policy waited no more
 
 
-class RangeHandler(http.server.BaseHTTPRequestHandler):
-    """The service, its range of a prefix, the headers of the request kept."""
-
-    headers_seen: t.ClassVar[list[dict[str, str]]] = []
+class PwnedHandler(http.server.BaseHTTPRequestHandler):
+    server: PwnedServer
 
     def do_GET(self) -> None:
-        type(self).headers_seen.append(dict(self.headers))
-        body = f"{DIGEST[5:]}:7\r\n".encode() if self.path.endswith(DIGEST[:5]) else b""
-        self.send_response(200)
-        self.send_header("Content-Length", str(len(body)))
+        self.server.requests.append((self.path, dict(self.headers)))
+        self.server.arrived.set()
+        self.server.released.wait(10)
+        self.send_response(self.server.status)
         self.end_headers()
-        self.wfile.write(body)
+        self.wfile.write(self.server.body.encode())
 
     @t.override
     def log_message(self, format: str, *args: t.Any) -> None:
         pass
 
 
-class FetchTestCase(unittest.IsolatedAsyncioTestCase):
-    async def test_the_range_is_fetched_by_its_prefix_padded(self) -> None:
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), RangeHandler)
-        self.addCleanup(server.server_close)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.addCleanup(server.shutdown)
+class PwnedTestCase(unittest.IsolatedAsyncioTestCase):
+    @t.override
+    def setUp(self) -> None:
+        self.server = PwnedServer()
+        self.addCleanup(self.server.server_close)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.shutdown)
+        self.addCleanup(self.server.released.set)
+        self.config = AuthPwnedConfig(
+            url=f"http://127.0.0.1:{self.server.server_port}/range/", timeout=5
+        )
+        self.project = TstProject()
 
-        class LocalPwned(AuthPwnedPolicy):
-            CONFIG = AuthPwnedConfig(
-                url=f"http://127.0.0.1:{server.server_port}/range/"
-            )
+    async def get_broken(self, value: str = LEAKED, **changes: t.Any) -> str | None:
+        """The policy a password breaks, the config changed."""
+        config = dataclasses.replace(self.config, **changes)
+        operations = self.project.operations
+        caller = Caller(uid="anonymous", permissions=Permissions())
+        with mock.patch.object(AuthPwnedPolicy, "CONFIG", config):
+            try:
+                await operations.runner.run(
+                    self.project.policies.pwned,
+                    Value(value=value),
+                    operations.create_metadata(caller=caller),
+                )
+            except AuthPolicyViolationError as error:
+                return error.policy
+        return None
 
-        class LocalUnit(Unit):
-            pwned = Factory(LocalPwned)
+    async def test_a_password_is_refused_by_its_leaks(self) -> None:
+        other = "0018A45C4D1DEF81644B54AB7F969B88D65"
+        for body, min_count, broken in (
+            (f"{other}:1\r\n{DIGEST[5:]}:2\r\n", 1, "pwned"),
+            (f"{DIGEST[5:]}:2\r\n", 2, "pwned"),
+            (f"{DIGEST[5:]}:2\r\n", 3, None),
+            (f"{DIGEST[5:]}:0\r\n", 1, None),  # a line of the padding
+            (f"{other}:7\r\n", 1, None),
+            ("", 1, None),
+        ):
+            with self.subTest(body=body, min_count=min_count):
+                self.server.body = body
+                self.assertEqual(await self.get_broken(min_count=min_count), broken)
 
-        class LocalAuth(AuthMemoryUnit):
-            policies = Slot(LocalUnit)
+    async def test_the_service_is_told_five_characters_of_the_hash_alone(self) -> None:
+        with self.assertLogs(level="DEBUG") as logs:
+            await self.get_broken()
+        ((path, headers),) = self.server.requests
+        self.assertEqual(path, f"/range/{DIGEST[:5]}")
+        self.assertEqual(
+            {name: headers[name] for name in headers if name not in ("Host",)},
+            {
+                "Accept-Encoding": "identity",
+                "Add-Padding": "true",
+                "Connection": "close",
+                "User-Agent": "ingot-auth",
+            },
+        )
+        for secret in (LEAKED, DIGEST[5:]):
+            self.assertNotIn(secret, "\n".join(logs.output))
+        self.assertTrue(AuthPwnedConfig().url.startswith("https://"))
 
-        class LocalProject(AuthMemoryProject):
-            auth = Slot(LocalAuth)
+    async def test_a_service_failing_lets_through_unless_told(self) -> None:
+        self.assertTrue(AuthPwnedConfig().is_fail_open)
+        self.server.body = f"{DIGEST[5:]}:2\r\n"
+        self.server.status = 503
+        with self.assertLogs("ingot_auth.contrib.policies.pwned", "WARNING") as logs:
+            self.assertIsNone(await self.get_broken())
+        for secret in (LEAKED, DIGEST[5:]):
+            self.assertNotIn(secret, "\n".join(logs.output))
+        self.assertEqual(await self.get_broken(is_fail_open=False), "pwned_unchecked")
+        # silent, it is waited for no longer than the config tells
+        self.server.status = 200
+        self.server.released.clear()
+        async with asyncio.timeout(4):
+            broken = await self.get_broken(is_fail_open=False, timeout=0.1)
+        self.assertEqual(broken, "pwned_unchecked")
 
-        project = LocalProject()
-        metadata = project.operations.create_metadata(caller=ANONYMOUS)
-        with self.assertRaises(AuthPolicyViolationError) as error:
-            await project.operations.runner.run(
-                project.auth.policies.pwned, Value(value=LEAKED), metadata
-            )
-        self.assertEqual(error.exception.policy, "pwned")
-        headers = RangeHandler.headers_seen[-1]
-        self.assertEqual(headers["Add-Padding"], "true")
-        self.assertEqual(headers["User-Agent"], "ingot-auth")
+    async def test_the_loop_goes_on_while_the_service_answers(self) -> None:
+        self.server.body = f"{DIGEST[5:]}:2\r\n"
+        self.server.released.clear()
+        async with asyncio.TaskGroup() as group:
+            check = group.create_task(self.get_broken())
+            await asyncio.to_thread(self.server.arrived.wait, 10)
+            self.server.released.set()  # not reached by a loop held
+        self.assertEqual(check.result(), "pwned")

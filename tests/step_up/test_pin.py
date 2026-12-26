@@ -1,13 +1,9 @@
 """The PIN of the step-up: set by a fresh sign-in, proving, locked, reset."""
 
-import contextlib
-import datetime
-import io
 import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults.cli import CommandRunner
 from ingots.defaults.operations import ANONYMOUS, Caller, OperationPermissionsError
 from ingots.puer import Slot
 
@@ -19,12 +15,13 @@ from ingot_auth.__main__ import (
 from ingot_auth.cli import AuthCliUnit, AuthCommandsUnit
 from ingot_auth.cli.step_up import AuthStepUpCommandsUnit
 from ingot_auth.contrib.storages.memory import (
+    AuthMemoryActivitiesStorage,
     AuthMemoryPinsStorage,
     AuthMemoryProfilesStorage,
 )
 from ingot_auth.policies import AuthLengthConfig
 from ingot_auth.step_up import (
-    AuthPasswordProof,
+    AuthProof,
     AuthProofLockedError,
     AuthProofNotConfiguredError,
     AuthProofRefusedError,
@@ -51,10 +48,12 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
 )
 
-from tests import QUIET, ROOT, find_activities
+from tests import ROOT, CommandsMixin, find_activities
 from tests.methods.test_password import TstScryptHasher
+from tests.sessions import MINUTE, NOW, SECOND, ClockFixture
 from tests.step_up.test_step_up import (
-    PASSWORD,
+    ANOTHER,
+    RIGHT,
     EveryCallAuthUnit,
     EveryCallProject,
     EveryCallStepUpUnit,
@@ -62,7 +61,6 @@ from tests.step_up.test_step_up import (
 )
 
 PIN: t.Final = "2468"
-NOW: t.Final = datetime.datetime(2026, 12, 1, 12, tzinfo=datetime.UTC)
 
 
 class TstPinUnit(AuthPinUnit):
@@ -101,15 +99,14 @@ class DigitsProject(EveryCallProject):
     auth = Slot(DigitsAuthUnit)
 
 
-class PinTestCase(StepUpFixture):
+class PinTestCase(ClockFixture, StepUpFixture):
+    """b1, of no password, and a1, both signed in at ``NOW``."""
+
     project: PinProject
 
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
-        self.now = NOW
-        sessions = PinProject.auth.cls.sessions.cls
-        self.enterContext(mock.patch.object(sessions, "_get_now", lambda _: self.now))
         await self.set_up(PinProject())
         for uid in ("a1", "b1"):
             await self.project.auth.storage.profiles.create(
@@ -117,18 +114,31 @@ class PinTestCase(StepUpFixture):
             )
         self.pin = self.project.auth.step_up.pin
 
-    async def run_as(self, factory: t.Any, parameters: t.Any, caller: Caller) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller=caller)
-        return await operations.run(factory, parameters, metadata)
-
     async def set_pin(
-        self, caller: Caller, pin: str = PIN, proof: t.Any = None
+        self, caller: Caller, pin: str = PIN, proof: AuthProof | None = None
     ) -> None:
         parameters = AuthProvedSetOwnPinParameters(pin=pin, proof=proof)
-        await self.run_as(self.pin.op_set_own, parameters, caller)
+        await self.run_operation(self.pin.op_set_own, parameters, caller)
 
-    async def test_a_pin_is_set_by_a_fresh_sign_in_and_proves(self) -> None:
+    async def prove(self, pin: str, caller: Caller | None = None) -> None:
+        """Runs a protected operation, by b1 unless told."""
+        await self.pay(caller or self.bob, AuthPinProof(pin=pin))
+
+    async def prove_wrong(self, times: int) -> None:
+        for _ in range(times):
+            with self.assertRaises(AuthProofRefusedError):
+                await self.prove("0000")
+
+    async def test_a_pin_proves_the_calls_of_its_user_alone(self) -> None:
+        await self.set_pin(self.bob)
+        await self.set_pin(self.alice, "1357")
+        await self.prove(PIN)
+        await self.prove("1357", self.alice)
+        for caller, pin in ((self.bob, "1357"), (self.alice, PIN)):
+            with self.assertRaises(AuthProofRefusedError):
+                await self.prove(pin, caller)
+
+    async def test_the_states_of_the_kinds_take_one_read(self) -> None:
         await self.set_pin(self.bob)
         profiles = self.project.auth.storage.profiles
         with mock.patch.object(
@@ -137,20 +147,27 @@ class PinTestCase(StepUpFixture):
             kinds = await self.project.auth.step_up.get_states("b1")
         self.assertIn(AuthPinProof, kinds)
         read.assert_called_once()  # for every kind, the password and the PIN
-        self.assertEqual(await self.pay(self.bob, AuthPinProof(pin=PIN)), "paid o1")
-        with self.assertRaises(AuthProofRefusedError):
-            await self.pay(self.bob, AuthPinProof(pin="0000"))
 
-    async def test_past_the_sign_in_it_takes_a_proof_the_profile_has(self) -> None:
-        self.now = NOW + datetime.timedelta(minutes=10)
+    async def test_a_pin_is_set_within_the_seconds_of_the_sign_in(self) -> None:
+        self.project.settings.configs.apply({"AUTH_STEP_UP_SIGN_IN_SECONDS": 60})
+        self.now = NOW + 59 * SECOND
+        await self.set_pin(self.bob)
+        self.now = NOW + 60 * SECOND
+        later = await self.sign_in("b1")
+        # the sign-in of another session makes this one no fresher
         with self.assertRaises(AuthSignInRequiredError):
             await self.set_pin(self.bob)
+        await self.set_pin(later)
+
+    async def test_past_the_sign_in_it_takes_a_proof_the_profile_has(self) -> None:
+        self.now = NOW + 10 * MINUTE
         with self.assertRaises(AuthSignInRequiredError):
             await self.set_pin(self.alice)
-        await self.set_pin(self.alice, proof=AuthPasswordProof(password=PASSWORD))
-        self.assertTrue(await self.pin.is_configured("a1"))
-        bob = await self.sign_in("b1")  # a fresh sign-in, again
-        await self.set_pin(bob)
+        with self.assertRaises(AuthProofRefusedError):
+            await self.set_pin(self.alice, proof=ANOTHER)
+        self.assertFalse(await self.pin.is_configured("a1"))
+        await self.set_pin(self.alice, proof=RIGHT)
+        await self.prove(PIN, self.alice)
 
     async def test_a_session_closed_is_no_fresh_sign_in(self) -> None:
         sessions = self.project.auth.sessions
@@ -161,99 +178,113 @@ class PinTestCase(StepUpFixture):
     async def test_a_caller_of_no_profile_has_no_pin_of_its_own(self) -> None:
         with self.assertRaises(AuthProfileNotFoundError):
             await self.set_pin(ROOT)
+        with self.assertRaises(OperationPermissionsError):
+            await self.set_pin(ANONYMOUS)
 
-    async def test_a_pin_out_of_its_policies_is_refused(self) -> None:
-        for pin, policies in (("12a4", ("digits",)), ("123", ("length",))):
+    async def test_a_pin_is_of_4_to_8_digits_of_a_keypad(self) -> None:
+        for pin, policies in (
+            ("12a4", ("digits",)),
+            ("١٢٣٤", ("digits",)),  # digits of another script
+            ("123", ("length",)),
+            ("123456789", ("length",)),
+        ):
             with self.subTest(pin=pin):
                 with self.assertRaises(AuthPinInvalidError) as caught:
                     await self.set_pin(self.bob, pin)
                 self.assertEqual(caught.exception.policies, policies)
                 self.assertNotIn(pin, str(caught.exception))
         self.assertFalse(await self.pin.is_configured("b1"))
+        for pin in ("1234", "12345678"):
+            await self.set_pin(self.bob, pin)
+            await self.prove(pin)
 
     async def test_wrong_pins_lock_it_and_a_new_one_unlocks(self) -> None:
+        self.project.settings.configs.apply({"AUTH_STEP_UP_PIN_MAX_FAILURES": 3})
         await self.set_pin(self.bob)
-        pins = self.project.auth.storage.profiles.pins
-        with self.assertRaises(AuthProofRefusedError):
-            await self.pay(self.bob, AuthPinProof(pin="0000"))
-        self.assertEqual((await pins.get("b1")).failures, 1)
-        await self.pay(self.bob, AuthPinProof(pin=PIN))
-        self.assertEqual((await pins.get("b1")).failures, 0)
-        for _ in range(5):
-            with self.assertRaises(AuthProofRefusedError):
-                await self.pay(self.bob, AuthPinProof(pin="0000"))
-        with self.assertRaises(AuthProofLockedError) as caught:
-            await self.pay(self.bob, AuthPinProof(pin=PIN))
+        await self.prove_wrong(2)
+        await self.prove(PIN)  # the failures count anew
+        await self.prove_wrong(3)
+        for pin in (PIN, "0000"):  # the right one tells itself no more
+            with self.assertRaises(AuthProofLockedError) as caught:
+                await self.prove(pin)
         self.assertIs(caught.exception.kind, AuthPinProof)
         self.assertEqual(str(caught.exception), "the proof is locked: AuthPinProof")
         await self.set_pin(self.bob, "1357")
-        self.assertEqual(await self.pay(self.bob, AuthPinProof(pin="1357")), "paid o1")
+        await self.prove_wrong(2)
+        await self.prove("1357")
+
+    async def test_the_failures_of_every_operation_count_together(self) -> None:
+        self.project.settings.configs.apply({"AUTH_STEP_UP_PIN_MAX_FAILURES": 3})
+        await self.set_pin(self.bob)
+        change = AuthChangeOwnPinParameters(old="0000", new="1357")
+        delete = AuthDeleteOwnPinParameters(pin="0000")
+        await self.prove_wrong(1)
+        for factory, parameters in (
+            (self.pin.op_change_own, change),
+            (self.pin.op_delete_own, delete),
+        ):
+            with self.assertRaises(AuthProofRefusedError):
+                await self.run_operation(factory, parameters, self.bob)
+        with self.assertRaises(AuthProofLockedError):
+            await self.prove(PIN)
 
     async def test_a_pin_is_changed_by_the_old_one(self) -> None:
-        await self.set_pin(self.bob)
-        change = self.pin.op_change_own
-        with self.assertRaises(AuthProofRefusedError):
-            await self.run_as(
-                change, AuthChangeOwnPinParameters(old="0000", new="1357"), self.bob
-            )
-        await self.run_as(
-            change, AuthChangeOwnPinParameters(old=PIN, new="1357"), self.bob
-        )
-        with self.assertRaises(AuthProofRefusedError):
-            await self.pay(self.bob, AuthPinProof(pin=PIN))
-        self.assertEqual(await self.pay(self.bob, AuthPinProof(pin="1357")), "paid o1")
+        change = AuthChangeOwnPinParameters(old=PIN, new="1357")
         with self.assertRaises(AuthProofNotConfiguredError):
-            await self.run_as(
-                change, AuthChangeOwnPinParameters(old=PIN, new="1357"), self.alice
-            )
+            await self.run_operation(self.pin.op_change_own, change, self.bob)
+        await self.set_pin(self.bob)
+        await self.run_operation(self.pin.op_change_own, change, self.bob)
+        await self.prove("1357")
+        with self.assertRaises(AuthProofRefusedError):
+            await self.prove(PIN)
 
     async def test_a_pin_is_deleted_by_itself(self) -> None:
         await self.set_pin(self.bob)
-        delete = self.pin.op_delete_own
-        with self.assertRaises(AuthProofRefusedError):
-            await self.run_as(delete, AuthDeleteOwnPinParameters(pin="0000"), self.bob)
-        await self.run_as(delete, AuthDeleteOwnPinParameters(pin=PIN), self.bob)
-        self.assertFalse(await self.pin.is_configured("b1"))
+        delete = AuthDeleteOwnPinParameters(pin=PIN)
+        await self.run_operation(self.pin.op_delete_own, delete, self.bob)
         with self.assertRaises(AuthProofNotConfiguredError):
-            await self.pay(self.bob, AuthPinProof(pin=PIN))
+            await self.prove(PIN)
 
     async def test_an_operator_resets_a_pin(self) -> None:
         await self.set_pin(self.bob)
-        reset = self.pin.op_reset
-        await self.run_as(reset, AuthResetPinParameters(profile_uid="b1"), ROOT)
+        reset, parameters = self.pin.op_reset, AuthResetPinParameters(profile_uid="b1")
+        with self.assertRaises(OperationPermissionsError):
+            await self.run_operation(reset, parameters, self.bob)
+        await self.run_operation(reset, parameters)
         self.assertFalse(await self.pin.is_configured("b1"))
         with self.assertRaises(AuthProfileNotFoundError):
-            await self.run_as(reset, AuthResetPinParameters(profile_uid="x9"), ROOT)
-        with self.assertRaises(OperationPermissionsError):
-            await self.run_as(reset, AuthResetPinParameters(profile_uid="b1"), self.bob)
+            await self.run_operation(reset, AuthResetPinParameters(profile_uid="x9"))
 
-    async def test_a_signed_in_user_manages_its_own_pin_alone(self) -> None:
-        domain = "auth.step_up.pin"
-        self.assertEqual(self.bob.permissions[domain], AuthPinUnit.Flags.CAN_MANAGE_OWN)
-        with self.assertRaises(OperationPermissionsError):
-            await self.set_pin(ANONYMOUS)
+    async def test_the_caller_tells_each_change_of_the_state_of_a_pin(self) -> None:
+        # by its hash: a client reads the profile again once it changes
+        self.project.settings.configs.apply({"AUTH_STEP_UP_PIN_MAX_FAILURES": 1})
+        sessions = self.project.auth.sessions
+        token = (await sessions.open("b1", "nickname")).token
 
-    async def test_the_metadata_tells_the_lengths_of_a_pin(self) -> None:
-        operations = self.project.operations
-        metadata = await operations.run(
-            self.project.auth.metadata.op_get,
-            None,
-            operations.create_metadata(caller=ROOT),
+        async def get_hash() -> str:
+            return (await sessions.authenticate(token)).profile_hash
+
+        none = await get_hash()
+        await self.set_pin(self.bob)
+        is_set = await get_hash()
+        await self.prove_wrong(1)
+        locked = await get_hash()
+        self.assertEqual(len({none, is_set, locked}), 3)
+        await self.set_pin(self.bob)
+        self.assertEqual(await get_hash(), is_set)
+        await self.run_operation(
+            self.pin.op_delete_own, AuthDeleteOwnPinParameters(pin=PIN), self.bob
         )
-        self.assertEqual(metadata.step_up.pin_lengths, AuthLengthConfig(min=4, max=8))
-        digits = DigitsProject()  # kept: an entity holds its project weakly
-        self.assertIsNone(digits.auth.step_up.pin.get_lengths())
+        self.assertEqual(await get_hash(), none)
 
     async def test_the_changes_of_a_pin_are_recorded(self) -> None:
         await self.set_pin(self.bob)
         await self.set_pin(self.bob, "1357")
-        await self.run_as(
+        await self.run_operation(
             self.pin.op_delete_own, AuthDeleteOwnPinParameters(pin="1357"), self.bob
         )
-        records = await find_activities(
-            self.project,
-            AuthActivityQuery(entity_type="auth.step_up.pin", entity_uid="b1"),
-        )
+        query = AuthActivityQuery(entity_type="auth.step_up.pin", entity_uid="b1")
+        records = await find_activities(self.project, query)
         self.assertEqual(
             [record.action for record in reversed(records)],
             [
@@ -262,6 +293,44 @@ class PinTestCase(StepUpFixture):
                 AuthActivityAction.DELETE,
             ],
         )
+
+    async def test_a_change_not_recorded_changes_nothing(self) -> None:
+        delete = AuthDeleteOwnPinParameters(pin=PIN)
+        failing = mock.patch.object(
+            AuthMemoryActivitiesStorage, "_append", side_effect=OSError
+        )
+        with failing, self.assertRaises(OSError):
+            await self.set_pin(self.bob)
+        self.assertFalse(await self.pin.is_configured("b1"))
+        await self.set_pin(self.bob)
+        with failing, self.assertRaises(OSError):
+            await self.run_operation(self.pin.op_delete_own, delete, self.bob)
+        await self.prove(PIN)
+
+    async def test_no_pin_goes_into_the_logs(self) -> None:
+        with self.assertLogs("ingots.defaults.operations", "DEBUG") as logs:
+            await self.set_pin(self.bob, "24682468")
+            await self.prove("24682468")
+            await self.run_operation(
+                self.pin.op_change_own,
+                AuthChangeOwnPinParameters(old="24682468", new="13571357"),
+                self.bob,
+            )
+            await self.run_operation(
+                self.pin.op_delete_own,
+                AuthDeleteOwnPinParameters(pin="13571357"),
+                self.bob,
+            )
+        shown = "\n".join(logs.output)
+        self.assertIn("AuthChangeOwnPinParameters()", shown)
+        for pin in ("24682468", "13571357"):
+            self.assertNotIn(pin, shown)
+
+    async def test_the_metadata_tells_the_lengths_of_a_pin(self) -> None:
+        metadata = await self.run_operation(self.project.auth.metadata.op_get, None)
+        self.assertEqual(metadata.step_up.pin_lengths, AuthLengthConfig(min=4, max=8))
+        digits = DigitsProject()  # kept: an entity holds its project weakly
+        self.assertIsNone(digits.auth.step_up.pin.get_lengths())
 
 
 class SeededPinsStorage(AuthMemoryPinsStorage):
@@ -304,14 +373,12 @@ class CliProject(AuthMemoryProject):
     cli = Slot(CliUnit)
 
 
-class PinCommandsTestCase(unittest.TestCase):
-    def run_project(self, *argv: str) -> int:
-        with contextlib.redirect_stdout(io.StringIO()):
-            return CommandRunner(CliProject, [*QUIET, *argv]).run()
+class PinCommandsTestCase(CommandsMixin, unittest.TestCase):
+    PROJECT = CliProject
 
     def test_an_operator_resets_a_pin_on_the_command_line(self) -> None:
-        self.assertEqual(self.run_project("auth", "step-up", "pin", "reset", "a1"), 0)
+        reset = ("auth", "step-up", "pin", "reset")
+        self.assertEqual(self.run_project(*reset, "a1")[0], 0)
         with self.assertLogs("ingots.puer.runner", "ERROR") as logs:
-            code = self.run_project("auth", "step-up", "pin", "reset", "x9")
-        self.assertEqual(code, 1)
+            self.assertEqual(self.run_project(*reset, "x9")[0], 1)
         self.assertIn("'x9'", logs.records[0].getMessage())

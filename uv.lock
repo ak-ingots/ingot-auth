@@ -604,14 +604,14 @@ doc = [
 requires-dist = [
     { name = "ingot-auth", extras = ["grpcio", "pymongo", "redis"], marker = "extra == 'game'" },
     { name = "ingot-auth", extras = ["pymongo", "redis", "starlette"], marker = "extra == 'web'" },
-    { name = "ingot-grpcio", marker = "extra == 'grpcio'", specifier = ">=0.21.0,<0.22" },
-    { name = "ingot-mail", specifier = ">=0.9.0,<0.10" },
-    { name = "ingot-mail", extras = ["aiosmtplib"], marker = "extra == 'game'", specifier = ">=0.9.0,<0.10" },
-    { name = "ingot-mail", extras = ["aiosmtplib"], marker = "extra == 'web'", specifier = ">=0.9.0,<0.10" },
-    { name = "ingot-pymongo", marker = "extra == 'pymongo'", specifier = ">=0.21.0,<0.22" },
-    { name = "ingot-redis", marker = "extra == 'redis'", specifier = ">=0.9.0,<0.10" },
-    { name = "ingot-starlette", extras = ["protobuf"], marker = "extra == 'starlette'", specifier = ">=0.8.0,<0.9" },
-    { name = "ingots", specifier = ">=0.41.0,<0.42" },
+    { name = "ingot-grpcio", marker = "extra == 'grpcio'", specifier = ">=0.22.0,<0.23" },
+    { name = "ingot-mail", specifier = ">=0.10.0,<0.11" },
+    { name = "ingot-mail", extras = ["aiosmtplib"], marker = "extra == 'game'", specifier = ">=0.10.0,<0.11" },
+    { name = "ingot-mail", extras = ["aiosmtplib"], marker = "extra == 'web'", specifier = ">=0.10.0,<0.11" },
+    { name = "ingot-pymongo", marker = "extra == 'pymongo'", specifier = ">=0.22.0,<0.23" },
+    { name = "ingot-redis", marker = "extra == 'redis'", specifier = ">=0.10.0,<0.11" },
+    { name = "ingot-starlette", extras = ["protobuf"], marker = "extra == 'starlette'", specifier = ">=0.9.0,<0.10" },
+    { name = "ingots", specifier = ">=0.42.0,<0.43" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'web'", specifier = ">=0.54,<1" },
 ]
 provides-extras = ["grpcio", "pymongo", "redis", "starlette", "game", "web"]
@@ -627,11 +627,11 @@ dev = [
     { name = "flake8-pyproject" },
     { name = "grpcio-tools", specifier = ">=1.84.1" },
     { name = "httpx" },
-    { name = "ingot-grpcio", specifier = ">=0.21.0,<0.22" },
-    { name = "ingot-mail", extras = ["aiosmtplib"], specifier = ">=0.9.0,<0.10" },
-    { name = "ingot-pymongo", specifier = ">=0.21.0,<0.22" },
-    { name = "ingot-redis", specifier = ">=0.9.0,<0.10" },
-    { name = "ingot-starlette", extras = ["protobuf"], specifier = ">=0.8.0,<0.9" },
+    { name = "ingot-grpcio", specifier = ">=0.22.0,<0.23" },
+    { name = "ingot-mail", extras = ["aiosmtplib"], specifier = ">=0.10.0,<0.11" },
+    { name = "ingot-pymongo", specifier = ">=0.22.0,<0.23" },
+    { name = "ingot-redis", specifier = ">=0.10.0,<0.11" },
+    { name = "ingot-starlette", extras = ["protobuf"], specifier = ">=0.9.0,<0.10" },
     { name = "isort" },
     { name = "mypy" },
     { name = "mypy-protobuf", specifier = ">=5.1.0" },
@@ -647,7 +647,7 @@ doc = [
 
 [[package]]
 name = "ingot-grpcio"
-version = "0.21.0"
+version = "0.22.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "googleapis-common-protos" },
@@ -656,21 +656,21 @@ dependencies = [
     { name = "ingots" },
     { name = "protobuf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/16/4c/0745a89512493159e9e558d76046a82bc49381c355b37ceb42d3fcabe749/ingot_grpcio-0.21.0.tar.gz", hash = "sha256:a1c696d4dcfffdad5cbd01609246716e7a08ef035c543194c9ce340731ed8b1c", size = 45191, upload-time = "2026-12-25T15:17:22.141Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3d/e3/d65b94eb3daa4df3a60195cbba82f155f24d7f20a0e166eef8c817098630/ingot_grpcio-0.22.0.tar.gz", hash = "sha256:04e52782572bb453cc6b543b635faa663de4456f8c90fcecf88d07f493ae2537", size = 46872, upload-time = "2026-12-26T19:24:24.464Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/94/00/9e5666748c5f78c8789c4a634d308f225d1ecb892425459d7983cfb2151a/ingot_grpcio-0.21.0-py3-none-any.whl", hash = "sha256:baca447a323f9caa9bdda7785c8a98933b5d5d6fb4dd769536612ff09075dbaf", size = 58050, upload-time = "2026-12-25T15:17:20.951Z" },
+    { url = "https://files.pythonhosted.org/packages/68/f2/4ed36eafef86b9b192b042d83e357458b347ed36dc8c4f02c47dd2ab18d2/ingot_grpcio-0.22.0-py3-none-any.whl", hash = "sha256:bf87f3e90b6bafb064ce69ba38f752a3c7fefaa68f4053337af58c9c3b520cbe", size = 59844, upload-time = "2026-12-26T19:24:23.285Z" },
 ]
 
 [[package]]
 name = "ingot-mail"
-version = "0.9.0"
+version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ingots" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/80/8f/b33ec6f08ec4c469180d77bb4394a0d23e96765fce3eeb7861f98d7f6d33/ingot_mail-0.9.0.tar.gz", hash = "sha256:2fd49be05f99b4dc05d4b838d998d985527fe5d8a2281de21ff857c571cdfe7e", size = 21181, upload-time = "2026-12-25T14:09:23.773Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/36/5fde3399254e3458029372bb1a0b0fb9210a0e4aa64dfce53028040116b3/ingot_mail-0.10.0.tar.gz", hash = "sha256:2c746b81aca5af6c70fde0049991f3eb20af42996c0b0d6c7c633b22bf0e1636", size = 21875, upload-time = "2026-12-26T16:52:13.497Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/96/bd3491e58614599662b7225ebd9008a17e3f59a28c10c0d27e152220b13b/ingot_mail-0.9.0-py3-none-any.whl", hash = "sha256:ce41d02b9ab9a7435effff045b815b3131ed644d22b2d29b92b0e073c8841017", size = 26039, upload-time = "2026-12-25T14:09:22.729Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/64/d46d0f94ffaac2ba47e0524ff21a41a5840e448b40b02babe270fcd6bca9/ingot_mail-0.10.0-py3-none-any.whl", hash = "sha256:c98dff4852e3616d6a46d516802b6f5792945e559453f5aa6fa4c56508d4eeea", size = 26728, upload-time = "2026-12-26T16:52:12.425Z" },
 ]
 
 [package.optional-dependencies]
@@ -680,41 +680,41 @@ aiosmtplib = [
 
 [[package]]
 name = "ingot-pymongo"
-version = "0.21.0"
+version = "0.22.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ingots" },
     { name = "pymongo" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5c/f1/03793b182f8391d9874f8d61071bf497930cdc40f32a0a2a66312385234c/ingot_pymongo-0.21.0.tar.gz", hash = "sha256:420dd1b6c1f01ed97b9152068067cf6bac08c994a3ecca65af2513ee759c2c45", size = 15695, upload-time = "2026-12-25T14:04:58.156Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d2/f8/7aa2307d21105e7780fb16d9a60f513d3cc737876c6057371b408b7873bc/ingot_pymongo-0.22.0.tar.gz", hash = "sha256:90c4570d61d7be1adf3f694c05b55e4938440b6b8c2a2091e5adbeb6c58970b2", size = 16096, upload-time = "2026-12-26T16:52:08.928Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7a/21/01180573be2e4f8faaec8db72b5b85b938db2cffe7913e6848507030df6d/ingot_pymongo-0.21.0-py3-none-any.whl", hash = "sha256:835341508444285ed65bd753a4716b84efd86b5f9088b87965326828e6bdcc94", size = 19289, upload-time = "2026-12-25T14:04:57.105Z" },
+    { url = "https://files.pythonhosted.org/packages/68/22/1d2a0c97754040d6749f19e08b443dec739c8d0b997e1e9c7e49acfe5b83/ingot_pymongo-0.22.0-py3-none-any.whl", hash = "sha256:f3defd6d924cf91929f48fdd9feaf2316614b5307996267318a729f7ba518937", size = 19615, upload-time = "2026-12-26T16:52:07.871Z" },
 ]
 
 [[package]]
 name = "ingot-redis"
-version = "0.9.0"
+version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ingots" },
     { name = "redis" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/45/a5/7bbd8a1849c9a7e2c9480f067ad2dc1a378d560328598fc6d19faac2c50e/ingot_redis-0.9.0.tar.gz", hash = "sha256:743e3763471acc5cd46a4f30e50137a4c961f9a2b4b6c955d38af977582952b8", size = 15477, upload-time = "2026-12-25T14:11:37.255Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/ba/84b2dc5638c19e0f81721e25bf086e622143d84103cacc8de7e11092a013/ingot_redis-0.10.0.tar.gz", hash = "sha256:cd81a0e4ebee88c110977cc799e893e3a1d2d860c6ebdbb2dacb3e818d7e575b", size = 16254, upload-time = "2026-12-26T13:13:41.195Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e4/f6/1b4ba7329eba07fe900bcf2e63ee07a33cb121674b3e21974cb03ea3ba21/ingot_redis-0.9.0-py3-none-any.whl", hash = "sha256:47210c34396e422260d7c08a73d37f66117873903cc5cffeef96fedebb84d4fe", size = 18257, upload-time = "2026-12-25T14:11:36.213Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/26/d5aabb6fc98459ed7959aabdd9ce8b900574c350b9fc59d8d741481eb1a5/ingot_redis-0.10.0-py3-none-any.whl", hash = "sha256:f5a4e5e695fd3b2c00ba13dccfa35395e7bf50c1882df33b1de02d203eed5e31", size = 18814, upload-time = "2026-12-26T13:13:40.117Z" },
 ]
 
 [[package]]
 name = "ingot-starlette"
-version = "0.8.0"
+version = "0.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ingots" },
     { name = "starlette" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9a/3a/4e1e4635f08dc085b9c98a18d6fefbbac9458b6acc3d67de2241adbe2ed0/ingot_starlette-0.8.0.tar.gz", hash = "sha256:047314f9673c034046fd267ffeccf6a2d538c0cc0324679dacf887c39265d622", size = 35022, upload-time = "2026-12-25T15:05:30.868Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1f/40/8420a46a2ac68acac775a93a13943a07947abdfd53396b08dd883a05efe5/ingot_starlette-0.9.0.tar.gz", hash = "sha256:aae9785324d14d88a90f7e39062fbe3057031279d008158f98d4a7a4fc1688ba", size = 36355, upload-time = "2026-12-26T20:11:23.721Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2d/6c/338b70002ac5c3a50ce469a60c0ddc50eef67c3823f3f4688f13f1868c6d/ingot_starlette-0.8.0-py3-none-any.whl", hash = "sha256:95f193a6683ff690a06f3c642d4f4322280e666bfb7b423782c7ebe01cfefda2", size = 49353, upload-time = "2026-12-25T15:05:29.503Z" },
+    { url = "https://files.pythonhosted.org/packages/44/00/918fe8c3d5f83548a4a79908b38e97e58b72865ad36b771b5ba506ca57e9/ingot_starlette-0.9.0-py3-none-any.whl", hash = "sha256:3cafb54ccf27355aeb8c3f0df7fd894240c5da660eb5fe75cc3af680a9d36332", size = 50782, upload-time = "2026-12-26T20:11:22.454Z" },
 ]
 
 [package.optional-dependencies]
@@ -725,11 +725,11 @@ protobuf = [
 
 [[package]]
 name = "ingots"
-version = "0.41.0"
+version = "0.42.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/40/e0/510ba323aee946bfa123a25ea607581b40e3f8b2ede47838c7c1d79a5306/ingots-0.41.0.tar.gz", hash = "sha256:60ca2f0dafde5542d0b1af9fcffc8366af760aaa62c26493b66cf5cab5bb51bb", size = 81740, upload-time = "2026-12-25T13:44:51.51Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e9/89/34674375f99c44f0456c54320c1399ae66030d48f5d8f260afdbbe89a8a4/ingots-0.42.0.tar.gz", hash = "sha256:eef10049081e9e6d855fc2ab9a89c09527d3318ba7de6a7f4de3f6de16eb74e3", size = 82775, upload-time = "2026-12-26T12:12:57.23Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/56/88/1f1757a84093ad85b9bf6a93af957d178fce1eed14fc56c332e074851130/ingots-0.41.0-py3-none-any.whl", hash = "sha256:0eb34a7e94cdb3fc3d0b763ad4b07acb7a10de1647595910341ac21123d3456e", size = 124449, upload-time = "2026-12-25T13:44:50.297Z" },
+    { url = "https://files.pythonhosted.org/packages/40/e5/18f1e79bc46a318fa1baf14394098edb51f3e19cb735f0275e90b5c84429/ingots-0.42.0-py3-none-any.whl", hash = "sha256:1b31c6a90b2944cd4fe0067cea96ff8e0b216ffebbd361146da6d5ffdd4505c3", size = 125565, upload-time = "2026-12-26T12:12:55.935Z" },
 ]
 
 [[package]]

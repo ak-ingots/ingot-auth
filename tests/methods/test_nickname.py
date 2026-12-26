@@ -1,22 +1,21 @@
+"""The method of a nickname and a password, and the policies of both."""
+
 import typing as t
 import unittest
 from unittest import mock
 
 from ingots.defaults.operations import (
     BaseOperation,
-    Caller,
     OperationMetadata,
     OperationPermissionsError,
     Permissions,
 )
 from ingots.puer import Slot
 
-from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
+from ingot_auth.__main__ import AuthMemoryProject
 from ingot_auth.methods import (
     AuthMethodInvalidError,
     AuthMethodRefusedError,
-    AuthMethodsUnit,
-    AuthVerified,
 )
 from ingot_auth.methods.nickname import (
     AuthNicknameConfigs,
@@ -26,10 +25,7 @@ from ingot_auth.methods.nickname import (
 )
 from ingot_auth.methods.password import (
     AuthHasIdentifiers,
-    AuthPassword,
-    AuthPasswordSetParameters,
     AuthPasswordSetPolicies,
-    AuthScryptPasswordHasher,
 )
 from ingot_auth.policies import (
     AuthChars,
@@ -41,58 +37,22 @@ from ingot_auth.policies import (
     AuthPolicyViolationError,
 )
 from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
-from ingot_auth.sign_in import (
-    AuthSignedIn,
-    AuthSignInUnit,
-    AuthStartSignInParameters,
-)
-from ingot_auth.sign_up import (
-    AuthSignedUp,
-    AuthSignUpUnit,
-    AuthStartSignUpParameters,
-)
+from ingot_auth.sign_in import AuthSignedIn, AuthStartSignInParameters
+from ingot_auth.sign_up import AuthSignedUp, AuthStartSignUpParameters
 from ingot_auth.storages import AuthIdentity
 
-from tests import masks
+from tests import OperationsMixin
+from tests.methods.test_password import TstAuthUnit, TstMethodsUnit, TstPassword
 
-SIGNING_UP: t.Final = Caller(
-    uid="anonymous",
-    permissions=masks(
-        AuthSignUpUnit.Flags.CAN_SIGN_UP, AuthNicknameMethod.Flags.CAN_SIGN_UP
-    ),
-)
-SIGNING_IN: t.Final = Caller(
-    uid="anonymous",
-    permissions=masks(
-        AuthSignInUnit.Flags.CAN_SIGN_IN, AuthNicknameMethod.Flags.CAN_SIGN_IN
-    ),
-)
+PASSWORD: t.Final = "correct horse battery staple"
 
 
-class TstHasher(AuthScryptPasswordHasher):
-    # cheap for the tests
-    SCRYPT_LOG_N = 4
-
-
-class TstCostlierHasher(TstHasher):
-    SCRYPT_LOG_N = 5
-
-
-class TstPassword(AuthPassword):
-    hasher_default = Slot(TstHasher)
-
-
-class TstCostlierPassword(TstPassword):
-    hasher_default = Slot(TstCostlierHasher)
-
-
-class TstMethodsUnit(AuthMethodsUnit):
+class NicknameMethodsUnit(TstMethodsUnit):
     nickname = Slot(AuthNicknameMethod)
-    password = Slot(TstPassword)
 
 
-class TstAuthUnit(AuthMemoryUnit):
-    methods = Slot(TstMethodsUnit)
+class NicknameAuthUnit(TstAuthUnit):
+    methods = Slot(NicknameMethodsUnit)
 
 
 class TstConfigs(AuthNicknameConfigs, AuthConfigs):
@@ -103,9 +63,9 @@ class TstSettingsUnit(AuthSettingsUnit):
     configs = Slot(TstConfigs)
 
 
-class TstProject(AuthMemoryProject):
+class NicknameProject(AuthMemoryProject):
     settings = Slot(TstSettingsUnit)
-    auth = Slot(TstAuthUnit)
+    auth = Slot(NicknameAuthUnit)
 
 
 class NicknameChars(AuthCharsPolicy):
@@ -143,251 +103,176 @@ class PolicedPassword(TstPassword):
     policies_set = AuthPasswordSetPolicies(PasswordLength, NoIdentifierPolicy)
 
 
-class PolicedMethodsUnit(TstMethodsUnit):
+class PolicedMethodsUnit(NicknameMethodsUnit):
     nickname = Slot(PolicedNicknameMethod)
     password = Slot(PolicedPassword)
 
 
-class TstPoliciesAuthUnit(TstAuthUnit):
+class PolicedAuthUnit(NicknameAuthUnit):
     methods = Slot(PolicedMethodsUnit)
 
 
-class TstPoliciesProject(TstProject):
-    auth = Slot(TstPoliciesAuthUnit)
+class PolicedProject(NicknameProject):
+    auth = Slot(PolicedAuthUnit)
 
 
-class TstCostlierMethodsUnit(TstMethodsUnit):
-    password = Slot(TstCostlierPassword)
+class NicknameFixture(OperationsMixin, unittest.IsolatedAsyncioTestCase):
+    project: NicknameProject
 
-
-class TstCostlierAuthUnit(TstAuthUnit):
-    methods = Slot(TstCostlierMethodsUnit)
-
-
-class TstCostlierProject(TstProject):
-    auth = Slot(TstCostlierAuthUnit)
-
-
-class NicknameMethodTestCase(unittest.IsolatedAsyncioTestCase):
-    project: TstProject
-
-    @property
-    def method(self) -> AuthNicknameMethod:
-        return self.project.auth.methods.nickname
-
-    @t.override
-    async def asyncSetUp(self) -> None:
-        await super().asyncSetUp()
-        self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
-        self.project = TstProject()
-
-    async def sign_up(self, nickname: str, password: str) -> AuthSignedUp:
-        start = AuthStartSignUpParameters(
-            method="nickname",
-            parameters=AuthNicknameStart(nickname=nickname, password=password),
-        )
-        metadata = self.project.operations.create_metadata(caller=SIGNING_UP)
-        result = await self.project.operations.runner.run(
-            self.project.auth.sign_up.op_start, start, metadata
+    async def sign_up(self, nickname: str, password: str = PASSWORD) -> str:
+        start = AuthNicknameStart(nickname=nickname, password=password)
+        auth = self.project.auth
+        result = await self.run_operation(
+            auth.sign_up.op_start,
+            AuthStartSignUpParameters(method="nickname", parameters=start),
+            auth.get_caller(),
         )
         assert isinstance(result, AuthSignedUp)
-        return result
+        return result.uid
 
-    async def sign_in(self, nickname: str, password: str) -> object:
+    async def sign_in(self, nickname: str, password: str = PASSWORD) -> str:
+        """Signs in, giving the uid of the profile."""
         start = AuthNicknameStart(nickname=nickname, password=password)
-        metadata = self.project.operations.create_metadata(caller=SIGNING_IN)
-        return await self.method.start_sign_in(start, metadata)
-
-    async def test_the_method_is_named_by_its_slot(self) -> None:
-        self.assertEqual(self.method.get_name(), "nickname")
-
-    async def test_a_signed_up_nickname_signs_in_with_its_password(self) -> None:
-        result = await self.sign_up("alice", "correct horse battery staple")
-        storage = self.project.auth.storage
-        self.assertEqual(
-            await storage.profiles.identities.find_uid("nickname", "alice"),
-            result.uid,
+        auth = self.project.auth
+        result = await self.run_operation(
+            auth.sign_in.op_start,
+            AuthStartSignInParameters(method="nickname", parameters=start),
+            auth.get_caller(),
         )
-        self.assertEqual(
-            await self.sign_in("alice", "correct horse battery staple"),
-            AuthVerified(subject="alice"),
-        )
-
-    async def test_a_nickname_signs_in_by_the_flow_and_gets_a_token(self) -> None:
-        uid = (await self.sign_up("alice", "correct horse battery staple")).uid
-        runner = self.project.operations.runner
-        metadata = self.project.operations.create_metadata(caller=SIGNING_IN)
-        sign_in = self.project.auth.sign_in.op_start
-        start = AuthStartSignInParameters(
-            method="nickname",
-            parameters=AuthNicknameStart(
-                nickname="Alice", password="correct horse battery staple"
-            ),
-        )
-        result = await runner.run(sign_in, start, metadata)
         assert isinstance(result, AuthSignedIn)
-        caller = await self.project.auth.sessions.authenticate(result.token)
-        self.assertEqual((caller.uid, caller.session_uid), (uid, result.session_uid))
-        wrong = AuthStartSignInParameters(
-            method="nickname",
-            parameters=AuthNicknameStart(
-                nickname="alice", password="wrong horse battery staple"
-            ),
-        )
-        with self.assertRaises(AuthMethodRefusedError):
-            await runner.run(sign_in, wrong, metadata)
+        return (await auth.sessions.authenticate(result.token)).uid
 
-    async def test_the_password_is_kept_as_its_hash(self) -> None:
-        result = await self.sign_up("alice", "correct horse battery staple")
-        secret = await self.project.auth.storage.profiles.secrets.get(result.uid)
+
+class NicknameMethodTestCase(NicknameFixture):
+    @t.override
+    def setUp(self) -> None:
+        self.project = NicknameProject()
+
+    async def test_a_nickname_signs_in_with_its_password_however_typed(self) -> None:
+        uid = await self.sign_up("Ａlice", "ｃｏｒｒｅｃｔ horse battery staple")
+        for nickname, password in (
+            ("alice", PASSWORD),
+            ("ALICE", PASSWORD),
+            ("Ａｌｉｃｅ", "ｃｏｒｒｅｃｔ horse battery staple"),
+        ):
+            with self.subTest(nickname=nickname):
+                self.assertEqual(await self.sign_in(nickname, password), uid)
+        identities = self.project.auth.storage.profiles.identities
+        self.assertEqual(await identities.find_uid("nickname", "alice"), uid)
+
+    async def test_the_password_is_of_the_profile_kept_as_its_hash(self) -> None:
+        uid = await self.sign_up("alice")
+        profiles = self.project.auth.storage.profiles
+        secret = await profiles.secrets.get(uid)
         self.assertTrue(secret.startswith("$scrypt$ln=4,r=8,p=1$"), secret)
-        self.assertNotIn("correct horse battery staple", secret)
-
-    async def test_the_password_is_of_the_profile(self) -> None:
-        result = await self.sign_up("alice", "correct horse battery staple")
-        await self.project.auth.storage.profiles.identities.create(
-            AuthIdentity(kind="nickname", value="wonder", profile_uid=result.uid)
+        await profiles.identities.create(
+            AuthIdentity(kind="nickname", value="wonder", profile_uid=uid)
         )
-        self.assertEqual(
-            await self.sign_in("wonder", "correct horse battery staple"),
-            AuthVerified(subject="wonder"),
-        )
+        self.assertEqual(await self.sign_in("wonder"), uid)
 
-    async def test_the_nickname_is_normalized(self) -> None:
-        await self.sign_up("Ａlice", "correct horse battery staple")
-        for nickname in ("alice", "ALICE", "Ａｌｉｃｅ"):
-            self.assertEqual(
-                await self.sign_in(nickname, "correct horse battery staple"),
-                AuthVerified(subject="alice"),
-            )
-
-    async def test_the_password_is_normalized(self) -> None:
-        await self.sign_up("alice", "ｃｏｒｒｅｃｔ horse battery staple")
-        self.assertIsInstance(
-            await self.sign_in("alice", "correct horse battery staple"), AuthVerified
-        )
-
-    async def test_a_wrong_password_and_an_unknown_nickname_are_refused(
+    async def test_a_wrong_password_and_an_unknown_nickname_are_refused_alike(
         self,
     ) -> None:
-        await self.sign_up("alice", "correct horse battery staple")
-        for nickname, password in (("alice", "Correct horse"), ("bob", "x")):
+        await self.sign_up("alice")
+        await self.sign_up("carol", "another horse battery staple")
+        refusals = []
+        for nickname in ("alice", "bob"):
+            with mock.patch.object(
+                TstPassword, "_verify", autospec=True, side_effect=TstPassword._verify
+            ) as verify:
+                with self.assertRaises(AuthMethodRefusedError) as error:
+                    await self.sign_in(nickname, "another horse battery staple")
+            # as many hashes verified, so the time tells nothing either
+            refusals.append((repr(error.exception), verify.call_count))
+        self.assertEqual(refusals[0], refusals[1])
+
+    async def test_no_secret_goes_into_the_logs(self) -> None:
+        with self.assertLogs("ingots.defaults.operations", "DEBUG") as logs:
+            await self.sign_up("alice")
+            await self.sign_in("alice")
             with self.assertRaises(AuthMethodRefusedError):
-                await self.sign_in(nickname, password)
+                await self.sign_in("alice", "a wrong horse")
+        shown = "\n".join(logs.output)
+        self.assertIn("AuthNicknameStart(nickname='alice')", shown)
+        self.assertIn("AuthSignedIn(session_uid=", shown)
+        (kept,) = await self.project.auth.storage.sessions.get_all_open(None, 9)
+        for secret in (PASSWORD, "a wrong horse", "token=", kept.token_hash):
+            self.assertNotIn(secret, shown)
 
-    async def test_an_unknown_nickname_is_verified_against_a_dummy(self) -> None:
-        with mock.patch.object(
-            TstPassword, "_verify", autospec=True, return_value=True
-        ) as verify:
-            for _ in range(2):
-                with self.assertRaises(AuthMethodRefusedError):
-                    await self.sign_in("bob", "x")
-        self.assertEqual(verify.call_count, 2)
-        secrets = {call.args[2] for call in verify.call_args_list}
-        self.assertEqual(len(secrets), 1)
+    async def test_a_flow_closed_by_its_toggle_is_refused(self) -> None:
+        for flow in ("SIGN_UP", "SIGN_IN"):
+            with self.subTest(flow=flow):
+                self.project = NicknameProject()
+                self.project.settings.configs.apply(
+                    {f"AUTH_{flow}_NICKNAME_ENABLED": False}
+                )
+                is_signing_up = flow == "SIGN_UP"
+                method = self.project.auth.methods.nickname
+                self.assertEqual(
+                    (method.get_sign_up_enabled(), method.get_sign_in_enabled()),
+                    (not is_signing_up, is_signing_up),
+                )
+                if not is_signing_up:
+                    await self.sign_up("alice")
+                refused = self.sign_up if is_signing_up else self.sign_in
+                with self.assertRaises(OperationPermissionsError):
+                    await refused("alice")
 
-    async def test_the_policies_of_the_core_take_any_nickname(self) -> None:
-        for nickname in ("a", "al ice", "x" * 1000):
-            with self.subTest(nickname=nickname):
-                await self.sign_up(nickname, "correct horse battery staple")
 
-    async def test_a_password_keeps_the_length_of_owasp_by_default(self) -> None:
-        for password, policies in (
-            ("", ("length",)),
-            ("x" * 14, ("length",)),
-            ("x" * 15, None),
-            ("ｘ" * 15, None),  # characters of its NFKC, not bytes
-            ("x" * 128, None),
-            ("x" * 129, ("length",)),
+class PoliciesTestCase(NicknameFixture):
+    @t.override
+    def setUp(self) -> None:
+        self.project = PolicedProject()
+
+    async def assert_refused(
+        self, nickname: str, password: str, field: str, *policies: str
+    ) -> None:
+        with self.assertRaises(AuthMethodInvalidError) as error:
+            await self.sign_up(nickname, password)
+        self.assertEqual(
+            (error.exception.field, error.exception.policies), (field, policies)
+        )
+
+    async def test_the_core_asks_the_length_of_owasp_of_a_password_alone(
+        self,
+    ) -> None:
+        self.project = NicknameProject()
+        for nickname, password in (
+            ("", "x" * 15),
+            ("al ice", "x" * 128),
+            ("x" * 1000, "ｘ" * 15),  # characters of its NFKC, not bytes
         ):
-            with self.subTest(length=len(password)):
-                nickname = f"user{len(password)}-{ord(password[:1] or "_")}"
-                if policies is None:
-                    await self.sign_up(nickname, password)
-                    continue
-                with self.assertRaises(AuthMethodInvalidError) as error:
-                    await self.sign_up(nickname, password)
-                self.assertEqual(error.exception.field, "password")
-                self.assertEqual(error.exception.policies, policies)
+            await self.sign_up(nickname, password)
+        for length in (0, 14, 129):
+            with self.subTest(length=length):
+                await self.assert_refused("bob", "x" * length, "password", "length")
 
     async def test_a_sign_up_keeps_the_policies_of_the_application(self) -> None:
-        self.project = TstPoliciesProject()
-        for nickname, password, field, policies in (
-            ("al ice", "correct horse battery staple", "nickname", ("chars",)),
-            ("alice", "short", "password", ("length",)),
-            ("alice", "alice-in-wonderland", "password", ("identifier",)),
-            ("alice", "alice", "password", ("length", "identifier")),
-        ):
-            with self.subTest(nickname=nickname, password=password):
-                with self.assertRaises(AuthMethodInvalidError) as error:
-                    await self.sign_up(nickname, password)
-                self.assertEqual(error.exception.field, field)
-                self.assertEqual(error.exception.policies, policies)
-        await self.sign_up("Ａlice", "correct horse battery staple")
+        await self.assert_refused("al ice", PASSWORD, "nickname", "chars")
+        await self.assert_refused("alice", "short", "password", "length")
+        await self.assert_refused(
+            "Alice", "alice-in-wonderland", "password", "identifier"
+        )
+        await self.assert_refused("alice", "alice", "password", "length", "identifier")
+        # eight characters once normalized, the ligature of two
+        await self.sign_up("Ａlice", "\ufb01ve-six")
 
     async def test_the_violations_a_policy_nests_are_told_in_their_order(
         self,
     ) -> None:
-        self.project = TstPoliciesProject()
         nested = ExceptionGroup(
-            "rules",
-            [
-                AuthPolicyViolationError.for_policy("digit"),
-                AuthPolicyViolationError.for_policy("upper"),
-            ],
+            "rules", [AuthPolicyViolationError.for_policy(name) for name in ("a", "b")]
         )
         with mock.patch.object(PasswordLength, "_run", side_effect=nested):
-            with self.assertRaises(AuthMethodInvalidError) as error:
-                await self.sign_up("alice", "alice")
-        self.assertEqual(error.exception.policies, ("digit", "upper", "identifier"))
+            await self.assert_refused(
+                "alice", "alice", "password", "a", "b", "identifier"
+            )
 
     async def test_a_policy_failing_otherwise_fails_the_sign_up_as_it_is(
         self,
     ) -> None:
-        self.project = TstPoliciesProject()
-        guarded = masks(AuthNicknameMethod.Flags.CAN_SIGN_IN)
-        with mock.patch.object(
-            PasswordLength, "_get_permissions", return_value=guarded
-        ):
-            with self.assertRaises(OperationPermissionsError):
-                await self.sign_up("alice", "correct horse battery staple")
+        # no other error warns: the runner logs the failure
         with mock.patch.object(PasswordLength, "_run", side_effect=OSError("down")):
             with self.assertRaises(ExceptionGroup) as error:
-                await self.sign_up("alice", "correct horse battery staple")
+                await self.sign_up("alice")
         self.assertIsInstance(error.exception.exceptions[0], OSError)
-
-    async def test_a_value_is_checked_normalized(self) -> None:
-        self.project = TstPoliciesProject()
-        # eight characters once normalized, the ligature of two
-        await self.sign_up("alice", "\ufb01ve-six")
-
-    async def test_a_hash_of_other_parameters_is_verified(self) -> None:
-        result = await self.sign_up("alice", "correct horse battery staple")
-        costlier = TstCostlierProject()
-        secret = await self.project.auth.storage.profiles.secrets.get(result.uid)
-        profiles = costlier.auth.storage.profiles
-        await profiles.identities.create(
-            AuthIdentity(kind="nickname", value="alice", profile_uid=result.uid)
-        )
-        await profiles.secrets.put(result.uid, secret)
-        method = costlier.auth.methods.get("nickname")
-        start = AuthNicknameStart(
-            nickname="alice", password="correct horse battery staple"
-        )
-        metadata = costlier.operations.create_metadata(caller=SIGNING_IN)
-        self.assertEqual(
-            await method.start_sign_in(start, metadata), AuthVerified(subject="alice")
-        )
-
-    def test_the_parameters_of_the_policies_show_none_of_their_parts(self) -> None:
-        parameters = AuthPasswordSetParameters(
-            value="correct horse battery staple", identifiers=("alice",)
-        )
-        self.assertNotIn("correct horse battery staple", repr(parameters))
-        self.assertNotIn("alice", repr(parameters))
-
-    def test_the_password_is_not_in_the_repr(self) -> None:
-        start = AuthNicknameStart(
-            nickname="alice", password="correct horse battery staple"
-        )
-        self.assertNotIn("correct horse battery staple", repr(start))

@@ -137,6 +137,21 @@ class AuthSessionsStorageContract(BaseAuthContract):
         query = AuthClosedSessionQuery()
         self.assertEqual(await storage.sessions.closed.find(NOVEMBER, query), ())
 
+    async def test_a_closing_failing_midway_leaves_the_session_open(self) -> None:
+        # in a transaction of its own: taken from the open ones, not archived
+        sessions = self.project.auth.storage.sessions
+        await sessions.open(create_session())
+        with (
+            mock.patch.object(
+                type(sessions.closed), "_append", side_effect=OSError("gone")
+            ),
+            self.assertRaises(OSError),
+        ):
+            await sessions.close(
+                create_session(), AuthSessionCloseReason.SIGNED_OUT, NOW
+            )
+        self.assertEqual(await sessions.find("h1"), create_session())
+
     async def test_an_open_session_is_found_as_seen(self) -> None:
         sessions = self.project.auth.storage.sessions
         await sessions.open(create_session())

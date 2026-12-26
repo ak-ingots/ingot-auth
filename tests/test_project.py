@@ -1,17 +1,13 @@
 import contextlib
 import io
+import logging
 import os
 import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults import Project
-
 import ingot_auth
-from ingot_auth.__main__ import main
-from ingot_auth.auth import AuthUnit
-from ingot_auth.logging import AuthLoggingUnit
-from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
+from ingot_auth.__main__ import AuthMemoryProject, main
 
 from tests import CommandsMixin
 
@@ -23,25 +19,21 @@ class ProjectTestCase(CommandsMixin, unittest.TestCase):
     def setUp(self) -> None:
         self.enterContext(mock.patch.dict(os.environ, clear=True))
 
-    def test_the_project_extends_the_defaults(self) -> None:
-        self.assertTrue(issubclass(ingot_auth.AuthProject, Project))
-        self.assertIs(ingot_auth.AuthProject.settings.cls, AuthSettingsUnit)
-        self.assertIs(ingot_auth.AuthProject.logging.cls, AuthLoggingUnit)
-        self.assertIs(AuthSettingsUnit.configs.cls, AuthConfigs)
-        self.assertIs(ingot_auth.AuthProject.auth.cls, AuthUnit)
-
     def test_the_configs_of_the_addon_are_read(self) -> None:
         os.environ["INGOT_AUTH_LOGGING_LEVEL"] = "debug"
         code, out = self.run_project("settings", "list")
         self.assertEqual(code, 0)
         self.assertIn("AUTH_LOGGING_LEVEL = DEBUG\n", out)
 
-    def test_the_logging_has_the_logger_of_the_addon(self) -> None:
-        code, out = self.run_project(
-            "--config", "AUTH_LOGGING_LEVEL=warning", "logging", "info"
+    def test_the_logging_adds_the_logger_of_the_addon(self) -> None:
+        project = AuthMemoryProject()
+        project.settings.configs.apply({"AUTH_LOGGING_LEVEL": logging.WARNING})
+        loggers = project.logging.build_loggers()
+        self.assertEqual(
+            loggers["ingot_auth"],
+            {"level": logging.WARNING, "handlers": ["default"], "propagate": False},
         )
-        self.assertEqual(code, 0)
-        self.assertIn("        ingot_auth:\n            level: 30\n", out)
+        self.assertLessEqual({"ingots", "ingot_mail"}, set(loggers))
 
     def test_the_addon_runs_on_its_own(self) -> None:
         os.environ["INGOT_IS_PRINT_CONFIGS"] = "off"

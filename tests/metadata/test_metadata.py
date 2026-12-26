@@ -6,7 +6,7 @@ from ingots.defaults.settings.configs import BoolConfig
 from ingots.puer import Slot
 
 from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
-from ingot_auth.metadata import AuthMetadata, AuthMethodMetadata
+from ingot_auth.metadata import AuthMetadata, AuthStepUpMetadata
 from ingot_auth.methods import AuthMethodsUnit, BaseAuthMethod
 from ingot_auth.methods.email_code import (
     AuthEmailCodeConfigs,
@@ -16,9 +16,12 @@ from ingot_auth.methods.nickname import (
     AuthNicknameConfigs,
     AuthNicknameMethod,
 )
+from ingot_auth.policies import AuthLengthConfig
 from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
+from ingot_auth.step_up import AuthPasswordProof, AuthStepUpUnit
+from ingot_auth.step_up.pin import AuthPinProof, AuthPinUnit
 
-from tests import ROOT, masks
+from tests import OperationsMixin
 
 
 class NoFlowMethod(BaseAuthMethod[str, str, None]):
@@ -31,8 +34,13 @@ class TstMethodsUnit(AuthMethodsUnit):
     no_flow = Slot(NoFlowMethod)
 
 
+class TstStepUpUnit(AuthStepUpUnit):
+    pin = Slot(AuthPinUnit)
+
+
 class TstAuthUnit(AuthMemoryUnit):
     methods = Slot(TstMethodsUnit)
+    step_up = Slot(TstStepUpUnit)
 
 
 class TstConfigs(AuthNicknameConfigs, AuthEmailCodeConfigs, AuthConfigs):
@@ -48,73 +56,69 @@ class TstProject(AuthMemoryProject):
     auth = Slot(TstAuthUnit)
 
 
-class MetadataOfTheMethodsTestCase(unittest.IsolatedAsyncioTestCase):
+class MetadataTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     @t.override
     def setUp(self) -> None:
-        self.project = TstProject()
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
 
     async def get(self, project: AuthMemoryProject) -> AuthMetadata:
-        operations = project.operations
-        return await operations.runner.run(
-            project.auth.metadata.op_get,
-            None,
-            operations.create_metadata(caller=ROOT),
+        self.project = project
+        told: AuthMetadata = await self.run_operation(
+            project.auth.metadata.op_get, None
         )
+        return told
 
     async def test_the_methods_are_those_of_the_slots_with_their_flows(self) -> None:
-        metadata = await self.get(self.project)
-        self.assertEqual(
-            metadata.methods,
+        for values, flows in (
             (
-                AuthMethodMetadata(name="nickname", sign_up=False, sign_in=True),
-                AuthMethodMetadata(name="email_code", sign_up=True, sign_in=True),
-                AuthMethodMetadata(name="no_flow", sign_up=False, sign_in=False),
+                {},
+                [
+                    ("nickname", False, True),
+                    ("email_code", True, True),
+                    ("no_flow", False, False),
+                ],
             ),
-        )
-
-    async def test_the_sign_up_closed_closes_that_of_every_method(self) -> None:
-        self.project.settings.configs.apply({"AUTH_SIGN_UP_ENABLED": False})
-        metadata = await self.get(self.project)
-        self.assertEqual(
-            metadata.methods,
+            # a flow closed is closed for every method
             (
-                AuthMethodMetadata(name="nickname", sign_up=False, sign_in=True),
-                AuthMethodMetadata(name="email_code", sign_up=False, sign_in=True),
-                AuthMethodMetadata(name="no_flow", sign_up=False, sign_in=False),
+                {"AUTH_SIGN_UP_ENABLED": False},
+                [
+                    ("nickname", False, True),
+                    ("email_code", False, True),
+                    ("no_flow", False, False),
+                ],
             ),
-        )
+        ):
+            with self.subTest(values=values):
+                project = TstProject()
+                project.settings.configs.apply(values)
+                metadata = await self.get(project)
+                self.assertEqual(
+                    [(m.name, m.sign_up, m.sign_in) for m in metadata.methods], flows
+                )
 
-    async def test_a_toggle_closes_a_flow_by_the_settings(self) -> None:
-        self.project.settings.configs.apply({"AUTH_SIGN_IN_EMAIL_CODE_ENABLED": False})
-        method = self.project.auth.methods.email_code
-        self.assertTrue(method.get_sign_up_enabled())
-        self.assertFalse(method.get_sign_in_enabled())
-
-    async def test_a_toggle_gives_the_flag_of_its_flow_to_the_callers(
-        self,
-    ) -> None:
-        methods = self.project.auth.methods
+    async def test_the_step_up_and_the_contexts_are_told(self) -> None:
+        metadata = await self.get(TstProject())
         self.assertEqual(
-            methods.get_anonymous_permissions(),
-            masks(
-                AuthNicknameMethod.Flags.CAN_SIGN_IN,
-                AuthEmailCodeMethod.Flags.CAN_SIGN_UP
-                | AuthEmailCodeMethod.Flags.CAN_SIGN_IN,
-            ),
-        )
-        self.project.settings.configs.apply({"AUTH_SIGN_IN_EMAIL_CODE_ENABLED": False})
-        self.assertEqual(
-            methods.get_anonymous_permissions(),
-            masks(
-                AuthNicknameMethod.Flags.CAN_SIGN_IN,
-                AuthEmailCodeMethod.Flags.CAN_SIGN_UP,
+            metadata.step_up,
+            AuthStepUpMetadata(
+                kinds=(AuthPasswordProof, AuthPinProof),
+                pin_lengths=AuthLengthConfig(min=4, max=8),
             ),
         )
         self.assertEqual(
-            methods.get_signed_in_permissions(),
-            masks(AuthNicknameMethod.Flags.CAN_SIGN_IN),
+            [
+                (context.name, [attr.name for attr in context.attrs])
+                for context in metadata.contexts
+            ],
+            [
+                (name, [f"{name}.device", f"{name}.locale"])
+                for name in ("auth.sign_up.context", "auth.sign_in.context")
+            ],
         )
 
-    async def test_no_method_no_methods(self) -> None:
-        self.assertEqual((await self.get(AuthMemoryProject())).methods, ())
+    async def test_an_auth_of_no_method_tells_its_password_alone(self) -> None:
+        metadata = await self.get(AuthMemoryProject())
+        self.assertEqual(metadata.methods, ())
+        self.assertEqual(
+            metadata.step_up, AuthStepUpMetadata(kinds=(AuthPasswordProof,))
+        )
