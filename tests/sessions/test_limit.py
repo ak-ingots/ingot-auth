@@ -1,5 +1,6 @@
 """What a sign-in does over the limit of the sessions of a profile."""
 
+import asyncio
 import typing as t
 import unittest
 from unittest import mock
@@ -120,6 +121,25 @@ class LimitTestCase(SignInMixin, ClockFixture, unittest.IsolatedAsyncioTestCase)
             [a for a, _ in actions], [*["sign_in"] * 2, "evict", "sign_in"]
         )
         self.assertEqual(actions[2][1], actions[3][1])  # the run of the sign-in
+
+    async def test_a_sign_in_cancelled_at_its_commit_forgets_the_evicted(self) -> None:
+        await self.set_up(TstProject(), limit=1)
+        first = await self.sign_in()
+        await self.project.auth.sessions.authenticate(first.token)  # cached
+        storage = type(self.project.auth.storage)
+        commit = storage._commit
+
+        async def commit_cancelled(*args: t.Any) -> None:
+            await commit(*args)
+            raise asyncio.CancelledError
+
+        with (
+            mock.patch.object(storage, "_commit", commit_cancelled),
+            self.assertRaises(asyncio.CancelledError),
+        ):
+            await self.sign_in()
+        with self.assertRaises(AuthSessionNotFoundError):
+            await self.project.auth.sessions.authenticate(first.token)
 
     async def test_a_limit_is_one_at_least(self) -> None:
         await self.set_up(TstProject(), limit=0)

@@ -149,7 +149,11 @@ A request brings the token of its session, and
 `auth.sessions.authenticate(token)` gives its caller, with the uid of the
 profile and the permissions of its groups, from the cache. A member added
 to a group or removed has it on its next request, signed in still: the
-operations of the members forget its callers. A deploy changing what the
+operations of the members forget its callers, and for 10 seconds none is
+cached, `FORGOTTEN_CALLER_TERM` of the sessions, so that a request which read
+the groups before the change does not keep them. An operation run inside a
+transaction of your own commits with it: call `forget_callers(uid)` of the
+sessions after that commit. A deploy changing what the
 groups grant finds none of the callers formed before. A change made past
 the operations, by hand in the database, shows past
 `AUTH_SESSION_CACHE_TTL`.
@@ -159,7 +163,7 @@ the operations, by hand in the database, shows past
 The caller signs out by `auth.sign_out.op_sign_out`, over gRPC
 `SignOut.SignOut` of `ingot_auth.api.sign_out.v1`: its session closes,
 `SIGNED_OUT`, kept, and its token works no more from the very next
-request, the cache forgetting it once the storage keeps it closed. Any
+request, the cache forgetting it and taking it back no more. Any
 caller may: one of no session, the anonymous one of a token closed,
 expired or unknown, signs out of nothing, so that a client retries safely
 and an attacker learns nothing. `AuthGrpcFlowsBinding` serves it with the

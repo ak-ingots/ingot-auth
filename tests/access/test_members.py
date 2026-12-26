@@ -1,3 +1,4 @@
+import asyncio
 import datetime
 import os
 import typing as t
@@ -13,16 +14,18 @@ from ingot_auth.contrib.storages.memory import (
     AuthMemoryMembersStorage,
     AuthMemoryProfilesStorage,
 )
+from ingot_auth.sessions import AuthSessionsUnit
 from ingot_auth.storages import AuthMembership, AuthProfile, AuthProfileNotFoundError
 
 from tests import OWN, CommandsMixin, OperationsMixin
 from tests.access import AppProject
+from tests.sessions import ClockFixture
 
 NOW: t.Final = datetime.datetime(2026, 11, 9, tzinfo=datetime.UTC)
 EDITORS: t.Final = "articles.grp_editors"
 
 
-class MembersTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
+class MembersTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTestCase):
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
@@ -119,8 +122,66 @@ class MembersTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
             for token in tokens:
                 caller = await sessions.authenticate(token)
                 self.assertEqual(caller.permissions, permissions)
+            self.now += AuthSessionsUnit.FORGOTTEN_CALLER_TERM
+            for token in tokens:
                 cached = await sessions.authenticate(token)
-                self.assertIs(cached, caller)  # so a change has what to forget
+                # so a change has what to forget
+                self.assertIs(await sessions.authenticate(token), cached)
+
+    async def test_a_caller_formed_longer_than_the_mark_is_not_cached(self) -> None:
+        auth = self.project.auth
+        await self.add(EDITORS, "a1")
+        token = (await auth.sessions.open("a1", "nickname")).token
+        get = auth.access.permissions.get_permissions
+
+        async def get_slowly(uid: str) -> t.Any:
+            permissions = await get(uid)
+            await self.remove(EDITORS, uid)
+            self.now += AuthSessionsUnit.FORGOTTEN_CALLER_TERM
+            return permissions
+
+        with mock.patch.object(
+            type(auth.access.permissions), "get_permissions", side_effect=get_slowly
+        ):
+            await auth.sessions.authenticate(token)
+        caller = await auth.sessions.authenticate(token)
+        self.assertEqual(caller.permissions, OWN)
+
+    async def test_a_removal_cancelled_at_its_commit_forgets_the_callers(self) -> None:
+        auth = self.project.auth
+        await self.add(EDITORS, "a1")
+        token = (await auth.sessions.open("a1", "nickname")).token
+        self.now += AuthSessionsUnit.FORGOTTEN_CALLER_TERM
+        await auth.sessions.authenticate(token)
+        commit = type(auth.storage)._commit
+
+        async def commit_cancelled(*args: t.Any) -> None:
+            await commit(*args)
+            raise asyncio.CancelledError
+
+        with (
+            mock.patch.object(type(auth.storage), "_commit", commit_cancelled),
+            self.assertRaises(asyncio.CancelledError),
+        ):
+            await self.remove(EDITORS, "a1")
+        caller = await auth.sessions.authenticate(token)
+        self.assertEqual(caller.permissions, OWN)
+
+    async def test_a_group_read_before_its_removal_is_not_cached_after(self) -> None:
+        auth = self.project.auth
+        await self.add(EDITORS, "a1")
+        self.now += AuthSessionsUnit.FORGOTTEN_CALLER_TERM
+        token = (await auth.sessions.open("a1", "nickname")).token
+        put = type(auth.cache.callers)._put
+
+        async def put_late(*args: t.Any) -> None:
+            await self.remove(EDITORS, "a1")
+            await put(*args)
+
+        with mock.patch.object(type(auth.cache.callers), "_put", put_late):
+            await auth.sessions.authenticate(token)
+        caller = await auth.sessions.authenticate(token)
+        self.assertEqual(caller.permissions, OWN)
 
 
 class KeptMembersStorage(AuthMemoryMembersStorage):

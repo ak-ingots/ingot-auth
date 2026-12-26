@@ -38,6 +38,7 @@ __all__ = (
     "BaseAuthSessionsLimit",
 )
 
+import contextlib
 import dataclasses
 import datetime
 import hashlib
@@ -101,7 +102,7 @@ from .operations import (
 from .slices import AuthSessionSlicesUnit
 
 if t.TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import AsyncIterator, Iterable, Mapping
 
     from ingots.defaults.operations import OperationMetadata
 
@@ -120,7 +121,7 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
     session and gives its token; a request brings the token, and
     :meth:`authenticate` turns it into the caller, from the cache, or from
     the storage and the access on a miss. A change of what a caller holds
-    forgets the callers of the profile, :meth:`forget_callers`. A signed-in
+    forgets the callers of the profile, :meth:`change_callers`. A signed-in
     user lists its own open sessions and revokes them, one by one or all but
     the current one, by the flags ``auth.grp_signed_in`` grants; an operator
     reads those of a profile, the closed ones too, the record of its
@@ -144,6 +145,11 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         CAN_LIST = 1 << 2
         CAN_REVOKE = 1 << 3
         CAN_SWEEP = 1 << 4
+
+    # longer than a request takes from its reads to its write in the cache
+    FORGOTTEN_CALLER_TERM: t.ClassVar[datetime.timedelta] = datetime.timedelta(
+        seconds=10
+    )
 
     project: "AuthProject"
 
@@ -170,7 +176,7 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         """
         Makes room for a session of a profile by the strategy of the limit, in
         the transaction of the sign-in: gives the sessions it closed, which
-        :meth:`forget_closed` forgets after the commit.
+        :meth:`forget_closed` forgets in the same transaction.
 
         :raises AuthSessionsLimitError: the strategy refuses the sign-in.
         """
@@ -178,7 +184,10 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
 
     @t.final
     async def forget_closed(self, sessions: "Iterable[AuthSessionRecord]") -> None:
-        """Forgets sessions closed in the cache, once the storage keeps them so."""
+        """
+        Forgets sessions closed in the cache, marked so, as :meth:`close` does:
+        before the commit, or a request cancelled at it would leave them.
+        """
         for session in sessions:
             await self._forget(session.token_hash)
 
@@ -228,7 +237,11 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             session = await self._find(token_hash, now)
         elif self.lifetime.check(session, now) is not None:
             # the session cached may have been seen since, by another process
-            session = await self._find(token_hash, now)
+            try:
+                session = await self._find(token_hash, now)
+            except AuthSessionNotFoundError:
+                await self._forget(token_hash)
+                raise
         reason = self.lifetime.check(session, now)
         if reason is not None:
             await self._expire(session, reason, now)
@@ -253,7 +266,9 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
                 profile_hash=build_profile_hash(values, permissions, proofs, locked),
             )
             expires_at = now + self._get_cache_ttl()
-            await cache.callers.put(token_hash, groups_digest, caller, expires_at)
+            # formed longer than the mark of a change lives, it may be of before
+            if self._get_now() - now < self.FORGOTTEN_CALLER_TERM:
+                await cache.callers.put(token_hash, groups_digest, caller, expires_at)
         return caller
 
     @t.final
@@ -261,13 +276,31 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         """
         Forgets the callers of the open sessions of a profile in the cache, the
         sessions kept: the next request of each forms its caller again, signed
-        in still. Called once the storage keeps a change of what a caller
-        holds, a membership of a group.
+        in still. For :attr:`FORGOTTEN_CALLER_TERM` none is cached, so that a
+        request that read what a caller holds before a change does not cache
+        it after. Called once the storage keeps the change; one made in a
+        transaction goes by :meth:`change_callers`.
         """
-        groups_digest = self.project.auth.access.groups.get_digest()
+        until = self._get_now() + self.FORGOTTEN_CALLER_TERM
         callers = self.project.auth.cache.callers
         for session in await self.project.auth.storage.sessions.get_open(uid):
-            await callers.forget(session.token_hash, groups_digest)
+            await callers.forget(session.token_hash, until)
+
+    @t.final
+    @contextlib.asynccontextmanager
+    async def change_callers(self, uid: str) -> "AsyncIterator[None]":
+        """
+        The transaction of a change of what the callers of a profile hold, a
+        membership of a group, around a block: they are forgotten, as
+        :meth:`forget_callers` tells, before it commits and after, so that a
+        request cancelled at the commit leaves none of before. Inside a
+        transaction of the application, which commits later, the application
+        calls :meth:`forget_callers` after its commit.
+        """
+        async with self.project.auth.storage.transaction(owner=uid):
+            yield
+            await self.forget_callers(uid)
+        await self.forget_callers(uid)
 
     @t.final
     async def close(
@@ -277,13 +310,14 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         reason: AuthSessionCloseReason,
     ) -> None:
         """
-        Closes an open session of a profile for a reason, kept, then forgets
-        it in the cache, once the storage keeps it closed: the next request of
-        its token misses the cache and finds it closed. Who closed it, the
-        activity log tells.
+        Closes an open session of a profile for a reason, kept, and forgets it
+        in the cache, marked so: no request caches it again, one before the
+        commit of the transaction neither, and the first after it finds it
+        closed. Rolled back, it is open still, read from the storage till the
+        mark ends. Who closed it, the activity log tells.
 
         :raises AuthSessionNotFoundError: no open session of the profile has
-            the id.
+            the id, or another request closed it meanwhile.
         """
         for session in await self.project.auth.storage.sessions.get_open(uid):
             if session.uid == session_uid:
@@ -294,9 +328,8 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             await self.project.auth.storage.sessions.close(
                 session, reason, self._get_now()
             )
-        except AuthSessionNotFoundError:
-            pass  # closed meanwhile, by another request
-        await self._forget(session.token_hash)
+        finally:
+            await self._forget(session.token_hash)
 
     def _create_uid(self) -> str:
         """The id of a new session: random, as the uids are."""
@@ -312,13 +345,9 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
     async def _find(self, token_hash: str, now: datetime.datetime) -> AuthSessionRecord:
         """
         The open session of the hash of a token from the storage, kept in the
-        cache; one not open is forgotten there.
+        cache; an unknown one leaves no mark there, or anyone would fill it.
         """
-        try:
-            session = await self.project.auth.storage.sessions.find(token_hash)
-        except AuthSessionNotFoundError:
-            await self._forget(token_hash)
-            raise
+        session = await self.project.auth.storage.sessions.find(token_hash)
         await self.project.auth.cache.sessions.put(session, now + self._get_cache_ttl())
         return session
 
@@ -366,11 +395,14 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         await self._forget(session.token_hash)
 
     async def _forget(self, token_hash: str) -> None:
-        """Forgets the session of the hash of a token and its caller in the cache."""
-        cache = self.project.auth.cache
-        await cache.sessions.forget(token_hash)
-        groups_digest = self.project.auth.access.groups.get_digest()
-        await cache.callers.forget(token_hash, groups_digest)
+        """
+        Forgets the session of the hash of a token and its caller in the cache,
+        for as long as a request could have cached them.
+        """
+        cache, now = self.project.auth.cache, self._get_now()
+        term = max(self._get_cache_ttl(), self.FORGOTTEN_CALLER_TERM)
+        await cache.sessions.forget(token_hash, now + term)
+        await cache.callers.forget(token_hash, now + self.FORGOTTEN_CALLER_TERM)
 
 
 def _hash_token(token: str) -> str:

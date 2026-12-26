@@ -18,7 +18,8 @@ if t.TYPE_CHECKING:
 class BaseAuthSessionsCache(Entity):
     """
     The open sessions, which a request finds here before the storage: what a
-    backend of the cache implements.
+    backend of the cache implements. A session forgotten is marked so, till a
+    time: a request that read it in the storage before puts it here no more.
     """
 
     @t.final
@@ -30,13 +31,19 @@ class BaseAuthSessionsCache(Entity):
     async def put(
         self, session: "AuthSessionRecord", expires_at: datetime.datetime
     ) -> None:
-        """Keeps a session by the hash of its token until the time."""
+        """
+        Keeps a session by the hash of its token until the time; one marked
+        as forgotten is not kept.
+        """
         await self._put(session, expires_at)
 
     @t.final
-    async def forget(self, token_hash: str) -> None:
-        """Forgets the session of the hash of a token, if kept."""
-        await self._forget(token_hash)
+    async def forget(self, token_hash: str, until: datetime.datetime) -> None:
+        """
+        Forgets the session of the hash of a token, kept or not, and marks it
+        as forgotten until the time.
+        """
+        await self._forget(token_hash, until)
 
     @abc.abstractmethod
     async def _get(self, token_hash: str) -> "AuthSessionRecord | None":
@@ -46,8 +53,9 @@ class BaseAuthSessionsCache(Entity):
     async def _put(
         self, session: "AuthSessionRecord", expires_at: datetime.datetime
     ) -> None:
+        """Keeps it unless it is marked, the two in one step."""
         raise NotImplementedError(f"{type(self).__qualname__}._put")
 
     @abc.abstractmethod
-    async def _forget(self, token_hash: str) -> None:
+    async def _forget(self, token_hash: str, until: datetime.datetime) -> None:
         raise NotImplementedError(f"{type(self).__qualname__}._forget")

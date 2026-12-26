@@ -7,6 +7,7 @@ __all__ = (
 )
 
 import asyncio
+import dataclasses
 import datetime
 import typing as t
 
@@ -119,15 +120,34 @@ class AuthSessionsCacheContract(BaseAuthContract):
     async def test_a_forgotten_session_is_none(self) -> None:
         sessions = self.project.auth.cache.sessions
         await sessions.put(create_session(), in_seconds(60))
-        await sessions.forget("h1")
-        await sessions.forget("h2")
+        await sessions.forget("h1", in_seconds(60))
+        await sessions.forget("h2", in_seconds(60))
         self.assertIsNone(await sessions.get("h1"))
+
+    async def test_a_session_forgotten_is_kept_no_more_till_the_time(self) -> None:
+        sessions = self.project.auth.cache.sessions
+        await sessions.forget("h1", in_seconds(1))
+        await sessions.put(create_session(), in_seconds(60))
+        self.assertIsNone(await sessions.get("h1"))
+        other = create_session("s2", "h2")
+        await sessions.put(other, in_seconds(60))
+        self.assertEqual(await sessions.get("h2"), other)
+        await asyncio.sleep(1.1)
+        await sessions.put(create_session(), in_seconds(60))
+        self.assertEqual(await sessions.get("h1"), create_session())
+
+    async def test_putting_a_session_again_replaces_it(self) -> None:
+        sessions = self.project.auth.cache.sessions
+        await sessions.put(create_session(), in_seconds(60))
+        seen = dataclasses.replace(create_session(), seen_at=in_seconds(5))
+        await sessions.put(seen, in_seconds(60))
+        self.assertEqual(await sessions.get("h1"), seen)
 
 
 class AuthCallersCacheContract(BaseAuthContract):
     """
-    The callers of a cache, by the hashes of the tokens of their sessions and
-    the digests of the groups they were formed by.
+    The callers of a cache, by the hashes of the tokens of their sessions, each
+    with the digest of the groups it was formed by.
     """
 
     async def test_a_caller_is_got_as_put(self) -> None:
@@ -154,10 +174,21 @@ class AuthCallersCacheContract(BaseAuthContract):
         callers = self.project.auth.cache.callers
         await callers.put("h1", "g1", CALLER, in_seconds(60))
         await callers.put("h2", "g1", CALLER, in_seconds(60))
-        await callers.forget("h1", "g1")
-        await callers.forget("h3", "g1")
+        await callers.forget("h1", in_seconds(60))
+        await callers.forget("h3", in_seconds(60))
         self.assertIsNone(await callers.get("h1", "g1"))
         self.assertEqual(await callers.get("h2", "g1"), CALLER)
+
+    async def test_a_caller_forgotten_is_kept_no_more_till_the_time(self) -> None:
+        callers = self.project.auth.cache.callers
+        await callers.forget("h1", in_seconds(1))
+        for groups_digest in ("g1", "g2"):
+            await callers.put("h1", groups_digest, CALLER, in_seconds(60))
+            # of the groups of any version, as during a deploy
+            self.assertIsNone(await callers.get("h1", groups_digest))
+        await asyncio.sleep(1.1)
+        await callers.put("h1", "g1", CALLER, in_seconds(60))
+        self.assertEqual(await callers.get("h1", "g1"), CALLER)
 
 
 def in_seconds(seconds: float) -> datetime.datetime:
