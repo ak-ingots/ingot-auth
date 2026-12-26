@@ -1,0 +1,1 @@
+The code answered to a sign-up and a sign-in, right or not, and the email they start with were in the log at `DEBUG`, by the `repr` of the parameters. The `repr` of an answer, of `AuthEmailCodeStart`, `AuthVerified` and `AuthIdentity` tells them no more. A method of your own hides the secrets it starts with by `field(repr=False)`.

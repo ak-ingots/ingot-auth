@@ -66,7 +66,7 @@ from .policies import AuthEmailSignUpParameters, AuthEmailSignUpPolicies
 class AuthEmailCodeStart:
     """What a sign-up and a sign-in start with: an email."""
 
-    email: str
+    email: str = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -76,7 +76,7 @@ class AuthEmailCodeState:
     code, not the code, for the cache may be read by more than the server.
     """
 
-    email: str
+    email: str = field(repr=False)
     digest: str = field(repr=False)
 
 

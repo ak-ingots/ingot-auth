@@ -18,6 +18,7 @@ from ingot_auth.methods import (
     AuthMethodInvalidError,
     AuthMethodRefusedError,
     AuthMethodsUnit,
+    AuthVerified,
 )
 from ingot_auth.methods.email_code import (
     AuthEmailCodeConfigs,
@@ -40,7 +41,7 @@ from ingot_auth.sign_up import (
     AuthSignUpChallenge,
     AuthStartSignUpParameters,
 )
-from ingot_auth.storages import AuthIdentityConflictError
+from ingot_auth.storages import AuthIdentity, AuthIdentityConflictError
 
 from tests import OWN, OperationsMixin
 
@@ -276,6 +277,31 @@ class EmailCodeTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
                 await other("al@b.c")
                 async with asyncio.timeout(10):  # before the project goes
                     await self.project.events.join()
+
+    async def test_no_code_and_no_email_go_into_the_logs(self) -> None:
+        with self.assertLogs(level="DEBUG") as logs:
+            attempt_uid = await self.start_sign_up("al@b.c")
+            wrong = "x-wrong"
+            with self.assertRaises(AuthMethodRefusedError):
+                await self.answer_sign_up(attempt_uid, wrong)
+            await self.answer_sign_up(attempt_uid, (await self.get_mails())[-1][1])
+            attempt_uid = await self.start_sign_in("al@b.c")
+            await self.answer_sign_in(attempt_uid, (await self.get_mails())[-1][1])
+        shown = "\n".join(logs.output)
+        self.assertIn("AuthEmailCodeStart()", shown)
+        self.assertIn(f"AuthAnswerSignInParameters(attempt_uid={attempt_uid!r})", shown)
+        codes = [code for _, code in await self.get_mails()]
+        for secret in (wrong, "al@b.c", *codes):
+            self.assertNotIn(secret, shown)
+
+    def test_no_repr_of_what_a_method_verifies_tells_it(self) -> None:
+        for value in (
+            AuthVerified(subject="al@b.c", secret="s3cret"),
+            AuthIdentity(kind="email", value="al@b.c", profile_uid="a1"),
+            self.project.auth.methods.email_code._ask("al@b.c", "123456"),
+        ):
+            with self.subTest(type(value).__name__):
+                self.assertNotRegex(repr(value), "al@b.c|s3cret|123456")
 
     def test_the_state_kept_holds_no_code(self) -> None:
         method = self.project.auth.methods.email_code

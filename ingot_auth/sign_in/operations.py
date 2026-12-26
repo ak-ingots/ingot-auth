@@ -190,7 +190,7 @@ class AuthAnswerSignInParameters:
     """An answer to the challenge of a sign-in, to its attempt."""
 
     attempt_uid: str
-    answer: object
+    answer: object = field(repr=False)
 
 
 class AuthAnswerSignInOperation(BaseAuthSignInOperation[AuthAnswerSignInParameters]):
