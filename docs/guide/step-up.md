@@ -169,6 +169,11 @@ class AppAuthCommandsUnit(AuthCommandsUnit):
 - Locked after `AUTH_STEP_UP_PIN_MAX_FAILURES` wrong in a row, 5, counted by
   the profile in the storage, `pins` of the profiles: a proof by it refused
   by `AuthProofLockedError`, right or not, till the user sets it again.
+  A PIN counts before it is checked, so that many sent at once try no more
+  than what is left of the limit. Right ones at once, over it, are refused as
+  locked too, for a moment: the profile tells a PIN that stays `locked`.
+  Never prove by it inside a transaction of your own: its rollback would undo
+  the count.
 - `auth.grp_signed_in` grants the management of the own PIN, as the kinds
   of the project tell it, `get_signed_in_permissions()`.
 - Its changes are recorded in the activity log, under `auth.step_up.pin`.
