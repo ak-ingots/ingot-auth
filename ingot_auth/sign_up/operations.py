@@ -219,7 +219,7 @@ class AuthAnswerSignUpParameters:
     """An answer to the challenge of a sign-up, to its attempt."""
 
     attempt_uid: str
-    answer: object
+    answer: object = field(repr=False)
 
 
 class AuthAnswerSignUpOperation(BaseAuthSignUpOperation[AuthAnswerSignUpParameters]):
