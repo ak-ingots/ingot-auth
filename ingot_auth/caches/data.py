@@ -29,7 +29,7 @@ class AuthAttempt:
     uid: str
     flow: str
     method: str
-    state: object
+    state: object = field(repr=False)
     context: "Mapping[str, AuthAttrValue]" = field(default_factory=dict)
     expires_at: datetime.datetime
     failures: int = 0

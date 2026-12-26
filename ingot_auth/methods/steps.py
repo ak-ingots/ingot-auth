@@ -3,7 +3,7 @@
 __all__ = ("AuthChallenge", "AuthCodeChallenge", "AuthStep", "AuthVerified")
 
 import typing as t
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -14,7 +14,7 @@ class AuthChallenge[ChallengeType, StateType]:
     """
 
     challenge: ChallengeType
-    state: StateType
+    state: StateType = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -37,8 +37,8 @@ class AuthVerified:
     the hash of a password, say: the profile is created with it.
     """
 
-    subject: str
-    secret: str | None = None
+    subject: str = field(repr=False)
+    secret: str | None = field(default=None, repr=False)
 
 
 AuthStep: t.TypeAlias = AuthChallenge[t.Any, t.Any] | AuthVerified

@@ -46,5 +46,5 @@ class AuthIdentity:
     """An identifier of a kind, bound to a profile: unique within its kind."""
 
     kind: str
-    value: str
+    value: str = field(repr=False)
     profile_uid: str
