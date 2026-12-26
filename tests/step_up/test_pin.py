@@ -1,5 +1,7 @@
 """The PIN of the step-up: set by a fresh sign-in, proving, locked, reset."""
 
+import asyncio
+import time
 import typing as t
 import unittest
 from unittest import mock
@@ -212,6 +214,110 @@ class PinTestCase(ClockFixture, StepUpFixture):
         await self.set_pin(self.bob, "1357")
         await self.prove_wrong(2)
         await self.prove("1357")
+
+    async def test_pins_tried_at_once_are_checked_no_more_than_the_limit(self) -> None:
+        self.project.settings.configs.apply({"AUTH_STEP_UP_PIN_MAX_FAILURES": 3})
+        await self.set_pin(self.bob)
+        pins = self.project.auth.storage.profiles.pins
+        get, verify = pins.get, self.pin.hasher.verify
+        tried: list[str] = []
+
+        async def get_at_once(uid: str) -> AuthPin:
+            pin = await get(uid)
+            await asyncio.sleep(0)  # as a server: all read before one counts
+            return pin
+
+        def verify_slowly(pin: str, secret: str) -> bool:
+            tried.append(pin)
+            time.sleep(0.02)
+            return verify(pin, secret)
+
+        with (
+            mock.patch.object(type(pins), "get", side_effect=get_at_once),
+            mock.patch.object(self.pin.hasher, "verify", verify_slowly),
+        ):
+            outcomes = await asyncio.gather(
+                *(self.prove(pin) for pin in (*(f"000{n}" for n in range(9)), PIN)),
+                return_exceptions=True,
+            )
+        self.assertEqual(len(tried), 3)
+        kinds = [type(outcome) for outcome in outcomes]
+        self.assertEqual(kinds.count(AuthProofRefusedError), 3)
+        self.assertEqual(kinds.count(AuthProofLockedError), 7)
+
+    async def test_a_right_pin_whose_client_leaves_is_no_failure(self) -> None:
+        self.project.settings.configs.apply({"AUTH_STEP_UP_PIN_MAX_FAILURES": 1})
+        await self.set_pin(self.bob)
+        verify, pins = self.pin.hasher.verify, self.project.auth.storage.profiles.pins
+
+        def verify_slowly(pin: str, secret: str) -> bool:
+            time.sleep(0.05)
+            return verify(pin, secret)
+
+        with mock.patch.object(self.pin.hasher, "verify", verify_slowly):
+            with self.assertRaises(TimeoutError):
+                async with asyncio.timeout(0.01):
+                    await self.prove(PIN)
+            async with asyncio.timeout(5):
+                while (await pins.get("b1")).failures:
+                    await asyncio.sleep(0.01)
+        await self.prove(PIN)
+
+    async def test_a_right_pin_unlocks_for_the_callers_read_meanwhile(self) -> None:
+        self.project.settings.configs.apply({"AUTH_STEP_UP_PIN_MAX_FAILURES": 2})
+        sessions = self.project.auth.sessions
+        token = (await sessions.open("b1", "nickname")).token
+        await self.set_pin(self.bob)
+        before = (await sessions.authenticate(token)).profile_hash
+        verify, loop = self.pin.hasher.verify, asyncio.get_running_loop()
+
+        async def lock() -> None:
+            await self.prove_wrong(1)
+            read = await sessions.authenticate(token)
+            self.assertNotEqual(read.profile_hash, before)
+
+        def verify_late(pin: str, secret: str) -> bool:
+            if pin == PIN:  # a wrong one locks it, and a request reads that
+                asyncio.run_coroutine_threadsafe(lock(), loop).result(5)
+            return verify(pin, secret)
+
+        with mock.patch.object(self.pin.hasher, "verify", verify_late):
+            await self.prove(PIN)
+        self.assertEqual((await sessions.authenticate(token)).profile_hash, before)
+
+    async def test_an_old_pin_proves_nothing_once_changed(self) -> None:
+        await self.set_pin(self.bob)
+        pins = self.project.auth.storage.profiles.pins
+        verify, loop = self.pin.hasher.verify, asyncio.get_running_loop()
+
+        async def change() -> None:
+            await pins.put("b1", self.pin.hasher.hash("1357"))
+            await pins.add_failure("b1")
+
+        def verify_late(pin: str, secret: str) -> bool:
+            asyncio.run_coroutine_threadsafe(change(), loop).result(5)
+            return verify(pin, secret)
+
+        with mock.patch.object(self.pin.hasher, "verify", verify_late):
+            with self.assertRaises(AuthProofRefusedError):
+                await self.prove(PIN)
+        self.assertEqual((await pins.get("b1")).failures, 1)  # of the new one
+
+    async def test_a_pin_deleted_while_it_is_given_is_not_configured(self) -> None:
+        await self.set_pin(self.bob)
+        pins = self.project.auth.storage.profiles.pins
+        get = pins.get
+
+        async def get_last(uid: str) -> AuthPin:
+            pin = await get(uid)
+            await pins.delete(uid)
+            return pin
+
+        with (
+            mock.patch.object(type(pins), "get", side_effect=get_last),
+            self.assertRaises(AuthProofNotConfiguredError),
+        ):
+            await self.pin.verify(self.bob, AuthPinProof(pin=PIN))
 
     async def test_the_failures_of_every_operation_count_together(self) -> None:
         self.project.settings.configs.apply({"AUTH_STEP_UP_PIN_MAX_FAILURES": 3})

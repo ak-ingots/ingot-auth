@@ -169,29 +169,49 @@ class AuthPinUnit(BaseAuthProofVerifier[AuthPinProof], OperationsOwner, Unit):
     @t.final
     async def _check(self, uid: str, pin: str) -> None:
         """
-        Checks the PIN of a profile: a wrong one counted, a right one
-        resetting the count.
+        Checks the PIN of a profile: each counted as a failure before it is
+        checked, a right one resetting the count.
 
         :raises AuthProofNotConfiguredError: it has none.
-        :raises AuthProofLockedError: locked, right or not.
+        :raises AuthProofLockedError: locked, right or not, or those being
+            checked reach the limit already.
         :raises AuthProofRefusedError: wrong.
         """
-        pins = self.project.auth.storage.profiles.pins
         try:
-            kept = await pins.get(uid)
+            # a client that leaves does not cut it: its right PIN would stay
+            # counted as a failure
+            is_right = await asyncio.shield(self._try(uid, pin))
         except AuthPinNotFoundError:
             raise AuthProofNotConfiguredError.for_kind(AuthPinProof) from None
-        configs = self.project.settings.configs
-        if kept.failures >= configs.AUTH_STEP_UP_PIN_MAX_FAILURES:
+        if is_right is None:
             raise AuthProofLockedError.for_kind(AuthPinProof)
-        if not await asyncio.to_thread(self.hasher.verify, pin, kept.secret):
-            failures = await pins.add_failure(uid)
-            if failures >= configs.AUTH_STEP_UP_PIN_MAX_FAILURES:
-                # locked now: the profile tells it, its hash changes
-                await self.project.auth.sessions.forget_callers(uid)
+        if not is_right:
             raise AuthProofRefusedError.for_kind(AuthPinProof)
-        if kept.failures:
+
+    @t.final
+    async def _try(self, uid: str, pin: str) -> bool | None:
+        """Whether the PIN of a profile is right; ``None``, locked, not checked."""
+        pins = self.project.auth.storage.profiles.pins
+        limit = self.project.settings.configs.AUTH_STEP_UP_PIN_MAX_FAILURES
+        kept = await pins.get(uid)
+        if kept.failures >= limit:
+            return None
+        # before the hash, which takes long: tries sent at once would all read
+        # a count below the limit
+        failures = await pins.add_failure(uid)
+        if failures > limit:
+            return None
+        is_right = await asyncio.to_thread(self.hasher.verify, pin, kept.secret)
+        if is_right:
+            now = await pins.get(uid)
+            if now.secret != kept.secret:
+                return False  # changed meanwhile: the count is of the new one
+            failures = now.failures
             await pins.reset_failures(uid)
+        if failures >= limit:
+            # locked now, or no more: the profile tells it, its hash changes
+            await self.project.auth.sessions.forget_callers(uid)
+        return is_right
 
     @t.final
     async def _set(self, uid: str, pin: str, metadata: OperationMetadata) -> None:
