@@ -96,6 +96,25 @@ class PasswordTestCase(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(await self.password.verify("correct horse", "a1"))
                 self.assertEqual(await self.secrets.get("a1"), after)
 
+    async def test_a_password_hashed_again_undoes_no_change_made_meanwhile(
+        self,
+    ) -> None:
+        old = "correct horse"
+        before = self.password.hasher_costlier_scrypt.hash(old)
+        for now, is_verified in ((old, True), ("another horse", False)):
+            # hashed again by another sign-in, then changed by the user
+            with self.subTest(now):
+                meanwhile = await self.password.hash(now)
+                await self.secrets.put("a1", before)
+
+                async def hash_late(password: str) -> str:
+                    await self.secrets.put("a1", meanwhile)
+                    return "of the old one"
+
+                with mock.patch.object(TstPassword, "hash", side_effect=hash_late):
+                    self.assertIs(await self.password.verify(old, "a1"), is_verified)
+                self.assertEqual(await self.secrets.get("a1"), meanwhile)
+
     async def test_a_hash_of_no_algorithm_known_verifies_nothing(self) -> None:
         for secret in ("", "x", "$argon2id$v=19$m=65536,t=3,p=4$c2FsdA$aGFzaA"):
             with self.subTest(secret=secret):

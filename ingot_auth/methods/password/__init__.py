@@ -41,7 +41,7 @@ from ingots.puer import Factories, Factory, Slot, Unit
 
 from ingot_auth.methods.errors import AuthMethodInvalidError
 from ingot_auth.policies import AuthPolicyViolationError, get_violated_policies
-from ingot_auth.storages import AuthSecretNotFoundError
+from ingot_auth.storages import AuthSecretChangedError, AuthSecretNotFoundError
 
 from .errors import AuthPasswordRefusedError
 from .hashers import BaseAuthPasswordHasher
@@ -151,8 +151,13 @@ class AuthPassword(OperationsOwner, Unit):
         assert secret is not None
         if self.hasher_default.needs_rehash(secret):
             # the default of today and its cost, as OWASP upgrades a work factor
-            secret = await self.hash(password)
-            await self.project.auth.storage.profiles.secrets.put(uid, secret)
+            secrets = self.project.auth.storage.profiles.secrets
+            try:
+                await secrets.replace(uid, secret, await self.hash(password))
+            except AuthSecretChangedError:
+                # changed by its user, or hashed again by another sign-in:
+                # this password is that of the secret of now, or no more
+                return await self.verify(password, uid)
         return True
 
     @t.final
