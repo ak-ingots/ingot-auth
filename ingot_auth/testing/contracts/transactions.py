@@ -9,9 +9,12 @@ import typing as t
 
 from ingot_auth.storages import (
     AuthIdentity,
+    AuthIdentityConflictError,
     AuthMembership,
     AuthProfile,
     AuthSessionCloseReason,
+    AuthSessionNotFoundError,
+    AuthSessionRecord,
     AuthSignUpRecord,
     AuthSignUpRecordNotFoundError,
     AuthTransactionError,
@@ -152,6 +155,52 @@ class AuthStorageTransactionsContract(BaseAuthContract):
                 self.assertIsNotNone(storage.get_transaction())
                 raise LookupError
         self.assertEqual(await storage.profiles.secrets.get("a1"), "hash-1")
+
+    async def test_of_two_binding_an_identifier_at_once_one_is_refused(self) -> None:
+        storage = self.project.auth.storage
+        await self.prepare()
+
+        async def bind(kind: str, uid: str) -> None:
+            async for transaction in storage.transactions(owner=uid):
+                async with transaction:
+                    await storage.profiles.create(AuthProfile(uid=uid, created_at=NOW))
+                    await storage.profiles.identities.create(
+                        AuthIdentity(kind=kind, value="same", profile_uid=uid)
+                    )
+
+        for number in range(5):
+            kind = f"kind-{number}"
+            outcomes = await asyncio.gather(
+                bind(kind, f"x{number}"),
+                bind(kind, f"y{number}"),
+                return_exceptions=True,
+            )
+            self.assertCountEqual(
+                [type(outcome) for outcome in outcomes],
+                [type(None), AuthIdentityConflictError],
+            )
+
+    async def test_of_two_closing_a_session_at_once_one_does(self) -> None:
+        storage = self.project.auth.storage
+        await self.prepare()
+
+        async def close(session: AuthSessionRecord) -> None:
+            async for transaction in storage.transactions(owner="a1"):
+                async with transaction:
+                    await storage.sessions.close(
+                        session, AuthSessionCloseReason.REVOKED, NOW
+                    )
+
+        for number in range(5):
+            session = create_session(f"at-once-{number}", f"at-once-{number}")
+            await storage.sessions.open(session)
+            outcomes = await asyncio.gather(
+                close(session), close(session), return_exceptions=True
+            )
+            self.assertCountEqual(
+                [type(outcome) for outcome in outcomes],
+                [type(None), AuthSessionNotFoundError],
+            )
 
     async def test_a_transaction_begins_with_the_slices_of_now(self) -> None:
         storage = self.project.auth.storage

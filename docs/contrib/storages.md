@@ -18,6 +18,31 @@ profile in one, a debt till the data of the owners lives in regions. A
 backend may pick the database of an owner by it one day; a job over every
 owner, a sweep, takes a transaction an owner.
 
+Two requests at once may write the same, and a backend may fail one of
+their transactions, nothing of it kept. The operations of the auth run it
+again, as many times as the storage tells, and so does an application by
+`transactions()`:
+
+```python
+async for transaction in storage.transactions(owner=uid):
+    async with transaction:
+        ...
+```
+
+The block starts anew each time, so it reads in it what it needs and sends
+no mail. Never leave it by `return` or `break`, return after the loop: a
+conflict at the commit would pass unseen, nothing written.
+
+After the last run, or after the only one of a plain `transaction()`,
+`AuthWriteConflictError` is raised: `ABORTED` over gRPC, 409 over HTTP, the
+reason `WRITE_CONFLICT`, on which a client starts again, a sign-up or a
+sign-in from its first call. An operation of the auth inside a transaction
+of yours is run once: run yours again.
+
+A storage tells its conflicts by the hook `_is_conflict()`, and by
+`CONFLICT_DELAYS` the seconds to wait before each run again. It has none by
+default, the transaction run once; that of MongoDB has three.
+
 ## In memory
 
 `AuthMemoryStorage` of `ingot_auth.contrib.storages.memory`, with no extra,
@@ -103,6 +128,6 @@ storage and `_mongodb_get_client()` of each collection, the names by
 `MONGODB_DATABASE` and `MONGODB_COLLECTION`.
 
 MongoDB takes transactions on a replica set only: run a replica set, of
-one node if that is all there is. A transaction may fail on a conflict with
-another, with the label `TransientTransactionError`: retrying it is the
-caller's.
+one node if that is all there is. Of two transactions writing the same, the
+server fails one, with the label `TransientTransactionError`: a conflict,
+run again as above. A connection lost is none, and is raised as it is.

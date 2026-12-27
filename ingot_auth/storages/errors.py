@@ -1,8 +1,10 @@
 """The errors of the storages: of the transactions."""
 
-__all__ = ("AuthTransactionError",)
+__all__ = ("AuthTransactionError", "AuthWriteConflictError")
 
 import typing as t
+
+from ingots.puer import UserError
 
 
 class AuthTransactionError(Exception):
@@ -23,6 +25,21 @@ class AuthTransactionError(Exception):
     def for_owner(cls, owner: str | None, uid: str) -> t.Self:
         # the uids, a profile's, tell no secret, so that a log of it tells whose
         return cls(f"a transaction of {owner or 'the global data'!r} writes {uid!r}")
+
+    @t.override
+    def __str__(self) -> str:
+        return str(self.args[0])
+
+
+class AuthWriteConflictError(UserError):
+    """
+    A transaction wrote what another one was writing, and nothing of it is
+    kept: it may be run again. ``args`` are the message.
+    """
+
+    @classmethod
+    def create(cls) -> t.Self:
+        return cls("another request changes the same, try again")
 
     @t.override
     def __str__(self) -> str:

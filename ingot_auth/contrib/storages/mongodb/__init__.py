@@ -24,6 +24,7 @@ __all__ = (
 import typing as t
 
 from ingots.puer import Slot
+from pymongo.errors import ConnectionFailure, PyMongoError
 
 from ingot_auth.storages import AuthStorage
 
@@ -53,9 +54,12 @@ class AuthMongoDbStorage(AuthStorage):
     The storage of the auth in MongoDB. A transaction is one of a session of
     the client of :meth:`_get_client`, which the storages pass to their
     queries: MongoDB takes transactions on a replica set only, of one node
-    for the tests. A transaction may fail on a conflict with another, with
-    the label ``TransientTransactionError``: retrying it is for the caller.
+    for the tests. The server fails a transaction that writes what another
+    one does: a conflict, on which :meth:`transactions` runs it again.
     """
+
+    # measured: ten calls at once writing one profile are all kept
+    CONFLICT_DELAYS = (0.05, 0.15, 0.4)
 
     project: "MongoDbProject"
 
@@ -95,6 +99,16 @@ class AuthMongoDbStorage(AuthStorage):
             await session.abort_transaction()
         finally:
             await session.end_session()
+
+    @t.override
+    def _is_conflict(self, error: BaseException) -> bool:
+        # the driver puts the label on a connection lost too: no conflict, and
+        # run again it would wait for a server that is down each time
+        return (
+            isinstance(error, PyMongoError)
+            and not isinstance(error, ConnectionFailure)
+            and error.has_error_label("TransientTransactionError")
+        )
 
     def _get_client(self) -> "BaseMongoDbClient":
         """The client of the transactions, that of the storages by default."""

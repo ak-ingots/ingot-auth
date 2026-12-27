@@ -1,6 +1,7 @@
 """The change of a password by its user, its event and its mail."""
 
 import asyncio
+import itertools
 import typing as t
 import unittest
 from unittest import mock
@@ -208,7 +209,8 @@ class ChangePasswordTestCase(
     async def test_a_session_closed_meanwhile_is_not_counted(self) -> None:
         sessions = self.project.auth.storage.sessions
         read = await sessions.get_open("a1")
-        with mock.patch.object(type(sessions), "_get_open", side_effect=[read, ()]):
+        reads = itertools.cycle([read, ()])
+        with mock.patch.object(type(sessions), "_get_open", side_effect=reads):
             self.assertEqual(await self.change(), 0)
 
     async def test_a_profile_of_no_email_is_told_by_no_mail(self) -> None:

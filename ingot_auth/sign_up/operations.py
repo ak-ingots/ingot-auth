@@ -138,30 +138,31 @@ class BaseAuthSignUpOperation[ParametersType](
             context=dict(context),
         )
         # an identity, global, with the data of its owner: a debt (ADR 0021)
-        async with storage.transaction(owner=uid):
-            await storage.profiles.identities.create(identity)
-            if verified.secret is not None:
-                await storage.profiles.secrets.put(uid, verified.secret)
-            await storage.profiles.create(AuthProfile(uid=uid, created_at=now))
-            await storage.sign_up.records.add(record)
-            activities = self.project.auth.activities
-            profiles = self.project.auth.profiles
-            await activities.record(
-                profiles,
-                uid,
-                AuthActivityAction.CREATE,
-                metadata,
-                context=AuthProfileSignedUp(
-                    method=method.get_name(), identifier_kind=method.IDENTIFIER_KIND
-                ),
-            )
-            await activities.record(
-                profiles,
-                uid,
-                AuthActivityAction.BIND,
-                metadata,
-                context=AuthIdentityBound(kind=method.IDENTIFIER_KIND),
-            )
+        async for transaction in storage.transactions(owner=uid):
+            async with transaction:
+                await storage.profiles.identities.create(identity)
+                if verified.secret is not None:
+                    await storage.profiles.secrets.put(uid, verified.secret)
+                await storage.profiles.create(AuthProfile(uid=uid, created_at=now))
+                await storage.sign_up.records.add(record)
+                activities = self.project.auth.activities
+                profiles = self.project.auth.profiles
+                await activities.record(
+                    profiles,
+                    uid,
+                    AuthActivityAction.CREATE,
+                    metadata,
+                    context=AuthProfileSignedUp(
+                        method=method.get_name(), identifier_kind=method.IDENTIFIER_KIND
+                    ),
+                )
+                await activities.record(
+                    profiles,
+                    uid,
+                    AuthActivityAction.BIND,
+                    metadata,
+                    context=AuthIdentityBound(kind=method.IDENTIFIER_KIND),
+                )
         return AuthSignedUp(uid=uid), uid
 
     def _create_uid(self) -> str:

@@ -30,7 +30,8 @@ class AppActivitiesUnit(AuthActivitiesUnit):
 `AuthStrictActivityFailure` fails the change with the error, the
 transaction rolled back, so that no change goes without its record;
 `AuthSwallowActivityFailure` logs it at `ERROR`, with the record, and lets
-the change through. `python -m ingot_auth` is strict.
+the change through, on a storage whose transaction outlives a failed write:
+MongoDB ends it, so that the change fails with its record. `python -m ingot_auth` is strict.
 
 ## The slices
 
@@ -113,15 +114,17 @@ transaction is of an owner, the uid of the profile whose data it writes, or
 `None` of the global data:
 
 ```python
-async with self.project.auth.storage.transaction(owner=membership.profile_uid):
-    await storage.add(membership)
-    await self.project.auth.activities.record(
-        self.parent,
-        membership.profile_uid,
-        AuthActivityAction.BIND,
-        metadata,
-        context=AuthMembershipChanged(group=membership.group),
-    )
+auth = self.project.auth
+async for transaction in auth.storage.transactions(owner=membership.profile_uid):
+    async with transaction:
+        await storage.add(membership)
+        await auth.activities.record(
+            self.parent,
+            membership.profile_uid,
+            AuthActivityAction.BIND,
+            metadata,
+            context=AuthMembershipChanged(group=membership.group),
+        )
 ```
 
 ## What the core records

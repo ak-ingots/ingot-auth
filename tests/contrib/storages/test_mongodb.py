@@ -4,6 +4,7 @@ and ``installed-test`` start the one of ``docker-compose.yml`` and set
 ``INGOT_AUTH_TEST_PORT``; skipped without it.
 """
 
+import asyncio
 import dataclasses
 import datetime
 import os
@@ -16,6 +17,10 @@ from ingot_pymongo.settings import MongoDbSettingsUnit
 from ingot_pymongo.settings.configs import MongoDbConfigs
 from ingots.puer import Slot
 from ingots.testing import ProjectFixture, ProjectTestCase
+from pymongo.errors import (
+    OperationFailure,
+    ServerSelectionTimeoutError,
+)
 
 from ingot_auth import AuthProject
 from ingot_auth.__main__ import AuthMemorySessionsUnit
@@ -28,8 +33,10 @@ from ingot_auth.contrib.storages.mongodb import (
     AuthMongoDbStorage,
 )
 from ingot_auth.logging import AuthLoggingUnit
+from ingot_auth.sessions import AuthRevokeAllSessionsParameters
 from ingot_auth.settings import AuthConfigs, AuthSettingsUnit
 from ingot_auth.storages import (
+    AuthActivityAction,
     AuthActivityQuery,
     AuthClosedSessionQuery,
     AuthIdentity,
@@ -60,7 +67,11 @@ from ingot_auth.testing.contracts import (
     create_session,
 )
 
+from tests import OperationsMixin, find_activities
+
 PORT = os.environ.get("INGOT_AUTH_TEST_PORT")
+
+
 NOW: t.Final = datetime.datetime(2026, 11, 9, tzinfo=datetime.UTC)
 NOVEMBER = "202611010000"
 MISSED = (
@@ -137,6 +148,65 @@ class MongoDbStorageTransactionsTestCase(
     ServerMixin, AuthStorageTransactionsContract, ProjectTestCase
 ):
     pass
+
+
+class MongoDbConflictsTestCase(unittest.TestCase):
+    def test_a_conflict_is_told_by_its_label_no_connection_lost(self) -> None:
+        storage = TstStorage()
+        label = {"errorLabels": ["TransientTransactionError"]}
+        lost = ServerSelectionTimeoutError("no server")
+        lost._add_error_label("TransientTransactionError")  # as the driver does
+        for error, is_conflict in (
+            (OperationFailure("a write conflict", 112, label), True),
+            (OperationFailure("a document refused", 121), False),
+            (lost, False),
+            (LookupError(), False),
+        ):
+            with self.subTest(error=error):
+                self.assertIs(storage._is_conflict(error), is_conflict)
+
+
+class MongoDbOperationsTestCase(OperationsMixin, ServerMixin, ProjectTestCase):
+    """Operations of the auth at once, whose writes meet on the server."""
+
+    @t.override
+    async def asyncSetUp(self) -> None:
+        await super().asyncSetUp()
+        self.project = await self.create_project()
+        self.sessions = self.project.auth.sessions
+
+    async def test_every_session_is_revoked_though_another_request_closes_them(
+        self,
+    ) -> None:
+        for _ in range(5):
+            for _ in range(4):
+                await self.sessions.open("a1", "nickname")
+            revoke = AuthRevokeAllSessionsParameters(profile_uid="a1")
+            counts = await asyncio.gather(
+                *(
+                    self.run_operation(self.sessions.op_revoke_all, revoke)
+                    for _ in range(2)
+                )
+            )
+            self.assertEqual(sum(counts), 4)
+            storage = self.project.auth.storage.sessions
+            self.assertEqual(await storage.get_open("a1"), ())
+        query = AuthActivityQuery(action=AuthActivityAction.REVOKE)
+        records = await find_activities(self.project, query)
+        self.assertEqual(len({record.entity_uid for record in records}), len(records))
+
+    async def test_a_membership_added_twice_at_once_is_kept(self) -> None:
+        members = self.project.auth.access.members
+        await self.project.auth.storage.profiles.create(
+            AuthProfile(uid="a1", created_at=NOW)
+        )
+        for group in ("auth.sessions.grp_admins", "auth.activities.grp_auditors"):
+            membership = AuthMembership(group=group, profile_uid="a1")
+            await asyncio.gather(
+                *(self.run_operation(members.op_add, membership) for _ in range(2))
+            )
+            groups = await self.run_operation(members.op_list_groups, "a1")
+            self.assertIn(group, groups)
 
 
 class MongoDbQueriesTestCase(ServerMixin, ProjectTestCase):

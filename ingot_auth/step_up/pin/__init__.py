@@ -229,17 +229,22 @@ class AuthPinUnit(BaseAuthProofVerifier[AuthPinProof], OperationsOwner, Unit):
             names = get_violated_policies(violations)
             raise AuthPinInvalidError.for_policies(names) from violations
         secret = await asyncio.to_thread(self.hasher.hash, pin)
-        is_new = not await self.is_configured(uid)
         auth = self.project.auth
-        action = AuthActivityAction.CREATE if is_new else AuthActivityAction.UPDATE
-        async with auth.sessions.change_callers(uid):
-            await auth.storage.profiles.pins.put(uid, secret)
-            await auth.activities.record(self, uid, action, metadata)
+        async for transaction in auth.sessions.change_callers(uid):
+            async with transaction:
+                action = AuthActivityAction.CREATE
+                if await self.is_configured(uid):
+                    action = AuthActivityAction.UPDATE
+                await auth.storage.profiles.pins.put(uid, secret)
+                await auth.activities.record(self, uid, action, metadata)
 
     @t.final
     async def _drop(self, uid: str, metadata: OperationMetadata) -> None:
         """Drops the PIN of a profile, recorded, its callers forgotten."""
         auth = self.project.auth
-        async with auth.sessions.change_callers(uid):
-            await auth.storage.profiles.pins.delete(uid)
-            await auth.activities.record(self, uid, AuthActivityAction.DELETE, metadata)
+        async for transaction in auth.sessions.change_callers(uid):
+            async with transaction:
+                await auth.storage.profiles.pins.delete(uid)
+                await auth.activities.record(
+                    self, uid, AuthActivityAction.DELETE, metadata
+                )

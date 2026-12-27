@@ -43,6 +43,8 @@ __all__ = (
     "AuthSliceNotFoundError",
     "AuthStorage",
     "AuthTransactionError",
+    "AuthTransactions",
+    "AuthWriteConflictError",
     "AuthWeeklySlicing",
     "AuthYearlySlicing",
     "BaseAuthActivitiesStorage",
@@ -84,7 +86,7 @@ from .archive import (
     BaseAuthArchiveStorage,
     BaseAuthSlicing,
 )
-from .errors import AuthTransactionError
+from .errors import AuthTransactionError, AuthWriteConflictError
 from .owners import check_owner, get_owner, set_owner
 from .profiles import (
     AuthIdentity,
@@ -120,6 +122,7 @@ from .sign_up import (
     AuthSignUpStorage,
     BaseAuthSignUpRecordsStorage,
 )
+from .transactions import AuthTransactions
 
 if t.TYPE_CHECKING:
     from collections.abc import AsyncIterator, Mapping
@@ -149,6 +152,10 @@ class AuthStorage(Unit):
     current context, so of a task of asyncio: the storages of the backend
     reach it with :meth:`get_transaction`.
     """
+
+    # in seconds, before each run again of a transaction on a conflict, the other
+    # one ending meanwhile: a backend whose transactions conflict sets its own
+    CONFLICT_DELAYS: t.ClassVar[tuple[float, ...]] = ()
 
     # the project of the defaults of ingots: its events, which a transaction
     # holds; the storage depends on no other part of the auth
@@ -219,9 +226,11 @@ class AuthStorage(Unit):
         another, it is that one, of the same owner. It holds the events
         published in its block, ``project.events`` of ingots: they go once it
         commits, when the outermost hold ends, and are dropped when it rolls
-        back or fails to commit.
+        back or fails to commit. Run once: :meth:`transactions` runs it again
+        on a conflict.
 
         :raises AuthTransactionError: inside one of another owner.
+        :raises AuthWriteConflictError: another transaction writes the same.
         """
         if self.get_transaction() is not None:
             if (begun := get_owner()) is not None and begun[0] != owner:
@@ -232,15 +241,48 @@ class AuthStorage(Unit):
             await self.begin(owner=owner)
             try:
                 yield
-            except BaseException:
+            except BaseException as error:
                 held.discard()
                 await self.rollback()
+                self._raise_for_conflict(error)
                 raise
             try:
                 await self.commit()
-            except BaseException:
+            except BaseException as error:
                 held.discard()
+                self._raise_for_conflict(error)
                 raise
+
+    @t.final
+    def transactions(self, *, owner: str | None) -> AuthTransactions:
+        """
+        The transaction of an owner, run again on a conflict of its writes with
+        those of another, once after each of :attr:`CONFLICT_DELAYS`::
+
+            async for transaction in storage.transactions(owner=uid):
+                async with transaction:
+                    ...
+
+        The block starts anew each time, all it needs of the storage read in
+        it, and does nothing out of the storage which may not be done twice. It
+        is left by its end or an error alone, never by ``return`` nor
+        ``break``: a conflict at the commit would pass unseen, nothing kept.
+        Inside another transaction it is run once: whoever began that one runs
+        it again.
+        """
+        return AuthTransactions(self, owner)
+
+    def _raise_for_conflict(self, error: BaseException) -> None:
+        if self._is_conflict(error):
+            raise AuthWriteConflictError.create() from error
+
+    def _is_conflict(self, error: BaseException) -> bool:
+        """
+        Whether an error of the backend tells that a transaction failed on a
+        conflict with another, kept nothing, and may be run again; none does by
+        default. How many times it is, :attr:`CONFLICT_DELAYS` tells.
+        """
+        return False
 
     @abc.abstractmethod
     async def _begin(self) -> object:

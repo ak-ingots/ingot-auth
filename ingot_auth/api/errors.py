@@ -35,6 +35,7 @@ __all__ = (
     "AuthSliceNotFoundStatus",
     "AuthSessionsLimitStatus",
     "AuthSignInRequiredStatus",
+    "AuthWriteConflictStatus",
 )
 
 import typing as t
@@ -76,6 +77,7 @@ from ingot_auth.storages import (
     AuthSessionNotFoundError,
     AuthSliceNotDeletableError,
     AuthSliceNotFoundError,
+    AuthWriteConflictError,
 )
 
 from .attrs.errors import AuthAttrValueInvalidError
@@ -454,3 +456,14 @@ class AuthSliceNotDeletableStatus(BaseAuthStatus):
     @t.override
     def _get_error_metadata(self, error: Exception) -> dict[str, str]:
         return {"uid": t.cast(AuthSliceNotDeletableError, error).uid}
+
+
+class AuthWriteConflictStatus(BaseAuthStatus):
+    """
+    Another request was changing the same, and nothing of this one is kept:
+    the client sends it again, a flow from its start.
+    """
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthWriteConflictError
+    RPC_CODE = code_pb2.ABORTED
+    REASON = "WRITE_CONFLICT"

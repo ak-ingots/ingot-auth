@@ -1,0 +1,1 @@
+`AuthStorage.transactions(owner=uid)`, a transaction run again on a conflict of its writes with another, `AuthWriteConflictError`, what a plain `transaction()` raises on one in place of the error of the backend, and what a storage tells of them: the hook `_is_conflict()` and `CONFLICT_DELAYS`, the pauses before each run again, none by default.

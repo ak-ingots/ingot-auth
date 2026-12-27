@@ -110,18 +110,19 @@ class AuthRevokeOwnSessionOperation(
             raise AuthOwnSessionNotFoundError.for_uid(parameters.session_uid)
         auth = self.project.auth
         try:
-            async with auth.storage.transaction(owner=caller.uid):
-                await self.parent.close(
-                    caller.uid,
-                    parameters.session_uid,
-                    AuthSessionCloseReason.REVOKED,
-                )
-                await auth.activities.record(
-                    self.parent,
-                    parameters.session_uid,
-                    AuthActivityAction.REVOKE,
-                    metadata,
-                )
+            async for transaction in auth.storage.transactions(owner=caller.uid):
+                async with transaction:
+                    await self.parent.close(
+                        caller.uid,
+                        parameters.session_uid,
+                        AuthSessionCloseReason.REVOKED,
+                    )
+                    await auth.activities.record(
+                        self.parent,
+                        parameters.session_uid,
+                        AuthActivityAction.REVOKE,
+                        metadata,
+                    )
         except AuthSessionNotFoundError:
             raise AuthOwnSessionNotFoundError.for_uid(parameters.session_uid) from None
 
@@ -150,15 +151,21 @@ class AuthRevokeOtherSessionsOperation(BaseOperation[None, int]):
             if session.uid == caller.session_uid:
                 continue
             try:
-                async with self.project.auth.storage.transaction(owner=caller.uid):
-                    await self.parent.close(
-                        caller.uid,
-                        session.uid,
-                        AuthSessionCloseReason.REVOKED,
-                    )
-                    await self.project.auth.activities.record(
-                        self.parent, session.uid, AuthActivityAction.REVOKE, metadata
-                    )
+                async for transaction in self.project.auth.storage.transactions(
+                    owner=caller.uid
+                ):
+                    async with transaction:
+                        await self.parent.close(
+                            caller.uid,
+                            session.uid,
+                            AuthSessionCloseReason.REVOKED,
+                        )
+                        await self.project.auth.activities.record(
+                            self.parent,
+                            session.uid,
+                            AuthActivityAction.REVOKE,
+                            metadata,
+                        )
             except AuthSessionNotFoundError:
                 continue  # closed meanwhile, by another request
             closed += 1
@@ -196,13 +203,19 @@ class AuthRevokeAllSessionsOperation(
         closed = 0
         for session in await self.project.auth.storage.sessions.get_open(profile_uid):
             try:
-                async with self.project.auth.storage.transaction(owner=profile_uid):
-                    await self.parent.close(
-                        profile_uid, session.uid, AuthSessionCloseReason.REVOKED
-                    )
-                    await self.project.auth.activities.record(
-                        self.parent, session.uid, AuthActivityAction.REVOKE, metadata
-                    )
+                async for transaction in self.project.auth.storage.transactions(
+                    owner=profile_uid
+                ):
+                    async with transaction:
+                        await self.parent.close(
+                            profile_uid, session.uid, AuthSessionCloseReason.REVOKED
+                        )
+                        await self.project.auth.activities.record(
+                            self.parent,
+                            session.uid,
+                            AuthActivityAction.REVOKE,
+                            metadata,
+                        )
             except AuthSessionNotFoundError:
                 continue  # closed meanwhile, by another request
             closed += 1
@@ -251,15 +264,18 @@ class AuthSweepSessionsOperation(BaseOperation[AuthSweepSessionsParameters, int]
                     continue
                 # a transaction a session: of one owner each (ADR 0021)
                 try:
-                    async with auth.storage.transaction(owner=session.profile_uid):
-                        await auth.storage.sessions.close(session, reason, now)
-                        await auth.activities.record(
-                            self.parent,
-                            session.uid,
-                            AuthActivityAction.EXPIRE,
-                            metadata,
-                            context=AuthSessionExpired(reason=reason.value),
-                        )
+                    async for transaction in auth.storage.transactions(
+                        owner=session.profile_uid
+                    ):
+                        async with transaction:
+                            await auth.storage.sessions.close(session, reason, now)
+                            await auth.activities.record(
+                                self.parent,
+                                session.uid,
+                                AuthActivityAction.EXPIRE,
+                                metadata,
+                                context=AuthSessionExpired(reason=reason.value),
+                            )
                 except AuthSessionNotFoundError:
                     continue  # closed meanwhile, by another request
                 await self.parent._forget(session.token_hash)  # once kept closed
