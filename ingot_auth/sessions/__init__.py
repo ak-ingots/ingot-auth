@@ -287,20 +287,20 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             await callers.forget(session.token_hash, until)
 
     @t.final
-    @contextlib.asynccontextmanager
-    async def change_callers(self, uid: str) -> "AsyncIterator[None]":
+    async def change_callers(
+        self, uid: str
+    ) -> "AsyncIterator[contextlib.AbstractAsyncContextManager[None]]":
         """
         The transaction of a change of what the callers of a profile hold, a
-        membership of a group, around a block: they are forgotten, as
-        :meth:`forget_callers` tells, before it commits and after, so that a
-        request cancelled at the commit leaves none of before. Inside a
-        transaction of the application, which commits later, the application
-        calls :meth:`forget_callers` after its commit.
+        membership of a group, run as those of
+        :meth:`~ingot_auth.storages.AuthStorage.transactions`: they are
+        forgotten, as :meth:`forget_callers` tells, before it commits and
+        after, so that a request cancelled at the commit leaves none of
+        before. Inside a transaction of the application, which commits later,
+        the application calls :meth:`forget_callers` after its commit.
         """
-        async with self.project.auth.storage.transaction(owner=uid):
-            yield
-            await self.forget_callers(uid)
-        await self.forget_callers(uid)
+        async for transaction in self.project.auth.storage.transactions(owner=uid):
+            yield self._forget_within(transaction, uid)
 
     @t.final
     async def close(
@@ -381,18 +381,30 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             "the session %s expired, %s, run %s", session.uid, reason, metadata.run_uid
         )
         try:
-            async with auth.storage.transaction(owner=session.profile_uid):
-                await auth.storage.sessions.close(session, reason, now)
-                await auth.activities.record(
-                    self,
-                    session.uid,
-                    AuthActivityAction.EXPIRE,
-                    metadata,
-                    context=AuthSessionExpired(reason=reason.value),
-                )
+            async for transaction in auth.storage.transactions(
+                owner=session.profile_uid
+            ):
+                async with transaction:
+                    await auth.storage.sessions.close(session, reason, now)
+                    await auth.activities.record(
+                        self,
+                        session.uid,
+                        AuthActivityAction.EXPIRE,
+                        metadata,
+                        context=AuthSessionExpired(reason=reason.value),
+                    )
         except AuthSessionNotFoundError:
             pass  # closed meanwhile, by another request
         await self._forget(session.token_hash)
+
+    @contextlib.asynccontextmanager
+    async def _forget_within(
+        self, transaction: "contextlib.AbstractAsyncContextManager[None]", uid: str
+    ) -> "AsyncIterator[None]":
+        async with transaction:
+            yield
+            await self.forget_callers(uid)
+        await self.forget_callers(uid)
 
     async def _forget(self, token_hash: str) -> None:
         """

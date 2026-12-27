@@ -127,17 +127,18 @@ class BaseAuthSignInOperation[ParametersType](
         permissions = await auth.access.permissions.get_permissions(uid)
         if not permissions.has(method.get_sign_in_permissions()):
             raise AuthMethodDeniedError.for_name(method.get_name())
-        async with auth.storage.transaction(owner=uid):
-            closed = await auth.sessions.make_room(uid, metadata)
-            await auth.sessions.forget_closed(closed)
-            opened = await auth.sessions.open(uid, method.get_name(), dict(context))
-            await auth.activities.record(
-                auth.sessions,
-                opened.session_uid,
-                AuthActivityAction.SIGN_IN,
-                metadata,
-                context=AuthSessionSignedIn(uid=uid, method=method.get_name()),
-            )
+        async for transaction in auth.storage.transactions(owner=uid):
+            async with transaction:
+                closed = await auth.sessions.make_room(uid, metadata)
+                await auth.sessions.forget_closed(closed)
+                opened = await auth.sessions.open(uid, method.get_name(), dict(context))
+                await auth.activities.record(
+                    auth.sessions,
+                    opened.session_uid,
+                    AuthActivityAction.SIGN_IN,
+                    metadata,
+                    context=AuthSessionSignedIn(uid=uid, method=method.get_name()),
+                )
         signed_in = AuthSignedIn(session_uid=opened.session_uid, token=opened.token)
         return signed_in, uid
 

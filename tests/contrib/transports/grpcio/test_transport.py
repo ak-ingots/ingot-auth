@@ -46,6 +46,7 @@ from ingot_auth.storages import (
     AuthSessionNotFoundError,
     AuthSliceNotDeletableError,
     AuthSliceNotFoundError,
+    AuthWriteConflictError,
 )
 
 from .fixtures import PASSWORD, GrpcTestCase, TstProject
@@ -221,6 +222,13 @@ STATUSES: tuple[tuple[str, Exception, grpc.StatusCode, str, dict[str, str]], ...
         AuthSignInRequiredError.create(),
         grpc.StatusCode.PERMISSION_DENIED,
         "SIGN_IN_REQUIRED",
+        {},
+    ),
+    (
+        "auth_write_conflict",
+        AuthWriteConflictError.create(),
+        grpc.StatusCode.ABORTED,
+        "WRITE_CONFLICT",
         {},
     ),
     (
