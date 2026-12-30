@@ -41,8 +41,8 @@ class AuthResetPinCommand(BaseOperationCommand[AuthResetPinParameters, None]):
     @t.override
     def _get_operation(self) -> "BoundFactory[AuthResetPinOperation]":
         # the PIN is a slot of the project, none of the core: found by its path
-        pin = self.project.auth.step_up.slots_find_entity("pin", AuthPinUnit)
-        return pin.op_reset
+        pin_unit = self.project.auth.step_up.slots_find_entity("pin", AuthPinUnit)
+        return pin_unit.op_reset
 
     @t.override
     async def _run(self) -> None:

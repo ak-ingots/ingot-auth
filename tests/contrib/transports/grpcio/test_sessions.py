@@ -169,13 +169,13 @@ class SessionsTestCase(GrpcTestCase):
     async def test_an_admin_reads_the_closed_sessions_by_its_filters(self) -> None:
         client = await self.connect()
         eve = await self.add_user("eve", ADMINS)
-        closed = self.project.auth.storage.sessions.closed
+        closed_unit = self.project.auth.storage.sessions.closed
         for record in (
             close("s1", "a1", 1),
             close("s2", "b2", 2),
             close("s3", "a1", 3),
         ):
-            await closed.append(NOW, record)
+            await closed_unit.append(NOW, record)
         for changes, uids in (
             ({}, ["s3", "s2", "s1"]),
             ({"profile_uid": "a1"}, ["s3", "s1"]),

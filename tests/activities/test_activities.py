@@ -106,13 +106,17 @@ class RecordTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
 
     async def test_a_context_is_kept_as_plain_values(self) -> None:
         await self.set_up(AuthMemoryProject())
-        auth = self.project.auth
+        auth_unit = self.project.auth
         metadata = self.project.operations.create_metadata(caller=ROOT, run_uid="r1")
         context = ManyKindsSet(
             tag_uids=frozenset({3, 1}), attr_uids=(2, 1), values={7: [{3, 1}]}
         )
-        await auth.activities.record(
-            auth.profiles, "a1", AuthActivityAction.UPDATE, metadata, context=context
+        await auth_unit.activities.record(
+            auth_unit.profiles,
+            "a1",
+            AuthActivityAction.UPDATE,
+            metadata,
+            context=context,
         )
         (record,) = await find_activities(self.project)
         self.assertEqual(
@@ -185,16 +189,16 @@ class ListActivitiesTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
 
     async def test_a_slice_is_read_the_newest_begun_by_default(self) -> None:
         now = datetime.datetime.now(datetime.UTC)
-        archive = self.project.auth.storage.activities
+        archive_unit = self.project.auth.storage.activities
         for when, uid in (
             (now - datetime.timedelta(days=62), "old"),
             (now, "now"),
             (now + datetime.timedelta(days=62), "ahead"),
         ):
-            await archive.append(when, create_record(when=when, entity_uid=uid))
+            await archive_unit.append(when, create_record(when=when, entity_uid=uid))
         self.assertEqual(await self.list(), ["now"])
         self.assertEqual(await self.list(entity_uid="old"), [])
-        oldest = (await archive.get_slices())[-1]
+        oldest = (await archive_unit.get_slices())[-1]
         self.assertEqual(await self.list(slice_uid=oldest.uid), ["old"])
 
     async def test_an_empty_log_has_no_record(self) -> None:

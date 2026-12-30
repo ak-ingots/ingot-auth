@@ -110,8 +110,8 @@ class MembersTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTes
         self.assertEqual(groups, ("gone.grp_admins", "shop.grp_buyers"))
 
     async def test_a_change_shows_on_the_next_request_of_a_live_session(self) -> None:
-        sessions = self.project.auth.sessions
-        tokens = [(await sessions.open("a1", "nickname")).token for _ in range(2)]
+        sessions_unit = self.project.auth.sessions
+        tokens = [(await sessions_unit.open("a1", "nickname")).token for _ in range(2)]
         for change, permissions in (
             (None, OWN),
             (self.add, OWN | {"articles": 2}),
@@ -120,19 +120,19 @@ class MembersTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTes
             if change is not None:
                 await change(EDITORS, "a1")
             for token in tokens:
-                caller = await sessions.authenticate(token)
+                caller = await sessions_unit.authenticate(token)
                 self.assertEqual(caller.permissions, permissions)
             self.now += AuthSessionsUnit.FORGOTTEN_CALLER_TERM
             for token in tokens:
-                cached = await sessions.authenticate(token)
+                cached = await sessions_unit.authenticate(token)
                 # so a change has what to forget
-                self.assertIs(await sessions.authenticate(token), cached)
+                self.assertIs(await sessions_unit.authenticate(token), cached)
 
     async def test_a_caller_formed_longer_than_the_mark_is_not_cached(self) -> None:
-        auth = self.project.auth
+        auth_unit = self.project.auth
         await self.add(EDITORS, "a1")
-        token = (await auth.sessions.open("a1", "nickname")).token
-        get = auth.access.permissions.get_permissions
+        token = (await auth_unit.sessions.open("a1", "nickname")).token
+        get = auth_unit.access.permissions.get_permissions
 
         async def get_slowly(uid: str) -> t.Any:
             permissions = await get(uid)
@@ -141,46 +141,48 @@ class MembersTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTes
             return permissions
 
         with mock.patch.object(
-            type(auth.access.permissions), "get_permissions", side_effect=get_slowly
+            type(auth_unit.access.permissions),
+            "get_permissions",
+            side_effect=get_slowly,
         ):
-            await auth.sessions.authenticate(token)
-        caller = await auth.sessions.authenticate(token)
+            await auth_unit.sessions.authenticate(token)
+        caller = await auth_unit.sessions.authenticate(token)
         self.assertEqual(caller.permissions, OWN)
 
     async def test_a_removal_cancelled_at_its_commit_forgets_the_callers(self) -> None:
-        auth = self.project.auth
+        auth_unit = self.project.auth
         await self.add(EDITORS, "a1")
-        token = (await auth.sessions.open("a1", "nickname")).token
+        token = (await auth_unit.sessions.open("a1", "nickname")).token
         self.now += AuthSessionsUnit.FORGOTTEN_CALLER_TERM
-        await auth.sessions.authenticate(token)
-        commit = type(auth.storage)._commit
+        await auth_unit.sessions.authenticate(token)
+        commit = type(auth_unit.storage)._commit
 
         async def commit_cancelled(*args: t.Any) -> None:
             await commit(*args)
             raise asyncio.CancelledError
 
         with (
-            mock.patch.object(type(auth.storage), "_commit", commit_cancelled),
+            mock.patch.object(type(auth_unit.storage), "_commit", commit_cancelled),
             self.assertRaises(asyncio.CancelledError),
         ):
             await self.remove(EDITORS, "a1")
-        caller = await auth.sessions.authenticate(token)
+        caller = await auth_unit.sessions.authenticate(token)
         self.assertEqual(caller.permissions, OWN)
 
     async def test_a_group_read_before_its_removal_is_not_cached_after(self) -> None:
-        auth = self.project.auth
+        auth_unit = self.project.auth
         await self.add(EDITORS, "a1")
         self.now += AuthSessionsUnit.FORGOTTEN_CALLER_TERM
-        token = (await auth.sessions.open("a1", "nickname")).token
-        put = type(auth.cache.callers)._put
+        token = (await auth_unit.sessions.open("a1", "nickname")).token
+        put = type(auth_unit.cache.callers)._put
 
         async def put_late(*args: t.Any) -> None:
             await self.remove(EDITORS, "a1")
             await put(*args)
 
-        with mock.patch.object(type(auth.cache.callers), "_put", put_late):
-            await auth.sessions.authenticate(token)
-        caller = await auth.sessions.authenticate(token)
+        with mock.patch.object(type(auth_unit.cache.callers), "_put", put_late):
+            await auth_unit.sessions.authenticate(token)
+        caller = await auth_unit.sessions.authenticate(token)
         self.assertEqual(caller.permissions, OWN)
 
 

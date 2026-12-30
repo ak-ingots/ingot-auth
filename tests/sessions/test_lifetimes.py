@@ -55,17 +55,17 @@ class LifetimesTestCase(unittest.TestCase):
         project.settings.configs.apply(
             {"AUTH_SESSION_TTL": 7200, "AUTH_SESSION_IDLE_TTL": 1800}
         )
-        strategies = project.auth.sessions
+        strategies_unit = project.auth.sessions
         for lifetime, seen, asked, reason in (
-            (strategies.fixed, 0, 7199, None),
-            (strategies.fixed, 7000, 7200, ABSOLUTE),
-            (strategies.lifetime, 0, 1799, None),
-            (strategies.lifetime, 0, 1800, IDLE),
-            (strategies.lifetime, 9000, 9001, None),
-            (strategies.both, 5000, 6799, None),
-            (strategies.both, 5000, 6800, IDLE),
-            (strategies.both, 7000, 7199, None),
-            (strategies.both, 7000, 7200, ABSOLUTE),
+            (strategies_unit.fixed, 0, 7199, None),
+            (strategies_unit.fixed, 7000, 7200, ABSOLUTE),
+            (strategies_unit.lifetime, 0, 1799, None),
+            (strategies_unit.lifetime, 0, 1800, IDLE),
+            (strategies_unit.lifetime, 9000, 9001, None),
+            (strategies_unit.both, 5000, 6799, None),
+            (strategies_unit.both, 5000, 6800, IDLE),
+            (strategies_unit.both, 7000, 7199, None),
+            (strategies_unit.both, 7000, 7200, ABSOLUTE),
         ):
             with self.subTest(type(lifetime).__name__, seen=seen, asked=asked):
                 session = create_session(seen)
@@ -74,11 +74,11 @@ class LifetimesTestCase(unittest.TestCase):
     def test_a_time_seen_is_due_once_an_interval_unless_fixed(self) -> None:
         project = SlidingProject()
         project.settings.configs.apply({"AUTH_SESSION_TOUCH_INTERVAL": 60})
-        strategies = project.auth.sessions
+        strategies_unit = project.auth.sessions
         for lifetime, dues in (
-            (strategies.fixed, (False, False)),
-            (strategies.lifetime, (False, True)),
-            (strategies.both, (False, True)),
+            (strategies_unit.fixed, (False, False)),
+            (strategies_unit.lifetime, (False, True)),
+            (strategies_unit.both, (False, True)),
         ):
             for seconds, is_due in zip((59, 60), dues):
                 with self.subTest(type(lifetime).__name__, seconds=seconds):

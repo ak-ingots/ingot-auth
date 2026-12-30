@@ -197,8 +197,8 @@ class AuthStorage(Unit):
         if self.get_transaction() is not None:
             raise AuthTransactionError.for_begun()
         now = self._get_now()
-        for archive in (self.activities, self.sessions.closed):
-            await archive.prepare(now)
+        for archive_unit in (self.activities, self.sessions.closed):
+            await archive_unit.prepare(now)
         transaction = await self._take_owner(owner, is_waiting)
         _transactions.set({**_transactions.get(), self: transaction})
         set_owner((owner,))

@@ -90,35 +90,35 @@ class AuthChangeOwnPasswordOperation(
         self, parameters: AuthChangeOwnPasswordParameters, metadata: OperationMetadata
     ) -> AuthChangeOwnPasswordResult:
         caller = get_signed_in(metadata)
-        password, auth = self.parent, self.project.auth
-        storage = auth.storage
+        password_unit, auth_unit = self.parent, self.project.auth
+        storage_unit = auth_unit.storage
         try:
-            secret = await storage.profiles.secrets.get(caller.uid)
+            secret = await storage_unit.profiles.secrets.get(caller.uid)
         except AuthSecretNotFoundError:
             secret = None
-        old = password.normalize(parameters.old)
-        if not await password._verify_secret(old, secret):
+        old = password_unit.normalize(parameters.old)
+        if not await password_unit._verify_secret(old, secret):
             raise AuthPasswordRefusedError.create()
         assert secret is not None
-        new = password.normalize(parameters.new)
-        identities = await storage.profiles.identities.get_of(caller.uid)
-        await password._check_new(
-            password.policies_change,
+        new = password_unit.normalize(parameters.new)
+        identities = await storage_unit.profiles.identities.get_of(caller.uid)
+        await password_unit._check_new(
+            password_unit.policies_change,
             AuthPasswordSetParameters(
                 value=new,
                 identifiers=tuple(identity.value for identity in identities),
             ),
             metadata,
         )
-        hashed = await password.hash(new)
-        sessions = auth.sessions
+        hashed = await password_unit.hash(new)
+        sessions_unit = auth_unit.sessions
         try:
-            async with storage.transaction(owner=caller.uid):
-                await storage.profiles.secrets.replace(caller.uid, secret, hashed)
-                await auth.activities.record(
-                    password, caller.uid, AuthActivityAction.UPDATE, metadata
+            async with storage_unit.transaction(owner=caller.uid):
+                await storage_unit.profiles.secrets.replace(caller.uid, secret, hashed)
+                await auth_unit.activities.record(
+                    password_unit, caller.uid, AuthActivityAction.UPDATE, metadata
                 )
-                revoked = await sessions.revoke(
+                revoked = await sessions_unit.revoke(
                     caller.uid, metadata, kept=caller.session_uid
                 )
         except AuthSecretChangedError:
@@ -126,9 +126,9 @@ class AuthChangeOwnPasswordOperation(
         event = AuthPasswordChanged(
             profile_uid=caller.uid,
             session_uid=caller.session_uid,
-            changed_at=sessions._get_now(),
+            changed_at=sessions_unit._get_now(),
         )
-        self.project.events.publish(password.ev_changed, event, metadata)
+        self.project.events.publish(password_unit.ev_changed, event, metadata)
         return AuthChangeOwnPasswordResult(revoked=revoked)
 
 

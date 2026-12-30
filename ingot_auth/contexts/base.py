@@ -106,9 +106,9 @@ class BaseAuthContext(Unit):
     def describe(self) -> tuple[AuthAttrInfo, ...]:
         """The attributes the client gives, the metadata."""
         return tuple(
-            attr.describe()
-            for attr in self.get_attrs()
-            if attr.SOURCE is AuthAttrSource.CLIENT
+            attr_unit.describe()
+            for attr_unit in self.get_attrs()
+            if attr_unit.SOURCE is AuthAttrSource.CLIENT
         )
 
     @t.final
@@ -129,30 +129,31 @@ class BaseAuthContext(Unit):
         """
         given = {AuthAttrSource.CLIENT: client, AuthAttrSource.TRANSPORT: transport}
         consented = [
-            attr
-            for attr in self.get_attrs()
-            if attr.PURPOSE is AuthAttrPurpose.NECESSARY or attr.PURPOSE in consent
+            attr_unit
+            for attr_unit in self.get_attrs()
+            if attr_unit.PURPOSE is AuthAttrPurpose.NECESSARY
+            or attr_unit.PURPOSE in consent
         ]
         values: dict[str, AuthAttrValue] = {}
         refused: list[str] = []
-        for attr in consented:
-            if isinstance(attr, BaseAuthDerivedAttrUnit):
+        for attr_unit in consented:
+            if isinstance(attr_unit, BaseAuthDerivedAttrUnit):
                 continue
-            value = given[attr.SOURCE].get(attr.name)
+            value = given[attr_unit.SOURCE].get(attr_unit.name)
             if value is None:
-                if isinstance(attr, BaseAuthRequiredAttrUnit):
-                    refused.append(f"{attr.name}: missing")
+                if isinstance(attr_unit, BaseAuthRequiredAttrUnit):
+                    refused.append(f"{attr_unit.name}: missing")
                 continue
             try:
-                values[attr.name] = attr.take(value)
+                values[attr_unit.name] = attr_unit.take(value)
             except AuthAttrInvalidError as error:
-                refused.append(f"{attr.name}: {error.reason}")
+                refused.append(f"{attr_unit.name}: {error.reason}")
         if refused:
             raise AuthContextInvalidError.for_refused(self.full_name, tuple(refused))
-        for attr in consented:
-            if isinstance(attr, BaseAuthDerivedAttrUnit):
-                if (derived := attr._derive(values)) is not None:
-                    values[attr.name] = derived
+        for attr_unit in consented:
+            if isinstance(attr_unit, BaseAuthDerivedAttrUnit):
+                if (derived := attr_unit._derive(values)) is not None:
+                    values[attr_unit.name] = derived
         return values
 
     @t.final
@@ -161,7 +162,7 @@ class BaseAuthContext(Unit):
     ) -> dict[str, AuthAttrValue]:
         """The values of attributes of the purposes, by their names."""
         return {
-            attr.name: values[attr.name]
-            for attr in self.get_attrs()
-            if attr.name in values and attr.PURPOSE in purposes
+            attr_unit.name: values[attr_unit.name]
+            for attr_unit in self.get_attrs()
+            if attr_unit.name in values and attr_unit.PURPOSE in purposes
         }

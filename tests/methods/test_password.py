@@ -126,9 +126,12 @@ class HasherTestCase(unittest.TestCase):
     @t.override
     def setUp(self) -> None:
         self.project = TstProject()
-        password = self.project.auth.methods.password
-        self.scrypt, self.pbkdf2 = password.hasher_default, password.hasher_pbkdf2
-        self.password = password
+        password_unit = self.project.auth.methods.password
+        self.scrypt, self.pbkdf2 = (
+            password_unit.hasher_default,
+            password_unit.hasher_pbkdf2,
+        )
+        self.password = password_unit
 
     def test_a_hash_verifies_its_password_whatever_its_cost(self) -> None:
         for hasher, costlier in (
@@ -165,10 +168,10 @@ class HasherTestCase(unittest.TestCase):
 
     def test_the_cost_is_that_of_owasp_by_default(self) -> None:
         project = AuthMemoryProject()
-        password = project.auth.methods.password
+        password_unit = project.auth.methods.password
         for hasher, prefix in (
-            (password.hasher_scrypt, "$scrypt$ln=17,r=8,p=1$"),
-            (password.hasher_pbkdf2, "$pbkdf2-sha256$i=600000$"),
+            (password_unit.hasher_scrypt, "$scrypt$ln=17,r=8,p=1$"),
+            (password_unit.hasher_pbkdf2, "$pbkdf2-sha256$i=600000$"),
         ):
             self.assertFalse(hasher.needs_rehash(f"{prefix}salt$hash"))
 

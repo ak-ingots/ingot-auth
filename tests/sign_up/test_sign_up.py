@@ -164,18 +164,18 @@ class BaseSignUpTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
 class SignUpTestCase(BaseSignUpTestCase):
     async def test_a_method_of_one_step_signs_up_at_once(self) -> None:
         uid = await self.sign_up(AuthTestingStart(subject="a@b.c"))
-        storage = self.project.auth.storage
+        storage_unit = self.project.auth.storage
         self.assertEqual(
-            await storage.profiles.identities.find_uid("testing", "a@b.c"), uid
+            await storage_unit.profiles.identities.find_uid("testing", "a@b.c"), uid
         )
-        profile = await storage.profiles.get(uid)
+        profile = await storage_unit.profiles.get(uid)
         self.assertEqual(
-            await storage.sign_up.records.get(uid),
+            await storage_unit.sign_up.records.get(uid),
             AuthSignUpRecord(
                 uid=uid, method="testing", signed_up_at=profile.created_at
             ),
         )
-        self.assertEqual(await storage.sessions.get_open(uid), ())
+        self.assertEqual(await storage_unit.sessions.get_open(uid), ())
 
     async def test_the_uid_of_a_profile_is_random(self) -> None:
         uids = [await self.sign_up(AuthTestingStart(subject=s)) for s in "ab"]
@@ -235,21 +235,26 @@ class SignUpTestCase(BaseSignUpTestCase):
                 with self.assertRaises(AuthMethodUnsupportedError) as error:
                     await self.start("a", method=name)
                 self.assertEqual(error.exception.flow, "sign_up")
-        method = self.project.auth.methods.get("no_flow")
-        self.assertFalse(method.get_sign_up_enabled() or method.get_sign_in_enabled())
-        for get in (method.get_sign_up_permissions, method.get_sign_in_permissions):
+        method_unit = self.project.auth.methods.get("no_flow")
+        self.assertFalse(
+            method_unit.get_sign_up_enabled() or method_unit.get_sign_in_enabled()
+        )
+        for get in (
+            method_unit.get_sign_up_permissions,
+            method_unit.get_sign_in_permissions,
+        ):
             with self.assertRaises(AuthMethodUnsupportedError):
                 get()
         metadata = self.project.operations.create_metadata(caller=self.caller)
         for start, flow in (
-            (method.start_sign_up, "sign_up"),
-            (method.start_sign_in, "sign_in"),
+            (method_unit.start_sign_up, "sign_up"),
+            (method_unit.start_sign_in, "sign_in"),
         ):
             with self.assertRaises(AuthMethodUnsupportedError) as error:
                 await start("a", metadata)
             self.assertEqual(error.exception.flow, flow)
         with self.assertRaises(AuthMethodRefusedError):
-            await method.answer(None, "x")  # of one step, asking for none
+            await method_unit.answer(None, "x")  # of one step, asking for none
 
 
 class AttemptTestCase(BaseSignUpTestCase):
@@ -359,8 +364,8 @@ class PermissionsTestCase(BaseSignUpTestCase):
         )
 
     async def test_signing_up_needs_its_permission(self) -> None:
-        sign_up = self.project.auth.sign_up
-        for factory in (sign_up.op_start, sign_up.op_answer):
+        sign_up_unit = self.project.auth.sign_up
+        for factory in (sign_up_unit.op_start, sign_up_unit.op_answer):
             self.assertEqual(
                 factory().get_permissions(), masks(AuthSignUpUnit.Flags.CAN_SIGN_UP)
             )
@@ -381,23 +386,23 @@ class PermissionsTestCase(BaseSignUpTestCase):
         await self.sign_up("c", method="one_step")
 
     def test_the_toggle_of_the_sign_up_closes_it_by_every_method(self) -> None:
-        auth = self.project.auth
+        auth_unit = self.project.auth
         self.assertEqual(
-            auth.sign_up.get_anonymous_permissions(),
+            auth_unit.sign_up.get_anonymous_permissions(),
             masks(AuthSignUpUnit.Flags.CAN_SIGN_UP),
         )
         testing = AuthTestingMethod.Flags
         self.assertEqual(
-            auth.methods.get_anonymous_permissions(),
+            auth_unit.methods.get_anonymous_permissions(),
             masks(
                 testing.CAN_SIGN_UP | testing.CAN_SIGN_IN,
                 OneStepMethod.Flags.CAN_SIGN_UP,
             ),
         )
         self.project.settings.configs.apply({"AUTH_SIGN_UP_ENABLED": False})
-        self.assertEqual(auth.sign_up.get_anonymous_permissions(), Permissions())
+        self.assertEqual(auth_unit.sign_up.get_anonymous_permissions(), Permissions())
         self.assertEqual(
-            auth.methods.get_anonymous_permissions(), masks(testing.CAN_SIGN_IN)
+            auth_unit.methods.get_anonymous_permissions(), masks(testing.CAN_SIGN_IN)
         )
 
 

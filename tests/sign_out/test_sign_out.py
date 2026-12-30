@@ -52,10 +52,12 @@ class SignOutTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await self.get_close_reason())
 
     async def test_a_session_closed_by_another_request_is_forgotten(self) -> None:
-        storage = self.project.auth.storage.sessions
-        read = await storage.get_open("a1")
-        await storage.close(read[0], AuthSessionCloseReason.REVOKED, read[0].opened_at)
-        with mock.patch.object(type(storage), "_get_open", return_value=read):
+        storage_unit = self.project.auth.storage.sessions
+        read = await storage_unit.get_open("a1")
+        await storage_unit.close(
+            read[0], AuthSessionCloseReason.REVOKED, read[0].opened_at
+        )
+        with mock.patch.object(type(storage_unit), "_get_open", return_value=read):
             await self.run_operation(self.op_sign_out, None, self.caller)
         with self.assertRaises(AuthSessionNotFoundError):
             await self.sessions.authenticate(self.opened.token)

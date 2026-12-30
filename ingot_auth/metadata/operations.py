@@ -46,8 +46,10 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
             step_up=self._get_step_up(),
             profile_attrs=self._get_profile_attrs(),
             contexts=tuple(
-                AuthContextMetadata(name=context.full_name, attrs=context.describe())
-                for context in (
+                AuthContextMetadata(
+                    name=context_unit.full_name, attrs=context_unit.describe()
+                )
+                for context_unit in (
                     self.project.auth.sign_up.context,
                     self.project.auth.sign_in.context,
                 )
@@ -56,27 +58,29 @@ class AuthGetMetadataOperation(BaseOperation[None, AuthMetadata]):
 
     def _get_profile_attrs(self) -> "tuple[AuthAttrInfo, ...]":
         return tuple(
-            attr.describe()
-            for attr in self.project.auth.profiles.get_attrs()
-            if attr.get_signed_in_permissions().has(
-                attr.permissions(attr.permissions.flags.CAN_READ_OWN)
+            attr_unit.describe()
+            for attr_unit in self.project.auth.profiles.get_attrs()
+            if attr_unit.get_signed_in_permissions().has(
+                attr_unit.permissions(attr_unit.permissions.flags.CAN_READ_OWN)
             )
         )
 
     def _get_step_up(self) -> AuthStepUpMetadata:
-        step_up = self.project.auth.step_up
-        pin = step_up.get_verifier(AuthPinProof)
+        step_up_unit = self.project.auth.step_up
+        pin_unit = step_up_unit.get_verifier(AuthPinProof)
         return AuthStepUpMetadata(
-            kinds=tuple(step_up.get_verifiers()),
-            pin_lengths=pin.get_lengths() if isinstance(pin, AuthPinUnit) else None,
+            kinds=tuple(step_up_unit.get_verifiers()),
+            pin_lengths=(
+                pin_unit.get_lengths() if isinstance(pin_unit, AuthPinUnit) else None
+            ),
         )
 
     def _get_methods(self) -> tuple[AuthMethodMetadata, ...]:
         return tuple(
             AuthMethodMetadata(
-                name=method.get_name(),
-                sign_up=method.get_sign_up_enabled(),
-                sign_in=method.get_sign_in_enabled(),
+                name=method_unit.get_name(),
+                sign_up=method_unit.get_sign_up_enabled(),
+                sign_in=method_unit.get_sign_in_enabled(),
             )
-            for method in self.project.auth.methods.get_all()
+            for method_unit in self.project.auth.methods.get_all()
         )

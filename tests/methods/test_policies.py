@@ -55,24 +55,24 @@ class PoliciesProject(AuthMemoryProject):
 class PoliciesTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     async def test_a_value_keeps_a_policy_or_breaks_it(self) -> None:
         self.project = project = PoliciesProject()
-        policies = project.policies
+        policies_unit = project.policies
         for policy, name, kept, broken in (
-            (policies.any_length, "length", ("", "a" * 1000), ()),
-            (policies.range_length, "length", ("ab", "abc"), ("a", "abcd")),
-            (policies.any_chars, "chars", ("", "a b\t-"), ()),
+            (policies_unit.any_length, "length", ("", "a" * 1000), ()),
+            (policies_unit.range_length, "length", ("ab", "abc"), ("a", "abcd")),
+            (policies_unit.any_chars, "chars", ("", "a b\t-"), ()),
             (
-                policies.nickname_chars,
+                policies_unit.nickname_chars,
                 "chars",
                 ("alice_7", "алиса", "٣"),  # letters and digits of any script
                 ("ali ce", "ali-ce", "ali\tce", "x²"),
             ),
             (
-                policies.strong_chars,
+                policies_unit.strong_chars,
                 "chars",
                 ("horse7!", "horse7€", "horse7—"),
                 ("horse7", "horse!", "horse²!"),
             ),
-            (policies.words_chars, "chars", ("a b",), ("a\nb",)),
+            (policies_unit.words_chars, "chars", ("a b",), ("a\nb",)),
         ):
             for value in kept:
                 with self.subTest(policy.cls.__name__, kept=value):

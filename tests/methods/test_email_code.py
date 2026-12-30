@@ -304,24 +304,24 @@ class EmailCodeTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
                 self.assertNotRegex(repr(value), "al@b.c|s3cret|123456")
 
     def test_the_state_kept_holds_no_code(self) -> None:
-        method = self.project.auth.methods.email_code
-        step = t.cast(t.Any, method._ask("al@b.c", "123456"))
+        method_unit = self.project.auth.methods.email_code
+        step = t.cast(t.Any, method_unit._ask("al@b.c", "123456"))
         state: AuthEmailCodeState = step.state
-        data = method.dump_state(state)
+        data = method_unit.dump_state(state)
         self.assertEqual(data, {"email": "al@b.c", "digest": state.digest})
         self.assertNotIn("123456", str(data))
         self.assertNotIn(state.digest, repr(state))
-        self.assertEqual(method.load_state(data), state)
+        self.assertEqual(method_unit.load_state(data), state)
 
     def test_the_code_is_in_the_text_of_the_mail_alone(self) -> None:
-        method = self.project.auth.methods.email_code
-        mail = method._build_code_mail("al@b.c", "123456")
+        method_unit = self.project.auth.methods.email_code
+        mail = method_unit._build_code_mail("al@b.c", "123456")
         self.assertIn("Your code is 123456.", mail.text)
         for shown in (mail.subject, repr(mail)):
             self.assertNotIn("123456", shown)
 
     def test_a_code_is_of_its_length(self) -> None:
-        method = self.project.auth.methods.email_code
+        method_unit = self.project.auth.methods.email_code
         with mock.patch("secrets.randbelow", return_value=7) as draw:
-            self.assertEqual(method._create_code(), "000007")
+            self.assertEqual(method_unit._create_code(), "000007")
         draw.assert_called_once_with(1_000_000)

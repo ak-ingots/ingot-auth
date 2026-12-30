@@ -187,11 +187,13 @@ class GroupsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
             plain = Slot(PlainUnit)
 
         project = PlainProject()
-        groups = project.auth.access.groups
-        self.assertEqual(groups.get_names(), tuple(name for name, _ in CORE_GROUPS))
+        groups_unit = project.auth.access.groups
+        self.assertEqual(
+            groups_unit.get_names(), tuple(name for name, _ in CORE_GROUPS)
+        )
         for name in ("plain.grp_buyers", "plain.shop.grp_buyers"):
             with self.assertRaises(AuthGroupNotFoundError):
-                groups.get(name)
+                groups_unit.get(name)
 
 
 class GroupsCommandsTestCase(CommandsMixin, unittest.TestCase):

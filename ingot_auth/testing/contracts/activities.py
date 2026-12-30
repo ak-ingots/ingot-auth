@@ -61,7 +61,7 @@ class AuthActivitiesStorageContract(BaseAuthContract):
         )
 
     async def test_a_record_is_found_as_appended(self) -> None:
-        activities = self.project.auth.storage.activities
+        activities_unit = self.project.auth.storage.activities
         context = {
             "flag": True,
             "count": 7,
@@ -72,10 +72,10 @@ class AuthActivitiesStorageContract(BaseAuthContract):
             "nested": {"kind": "email"},
         }
         record = create_record(session_uid="s1", context=context)
-        await activities.append(record.when, record)
+        await activities_unit.append(record.when, record)
         query = AuthActivityQuery()
-        self.assertEqual(await activities.find(NOVEMBER, query), (record,))
-        (kept,) = await activities.get_slices()
+        self.assertEqual(await activities_unit.find(NOVEMBER, query), (record,))
+        (kept,) = await activities_unit.get_slices()
         self.assertEqual(
             (kept.uid, kept.since, kept.until, kept.count),
             (NOVEMBER, _at(2026, 11, 1), _at(2026, 12, 1), 1),
@@ -83,7 +83,7 @@ class AuthActivitiesStorageContract(BaseAuthContract):
         self.assertTrue(kept.location)
 
     async def test_the_records_are_found_by_their_filters(self) -> None:
-        activities = self.project.auth.storage.activities
+        activities_unit = self.project.auth.storage.activities
         first = create_record()
         second = create_record(
             who="a1",
@@ -96,7 +96,7 @@ class AuthActivitiesStorageContract(BaseAuthContract):
         third = create_record(entity_uid="2", when=NOW + 2 * HOUR)
         # by three processes, their clocks apart: not in the order of the times
         for record in (second, first, third):
-            await activities.append(record.when, record)
+            await activities_unit.append(record.when, record)
         for query, found in (
             (AuthActivityQuery(), (third, second, first)),
             (AuthActivityQuery(limit=2), (third, second)),
@@ -113,29 +113,29 @@ class AuthActivitiesStorageContract(BaseAuthContract):
             (AuthActivityQuery(who="nobody"), ()),
         ):
             with self.subTest(query=query):
-                self.assertEqual(await activities.find(NOVEMBER, query), found)
+                self.assertEqual(await activities_unit.find(NOVEMBER, query), found)
 
     async def test_a_slice_ending_soon_is_prepared_with_the_next(self) -> None:
-        activities = self.project.auth.storage.activities
-        await activities.prepare(_at(2026, 11, 30, 12))
+        activities_unit = self.project.auth.storage.activities
+        await activities_unit.prepare(_at(2026, 11, 30, 12))
         self.assertEqual(
-            [kept.uid for kept in await activities.get_slices()],
+            [kept.uid for kept in await activities_unit.get_slices()],
             ["202612010000", NOVEMBER],
         )
-        await activities.prepare(_at(2026, 11, 2))  # known, nothing more
-        self.assertEqual(len(await activities.get_slices()), 2)
+        await activities_unit.prepare(_at(2026, 11, 2))  # known, nothing more
+        self.assertEqual(len(await activities_unit.get_slices()), 2)
 
     async def test_a_slicing_changed_takes_the_next_slice(self) -> None:
-        activities = self.project.auth.storage.activities
+        activities_unit = self.project.auth.storage.activities
         for slicing, when in (
             (AuthMonthlySlicing(), NOW),
             (AuthDailySlicing(), _at(2026, 12, 1, 5)),  # the next day ahead
             (AuthWeeklySlicing(), _at(2026, 12, 3, 10)),  # the rest of a week
         ):
-            with mock.patch.object(type(activities), "slicing", slicing):
-                await activities.prepare(when)
+            with mock.patch.object(type(activities_unit), "slicing", slicing):
+                await activities_unit.prepare(when)
         self.assertEqual(
-            [(kept.since, kept.until) for kept in await activities.get_slices()],
+            [(kept.since, kept.until) for kept in await activities_unit.get_slices()],
             [
                 (_at(2026, 12, 3), _at(2026, 12, 7)),
                 (_at(2026, 12, 2), _at(2026, 12, 3)),
@@ -145,87 +145,87 @@ class AuthActivitiesStorageContract(BaseAuthContract):
         )
 
     async def test_a_pause_leaves_a_gap(self) -> None:
-        activities = self.project.auth.storage.activities
+        activities_unit = self.project.auth.storage.activities
         for when in (NOW, _at(2027, 3, 15)):
-            await activities.append(when, create_record(when=when))
+            await activities_unit.append(when, create_record(when=when))
         self.assertEqual(
-            [kept.uid for kept in await activities.get_slices()],
+            [kept.uid for kept in await activities_unit.get_slices()],
             ["202703010000", NOVEMBER],
         )
 
     async def test_a_slice_cut_before_a_later_one_ends_where_it_begins(self) -> None:
-        activities = self.project.auth.storage.activities
+        activities_unit = self.project.auth.storage.activities
         for slicing, when in (
             (AuthDailySlicing(), _at(2026, 11, 20, 5)),
             (AuthMonthlySlicing(), NOW),  # late, by a process of another slicing
         ):
-            with mock.patch.object(type(activities), "slicing", slicing):
-                await activities.append(when, create_record(when=when))
+            with mock.patch.object(type(activities_unit), "slicing", slicing):
+                await activities_unit.append(when, create_record(when=when))
         since, until = _at(2026, 11, 20), _at(2026, 11, 21)
         self.assertEqual(
-            [(s.since, s.until, s.count) for s in await activities.get_slices()],
+            [(s.since, s.until, s.count) for s in await activities_unit.get_slices()],
             [(since, until, 1), (_at(2026, 11, 1), since, 1)],
         )
 
     async def test_a_slice_outlives_the_transaction_that_cut_it(self) -> None:
-        storage = self.project.auth.storage
+        storage_unit = self.project.auth.storage
         with self.assertRaises(LookupError):
-            async with storage.transaction(owner=None):
+            async with storage_unit.transaction(owner=None):
                 record = create_record()
-                await storage.activities.append(NOW, record)
+                await storage_unit.activities.append(NOW, record)
                 raise LookupError("rolled back")
-        slices = await storage.activities.get_slices()  # and the one of now
+        slices = await storage_unit.activities.get_slices()  # and the one of now
         self.assertIn(NOVEMBER, [kept.uid for kept in slices])
         query = AuthActivityQuery()
-        self.assertEqual(await storage.activities.find(NOVEMBER, query), ())
+        self.assertEqual(await storage_unit.activities.find(NOVEMBER, query), ())
         record = create_record()
-        await storage.activities.append(NOW, record)
-        self.assertEqual(await storage.activities.find(NOVEMBER, query), (record,))
+        await storage_unit.activities.append(NOW, record)
+        self.assertEqual(await storage_unit.activities.find(NOVEMBER, query), (record,))
 
     async def test_a_slice_cut_twice_is_one(self) -> None:
-        activities = self.project.auth.storage.activities
+        activities_unit = self.project.auth.storage.activities
         since, until = _at(2026, 11, 1), _at(2026, 12, 1)
         for _ in range(2):  # by two processes at once
-            await activities._add_slice(NOVEMBER, since, until)
-        self.assertEqual(len(await activities.get_slices()), 1)
+            await activities_unit._add_slice(NOVEMBER, since, until)
+        self.assertEqual(len(await activities_unit.get_slices()), 1)
 
     async def test_the_oldest_slice_ended_is_deleted_with_its_records(self) -> None:
-        activities = self.project.auth.storage.activities
+        activities_unit = self.project.auth.storage.activities
         for when in (NOW, _at(2026, 12, 15), _at(2027, 1, 15)):
-            await activities.append(when, create_record(when=when))
+            await activities_unit.append(when, create_record(when=when))
         # the oldest, not ended yet
         with self.assertRaises(AuthSliceNotDeletableError) as caught:
-            await activities.delete(NOVEMBER, _at(2026, 11, 30))
+            await activities_unit.delete(NOVEMBER, _at(2026, 11, 30))
         self.assertEqual(caught.exception.uid, NOVEMBER)
         # ended, not the oldest
         with self.assertRaises(AuthSliceNotDeletableError):
-            await activities.delete("202612010000", _at(2027, 2, 1))
+            await activities_unit.delete("202612010000", _at(2027, 2, 1))
         with self.assertRaises(AuthSliceNotFoundError):
-            await activities.delete("202001010000", _at(2027, 2, 1))
-        deleted = await activities.delete(NOVEMBER, _at(2026, 12, 1))
+            await activities_unit.delete("202001010000", _at(2027, 2, 1))
+        deleted = await activities_unit.delete(NOVEMBER, _at(2026, 12, 1))
         self.assertEqual(
             (deleted.uid, deleted.since, deleted.until, deleted.count),
             (NOVEMBER, _at(2026, 11, 1), _at(2026, 12, 1), 1),
         )
         self.assertEqual(
-            [kept.uid for kept in await activities.get_slices()],
+            [kept.uid for kept in await activities_unit.get_slices()],
             ["202701010000", "202612010000"],
         )
         with self.assertRaises(AuthSliceNotFoundError):
-            await activities.find(NOVEMBER, AuthActivityQuery())
+            await activities_unit.find(NOVEMBER, AuthActivityQuery())
         # the next oldest goes then
-        await activities.delete("202612010000", _at(2027, 1, 1))
+        await activities_unit.delete("202612010000", _at(2027, 1, 1))
         query = AuthActivityQuery()
-        self.assertEqual(len(await activities.find("202701010000", query)), 1)
+        self.assertEqual(len(await activities_unit.find("202701010000", query)), 1)
         # a record late cuts the slice again: those deleted are not back
         late = create_record(entity_uid="late")
-        await activities.append(late.when, late)
-        self.assertEqual(await activities.find(NOVEMBER, query), (late,))
+        await activities_unit.append(late.when, late)
+        self.assertEqual(await activities_unit.find(NOVEMBER, query), (late,))
 
     async def test_a_slice_of_nothing_is_not_found(self) -> None:
-        activities = self.project.auth.storage.activities
+        activities_unit = self.project.auth.storage.activities
         with self.assertRaises(AuthSliceNotFoundError) as caught:
-            await activities.find(NOVEMBER, AuthActivityQuery())
+            await activities_unit.find(NOVEMBER, AuthActivityQuery())
         self.assertEqual(caught.exception.uid, NOVEMBER)
 
 

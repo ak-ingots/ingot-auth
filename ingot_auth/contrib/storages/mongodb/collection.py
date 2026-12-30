@@ -68,8 +68,8 @@ class AuthMongoDbCollectionMixin:
     @t.final
     def _mongodb_get_session(self) -> "AsyncClientSession | None":
         """The session of the transaction of the storage in this context, if any."""
-        storage = t.cast("AuthProject", self.project).auth.storage
-        return t.cast("AsyncClientSession | None", storage.get_transaction())
+        storage_unit = t.cast("AuthProject", self.project).auth.storage
+        return t.cast("AsyncClientSession | None", storage_unit.get_transaction())
 
     def _mongodb_get_client(self) -> "BaseMongoDbClient":
         """

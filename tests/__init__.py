@@ -109,10 +109,10 @@ async def find_activities(
     The records of the whole log the query matches, the newest first, as many
     as its limit: its slices one by one, as an operator asks them.
     """
-    archive = project.auth.storage.activities
+    archive_unit = project.auth.storage.activities
     found: list[AuthActivityRecord] = []
-    for kept in await archive.get_slices():
-        found.extend(await archive.find(kept.uid, query))
+    for kept in await archive_unit.get_slices():
+        found.extend(await archive_unit.find(kept.uid, query))
     return tuple(found[: query.limit])
 
 
@@ -123,11 +123,11 @@ async def get_sessions(
     The sessions of a profile, open and closed, by the time they opened: the
     open ones and those of every slice of the archive.
     """
-    sessions = project.auth.storage.sessions
-    found = list(await sessions.get_open(profile_uid))
+    sessions_unit = project.auth.storage.sessions
+    found = list(await sessions_unit.get_open(profile_uid))
     query = AuthClosedSessionQuery(profile_uid=profile_uid, limit=1000)
-    for kept in await sessions.closed.get_slices():
-        found.extend(await sessions.closed.find(kept.uid, query))
+    for kept in await sessions_unit.closed.get_slices():
+        found.extend(await sessions_unit.closed.find(kept.uid, query))
     return tuple(sorted(found, key=lambda session: (session.opened_at, session.uid)))
 
 
@@ -140,11 +140,13 @@ async def get_session(project: AuthProject, session_uid: str) -> AuthSessionReco
 
 
 async def get_sessions_of_all(project: AuthProject) -> tuple[AuthSessionRecord, ...]:
-    sessions = project.auth.storage.sessions
-    found = list(await sessions.get_all_open(None, 1000))
-    for kept in await sessions.closed.get_slices():
+    sessions_unit = project.auth.storage.sessions
+    found = list(await sessions_unit.get_all_open(None, 1000))
+    for kept in await sessions_unit.closed.get_slices():
         found.extend(
-            await sessions.closed.find(kept.uid, AuthClosedSessionQuery(limit=1000))
+            await sessions_unit.closed.find(
+                kept.uid, AuthClosedSessionQuery(limit=1000)
+            )
         )
     return tuple(found)
 
@@ -163,9 +165,9 @@ class OperationsMixin:
     async def run_operation(
         self, factory: t.Any, parameters: t.Any, caller: Caller = ROOT
     ) -> t.Any:
-        operations = self.project.operations
-        metadata = operations.create_metadata(caller=caller, run_uid=self.RUN_UID)
-        return await operations.runner.run(factory, parameters, metadata)
+        operations_unit = self.project.operations
+        metadata = operations_unit.create_metadata(caller=caller, run_uid=self.RUN_UID)
+        return await operations_unit.runner.run(factory, parameters, metadata)
 
 
 class CommandsMixin:

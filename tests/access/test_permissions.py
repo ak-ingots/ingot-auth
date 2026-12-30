@@ -39,49 +39,52 @@ class OperationPermissionsTestCase(OperationsMixin, unittest.IsolatedAsyncioTest
     async def test_each_operation_asks_its_flag(self) -> None:
         self.enterContext(mock.patch("ingots.defaults.operations.runner.logger"))
         self.project = FullProject()
-        auth = self.project.auth
+        auth_unit = self.project.auth
         now = datetime.datetime.now(datetime.UTC)
-        await auth.storage.profiles.create(AuthProfile(uid="a1", created_at=now))
-        members, slices = auth.access.members, auth.activities.slices
-        name = auth.profiles.display_name
+        await auth_unit.storage.profiles.create(AuthProfile(uid="a1", created_at=now))
+        members_unit, slices_unit = (
+            auth_unit.access.members,
+            auth_unit.activities.slices,
+        )
+        name_unit = auth_unit.profiles.display_name
         admin = AuthMembership(group="auth.sessions.grp_admins", profile_uid="a1")
         # the masks as numbers: stored and sent, a flag keeps its bit for good
         asked: list[tuple[t.Any, t.Any, str, int]] = [
-            (auth.access.groups.op_list, None, "auth.access.groups", 1),
-            (members.op_add, admin, "auth.access.members", 1),
-            (members.op_remove, admin, "auth.access.members", 2),
-            (members.op_list, admin.group, "auth.access.members", 4),
-            (members.op_list_groups, "a1", "auth.access.members", 4),
+            (auth_unit.access.groups.op_list, None, "auth.access.groups", 1),
+            (members_unit.op_add, admin, "auth.access.members", 1),
+            (members_unit.op_remove, admin, "auth.access.members", 2),
+            (members_unit.op_list, admin.group, "auth.access.members", 4),
+            (members_unit.op_list_groups, "a1", "auth.access.members", 4),
             (
-                auth.activities.op_list,
+                auth_unit.activities.op_list,
                 AuthListActivitiesParameters(),
                 "auth.activities",
                 1,
             ),
             (
-                slices.op_list,
+                slices_unit.op_list,
                 AuthListSlicesParameters(),
                 "auth.activities.slices",
                 1,
             ),
             (
-                slices.op_delete,
+                slices_unit.op_delete,
                 AuthDeleteSliceParameters(slice_uid="2026"),
                 "auth.activities.slices",
                 2,
             ),
-            (auth.metadata.op_get, None, "auth.metadata", 1),
-            (auth.profiles.op_get_own, None, "auth.profiles", 2),
+            (auth_unit.metadata.op_get, None, "auth.metadata", 1),
+            (auth_unit.profiles.op_get_own, None, "auth.profiles", 2),
             (
-                name.op_set_own,
+                name_unit.op_set_own,
                 AuthSetOwnAttrParameters(value="Al"),
-                name.full_name,
+                name_unit.full_name,
                 2,
             ),
             (
-                name.op_set,
+                name_unit.op_set,
                 AuthSetAttrParameters(profile_uid="a1", value="Al"),
-                name.full_name,
+                name_unit.full_name,
                 4,
             ),
         ]

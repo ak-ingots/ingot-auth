@@ -143,9 +143,9 @@ class PinTestCase(ClockFixture, StepUpFixture):
 
     async def test_the_states_of_the_kinds_take_one_read(self) -> None:
         await self.set_pin(self.bob)
-        profiles = self.project.auth.storage.profiles
+        profiles_unit = self.project.auth.storage.profiles
         with mock.patch.object(
-            type(profiles), "get_secrets", side_effect=profiles.get_secrets
+            type(profiles_unit), "get_secrets", side_effect=profiles_unit.get_secrets
         ) as read:
             kinds = await self.project.auth.step_up.get_states("b1")
         self.assertIn(AuthPinProof, kinds)
@@ -173,16 +173,18 @@ class PinTestCase(ClockFixture, StepUpFixture):
         await self.prove(PIN, self.alice)
 
     async def test_a_session_closed_is_no_fresh_sign_in(self) -> None:
-        sessions = self.project.auth.sessions
-        await sessions.close("b1", self.bob.session_uid, AuthSessionCloseReason.REVOKED)
+        sessions_unit = self.project.auth.sessions
+        await sessions_unit.close(
+            "b1", self.bob.session_uid, AuthSessionCloseReason.REVOKED
+        )
         with self.assertRaises(AuthSignInRequiredError):
             await self.set_pin(self.bob)
 
     async def test_a_caller_of_no_profile_has_no_pin_of_its_own(self) -> None:
-        pin = self.pin
+        pin_unit = self.pin
         for factory, parameters in (
-            (pin.op_change_own, AuthChangeOwnPinParameters(old="1", new="2")),
-            (pin.op_delete_own, AuthDeleteOwnPinParameters(pin="1")),
+            (pin_unit.op_change_own, AuthChangeOwnPinParameters(old="1", new="2")),
+            (pin_unit.op_delete_own, AuthDeleteOwnPinParameters(pin="1")),
         ):
             with self.subTest(factory.cls.__name__):
                 with self.assertRaises(AuthNotSignedInError):
@@ -274,15 +276,15 @@ class PinTestCase(ClockFixture, StepUpFixture):
 
     async def test_a_right_pin_unlocks_for_the_callers_read_meanwhile(self) -> None:
         self.project.settings.configs.apply({"AUTH_STEP_UP_PIN_MAX_FAILURES": 2})
-        sessions = self.project.auth.sessions
-        token = (await sessions.open("b1", "nickname")).token
+        sessions_unit = self.project.auth.sessions
+        token = (await sessions_unit.open("b1", "nickname")).token
         await self.set_pin(self.bob)
-        before = (await sessions.authenticate(token)).profile_hash
+        before = (await sessions_unit.authenticate(token)).profile_hash
         verify, loop = self.pin.hasher.verify, asyncio.get_running_loop()
 
         async def lock() -> None:
             await self.prove_wrong(1)
-            read = await sessions.authenticate(token)
+            read = await sessions_unit.authenticate(token)
             self.assertNotEqual(read.profile_hash, before)
 
         def verify_late(pin: str, secret: str) -> bool:
@@ -292,7 +294,7 @@ class PinTestCase(ClockFixture, StepUpFixture):
 
         with mock.patch.object(self.pin.hasher, "verify", verify_late):
             await self.prove(PIN)
-        self.assertEqual((await sessions.authenticate(token)).profile_hash, before)
+        self.assertEqual((await sessions_unit.authenticate(token)).profile_hash, before)
 
     async def test_an_old_pin_proves_nothing_once_changed(self) -> None:
         await self.set_pin(self.bob)
@@ -373,11 +375,11 @@ class PinTestCase(ClockFixture, StepUpFixture):
     async def test_the_caller_tells_each_change_of_the_state_of_a_pin(self) -> None:
         # by its hash: a client reads the profile again once it changes
         self.project.settings.configs.apply({"AUTH_STEP_UP_PIN_MAX_FAILURES": 1})
-        sessions = self.project.auth.sessions
-        token = (await sessions.open("b1", "nickname")).token
+        sessions_unit = self.project.auth.sessions
+        token = (await sessions_unit.open("b1", "nickname")).token
 
         async def get_hash() -> str:
-            return (await sessions.authenticate(token)).profile_hash
+            return (await sessions_unit.authenticate(token)).profile_hash
 
         none = await get_hash()
         await self.set_pin(self.bob)

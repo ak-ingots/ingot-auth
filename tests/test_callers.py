@@ -53,12 +53,12 @@ class AuthCallerTestCase(unittest.TestCase):
     def test_a_signed_in_user_has_the_sign_in_of_the_methods_open(self) -> None:
         # a sign-in checks the profile found has the flag of its method
         project = TstProject()
-        methods = project.auth.methods
+        methods_unit = project.auth.methods
         flags = {"auth.methods.nickname": 2, "auth.methods.email_code": 2}
-        self.assertEqual(methods.get_signed_in_permissions(), flags)
+        self.assertEqual(methods_unit.get_signed_in_permissions(), flags)
         project.settings.configs.apply({"AUTH_SIGN_IN_EMAIL_CODE_ENABLED": False})
         del flags["auth.methods.email_code"]
-        self.assertEqual(methods.get_signed_in_permissions(), flags)
+        self.assertEqual(methods_unit.get_signed_in_permissions(), flags)
 
 
 class SignedInTestCase(unittest.TestCase):

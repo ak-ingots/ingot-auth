@@ -294,15 +294,19 @@ class PartsTestCase(unittest.TestCase):
 
     def test_every_error_of_the_auth_has_its_status(self) -> None:
         project = TstProject()
-        errors = project.grpc.errors
+        errors_unit = project.grpc.errors
         # that of the permissions is refused by a server, in the flows
         self.assertEqual(
-            {name for name, _ in type(errors).slots_iter() if name.startswith("auth_")},
+            {
+                name
+                for name, _ in type(errors_unit).slots_iter()
+                if name.startswith("auth_")
+            },
             {name for name, *_ in STATUSES} | {"auth_permissions"},
         )
         for name, error, code, reason, metadata in STATUSES:
             with self.subTest(name):
-                policy = getattr(errors, name)
+                policy = getattr(errors_unit, name)
                 told = GrpcError.from_status(policy.encode(error))
                 self.assertEqual(
                     (told.code, told.domain, told.reason, told.metadata),

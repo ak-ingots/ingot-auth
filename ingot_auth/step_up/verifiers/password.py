@@ -48,6 +48,8 @@ class AuthPasswordVerifier(BaseAuthProofVerifier[AuthPasswordProof]):
 
     @t.override
     async def verify(self, caller: Caller, proof: AuthPasswordProof) -> None:
-        password = self.project.auth.methods.password
-        if not await password.verify(password.normalize(proof.password), caller.uid):
+        password_unit = self.project.auth.methods.password
+        if not await password_unit.verify(
+            password_unit.normalize(proof.password), caller.uid
+        ):
             raise AuthProofRefusedError.for_kind(AuthPasswordProof)

@@ -148,21 +148,21 @@ class AuthEmailCodeMethod(BaseAuthMethod[AuthEmailCodeStart, str, AuthEmailCodeS
         self, parameters: AuthEmailCodeStart, metadata: OperationMetadata
     ) -> AuthStep:
         email = self._normalize_email(parameters.email)
-        auth = self.project.auth
+        auth_unit = self.project.auth
         try:
-            uid = await auth.storage.profiles.identities.find_uid(
+            uid = await auth_unit.storage.profiles.identities.find_uid(
                 self.IDENTIFIER_KIND, email
             )
         except AuthIdentityNotFoundError:
             # the same work as for an email bound, so that the time tells
             # nothing of it: the permissions of a uid of nobody
-            await auth.access.permissions.get_permissions("")
+            await auth_unit.access.permissions.get_permissions("")
             return self._ask(email, self._create_code())
-        permissions = await auth.access.permissions.get_permissions(uid)
+        permissions = await auth_unit.access.permissions.get_permissions(uid)
         if not permissions.has(self.get_sign_in_permissions()):
             # told by the mail, not the reply: the client is asked alike
             denial = AuthSendDenialParameters(method=self.get_name(), email=email)
-            await auth.dispatcher.dispatch(self.op_send_denial, denial, metadata)
+            await auth_unit.dispatcher.dispatch(self.op_send_denial, denial, metadata)
             return self._ask(email, self._create_code())
         return await self._send(email, metadata)
 

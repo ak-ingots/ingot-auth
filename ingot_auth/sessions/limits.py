@@ -122,11 +122,11 @@ class BaseAuthMaxSessionsLimit(BaseAuthSessionsLimit):
         now: datetime.datetime,
         metadata: "OperationMetadata",
     ) -> "tuple[AuthSessionRecord, ...]":
-        storage = self.project.auth.storage
+        storage_unit = self.project.auth.storage
         evicted = []
         for session in sessions:
             try:
-                await storage.sessions.close(
+                await storage_unit.sessions.close(
                     session, AuthSessionCloseReason.EVICTED, now
                 )
             except AuthSessionNotFoundError:

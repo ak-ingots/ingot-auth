@@ -25,12 +25,12 @@ class AuthGroupsGrants(Entity):
     @t.final
     async def get_permissions(self, uid: str) -> Permissions:
         """The permissions of the user of a uid, signed in."""
-        auth = self.project.auth
-        groups = auth.access.groups
-        permissions = auth.grp_signed_in.get_permissions()
+        auth_unit = self.project.auth
+        groups_unit = auth_unit.access.groups
+        permissions = auth_unit.grp_signed_in.get_permissions()
         for name in await self.project.auth.storage.access.members.get_groups(uid):
             try:
-                group = groups.get(name)
+                group = groups_unit.get(name)
             except AuthGroupNotFoundError:
                 continue
             permissions |= group.get_permissions()

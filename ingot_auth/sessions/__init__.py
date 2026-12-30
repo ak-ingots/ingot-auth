@@ -231,9 +231,9 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         :raises AuthSessionExpiredError: its session expired, closed now.
         """
         token_hash = _hash_token(token)
-        cache = self.project.auth.cache
+        cache_unit = self.project.auth.cache
         now = self._get_now()
-        session = await cache.sessions.get(token_hash)
+        session = await cache_unit.sessions.get(token_hash)
         if session is None:
             session = await self._find(token_hash, now)
         elif self.lifetime.check(session, now) is not None:
@@ -249,11 +249,13 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             raise AuthSessionExpiredError.for_reason(reason)
         if self.lifetime.is_touch_due(session, now):
             session = await self._touch(session, now)
-        access = self.project.auth.access
-        groups_digest = access.groups.get_digest()
-        caller = await cache.callers.get(token_hash, groups_digest)
+        access_unit = self.project.auth.access
+        groups_digest = access_unit.groups.get_digest()
+        caller = await cache_unit.callers.get(token_hash, groups_digest)
         if caller is None:
-            permissions = await access.permissions.get_permissions(session.profile_uid)
+            permissions = await access_unit.permissions.get_permissions(
+                session.profile_uid
+            )
             values = await self.project.auth.profiles.get_own_values(
                 session.profile_uid, permissions
             )
@@ -269,7 +271,9 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             expires_at = now + self._get_cache_ttl()
             # formed longer than the mark of a change lives, it may be of before
             if self._get_now() - now < self.FORGOTTEN_CALLER_TERM:
-                await cache.callers.put(token_hash, groups_digest, caller, expires_at)
+                await cache_unit.callers.put(
+                    token_hash, groups_digest, caller, expires_at
+                )
         return caller
 
     @t.final
@@ -311,13 +315,13 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         Closes the open sessions of a profile, ``REVOKED``, but the one kept,
         each recorded, all of them in one transaction: how many.
         """
-        auth, revoked = self.project.auth, 0
-        async with auth.storage.transaction(owner=uid):
-            for session in await auth.storage.sessions.get_open(uid):
+        auth_unit, revoked = self.project.auth, 0
+        async with auth_unit.storage.transaction(owner=uid):
+            for session in await auth_unit.storage.sessions.get_open(uid):
                 if session.uid == kept:
                     continue
                 await self._close(session, AuthSessionCloseReason.REVOKED)
-                await auth.activities.record(
+                await auth_unit.activities.record(
                     self, session.uid, AuthActivityAction.REVOKE, metadata
                 )
                 revoked += 1
@@ -385,13 +389,15 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         to the next request when another transaction has the profile, or in one of
         the application, which may be of another owner.
         """
-        storage = self.project.auth.storage
-        if storage.get_transaction() is not None:
+        storage_unit = self.project.auth.storage
+        if storage_unit.get_transaction() is not None:
             return session
         try:
             # a write out of it would fail the closing of the session
-            async with storage.transaction(owner=session.profile_uid, is_waiting=False):
-                await storage.sessions.touch(session.uid, now)
+            async with storage_unit.transaction(
+                owner=session.profile_uid, is_waiting=False
+            ):
+                await storage_unit.sessions.touch(session.uid, now)
         except AuthWriteConflictError:
             return session
         except AuthSessionNotFoundError:
@@ -412,17 +418,19 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         activity log by the server itself, ``auth.system``, in a run of its
         own, which the line of the log tells, to link them.
         """
-        auth = self.project.auth
-        metadata = self.project.operations.create_metadata(caller=auth.get_caller())
+        auth_unit = self.project.auth
+        metadata = self.project.operations.create_metadata(
+            caller=auth_unit.get_caller()
+        )
         logger.info(
             "the session %s expired, %s, run %s", session.uid, reason, metadata.run_uid
         )
         try:
-            async with auth.storage.transaction(
+            async with auth_unit.storage.transaction(
                 owner=session.profile_uid, is_waiting=False
             ):
-                await auth.storage.sessions.close(session, reason, now)
-                await auth.activities.record(
+                await auth_unit.storage.sessions.close(session, reason, now)
+                await auth_unit.activities.record(
                     self,
                     session.uid,
                     AuthActivityAction.EXPIRE,
@@ -438,10 +446,10 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
         Forgets the session of the hash of a token and its caller in the cache,
         for as long as a request could have cached them.
         """
-        cache, now = self.project.auth.cache, self._get_now()
+        cache_unit, now = self.project.auth.cache, self._get_now()
         term = max(self._get_cache_ttl(), self.FORGOTTEN_CALLER_TERM)
-        await cache.sessions.forget(token_hash, now + term)
-        await cache.callers.forget(token_hash, now + self.FORGOTTEN_CALLER_TERM)
+        await cache_unit.sessions.forget(token_hash, now + term)
+        await cache_unit.callers.forget(token_hash, now + self.FORGOTTEN_CALLER_TERM)
 
 
 def _hash_token(token: str) -> str:

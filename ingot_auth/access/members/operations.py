@@ -58,9 +58,9 @@ class BaseAuthMembersOperation[ParametersType, ResultType](
         :raises AuthGroupNotFoundError: no group has the name, or it is
             ``auth.grp_signed_in`` or ``auth.grp_system``, which keep none.
         """
-        auth = self.project.auth
-        group = auth.access.groups.get(name)
-        if group in (auth.grp_signed_in, auth.grp_system):
+        auth_unit = self.project.auth
+        group = auth_unit.access.groups.get(name)
+        if group in (auth_unit.grp_signed_in, auth_unit.grp_system):
             raise AuthGroupNotFoundError.for_members(name)
 
     @t.final
@@ -92,10 +92,10 @@ class AuthAddMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
     ) -> None:
         self._check_group(parameters.group)
         await self._check_uid(parameters.profile_uid)
-        auth = self.project.auth
-        async with auth.sessions.change_callers(parameters.profile_uid):
+        auth_unit = self.project.auth
+        async with auth_unit.sessions.change_callers(parameters.profile_uid):
             await self._get_storage().add(parameters)
-            await auth.activities.record(
+            await auth_unit.activities.record(
                 self.parent,
                 parameters.profile_uid,
                 AuthActivityAction.BIND,
@@ -128,10 +128,10 @@ class AuthRemoveMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
     ) -> None:
         self._check_group(parameters.group)
         await self._check_uid(parameters.profile_uid)
-        auth = self.project.auth
-        async with auth.sessions.change_callers(parameters.profile_uid):
+        auth_unit = self.project.auth
+        async with auth_unit.sessions.change_callers(parameters.profile_uid):
             await self._get_storage().remove(parameters)
-            await auth.activities.record(
+            await auth_unit.activities.record(
                 self.parent,
                 parameters.profile_uid,
                 AuthActivityAction.UNBIND,
