@@ -16,6 +16,7 @@ __all__ = (
     "AuthMailPasswordChangedOperation",
     "AuthPassword",
     "AuthPasswordChanged",
+    "AuthPasswordGivenLengthPolicy",
     "AuthPasswordRefusedError",
     "AuthPasswordLengthPolicy",
     "AuthPasswordSetParameters",
@@ -40,7 +41,12 @@ from ingots.defaults.operations import (
 from ingots.puer import Factories, Factory, Slot, Unit
 
 from ingot_auth.methods.errors import AuthMethodInvalidError
-from ingot_auth.policies import AuthPolicyViolationError, get_violated_policies
+from ingot_auth.policies import (
+    AuthGivenParameters,
+    AuthGivenPolicies,
+    AuthPolicyViolationError,
+    get_violated_policies,
+)
 from ingot_auth.storages import AuthSecretChangedError, AuthSecretNotFoundError
 
 from .errors import AuthPasswordRefusedError
@@ -56,6 +62,7 @@ from .pbkdf2 import AuthPbkdf2PasswordHasher
 from .phc import get_name
 from .policies import (
     AuthHasIdentifiers,
+    AuthPasswordGivenLengthPolicy,
     AuthPasswordLengthPolicy,
     AuthPasswordSetParameters,
     AuthPasswordSetPolicies,
@@ -110,6 +117,7 @@ class AuthPassword(OperationsOwner, Unit):
     hasher_scrypt = Slot(AuthScryptPasswordHasher)
     hasher_pbkdf2 = Slot(AuthPbkdf2PasswordHasher)
 
+    policies_given = AuthGivenPolicies(AuthPasswordGivenLengthPolicy)
     policies_set = AuthPasswordSetPolicies(AuthPasswordLengthPolicy)
     policies_change = AuthPasswordSetPolicies(AuthPasswordLengthPolicy)
 
@@ -123,8 +131,16 @@ class AuthPassword(OperationsOwner, Unit):
     _hashers: dict[str, BaseAuthPasswordHasher]
 
     @t.final
-    def normalize(self, password: str) -> str:
-        """A password as it is checked and hashed: in NFKC."""
+    async def normalize(self, password: str, metadata: OperationMetadata) -> str:
+        """
+        A password as it is checked and hashed, in NFKC: checked as given
+        first, by :attr:`policies_given`.
+
+        :raises AuthMethodInvalidError: it breaks them.
+        """
+        await self._check(
+            self.policies_given, AuthGivenParameters(value=password), metadata
+        )
         return unicodedata.normalize("NFKC", password)
 
     @t.final
@@ -184,15 +200,15 @@ class AuthPassword(OperationsOwner, Unit):
         return await asyncio.to_thread(self._verify, password, secret)
 
     @t.final
-    async def _check_new(
+    async def _check[ParametersType](
         self,
-        policies: "BoundFactories[BaseOperation[AuthPasswordSetParameters, t.Any]]",
-        parameters: AuthPasswordSetParameters,
+        policies: "BoundFactories[BaseOperation[ParametersType, t.Any]]",
+        parameters: ParametersType,
         metadata: OperationMetadata,
     ) -> None:
         """
-        Checks a new password by a group of its policies, as a method
-        checks a field.
+        Checks a password by a group of its policies, as a method checks a
+        field.
 
         :raises AuthMethodInvalidError: it breaks policies, of the field
             ``password``, each named in the order of the group.

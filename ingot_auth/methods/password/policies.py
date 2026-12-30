@@ -6,6 +6,7 @@ them joins the group, and the type of the group.
 
 __all__ = (
     "AuthHasIdentifiers",
+    "AuthPasswordGivenLengthPolicy",
     "AuthPasswordLengthPolicy",
     "AuthPasswordSetParameters",
     "AuthPasswordSetPolicies",
@@ -57,3 +58,12 @@ class AuthPasswordLengthPolicy(AuthLengthPolicy):
     """
 
     CONFIG = AuthLengthConfig(min=15, max=128)
+
+
+class AuthPasswordGivenLengthPolicy(AuthLengthPolicy):
+    """
+    The length of a password as given, before its NFKC, in every flow: 1024
+    characters at most, over that of any set, so that none kept is refused.
+    """
+
+    CONFIG = AuthLengthConfig(max=1024)

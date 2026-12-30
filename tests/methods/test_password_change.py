@@ -154,6 +154,13 @@ class ChangePasswordTestCase(ChangePasswordBase):
         )
         self.assertTrue(await self.password.verify(NEW, "a1"))
 
+    async def test_a_password_too_long_is_refused(self) -> None:
+        for old, new in (("x" * 1025, NEW), (OLD, "x" * 1025)):
+            with self.subTest(old=len(old), new=len(new)):
+                with self.assertRaises(AuthMethodInvalidError):
+                    await self.change(old=old, new=new)
+        await self.assert_unchanged()
+
     async def test_a_wrong_old_password_is_refused(self) -> None:
         with self.assertRaises(AuthPasswordRefusedError):
             await self.change(old="a wrong old password")

@@ -223,7 +223,12 @@ class EveryCallTestCase(StepUpFixture):
 
     async def test_a_wrong_proof_is_refused(self) -> None:
         # another: the right password of c1, given by a1
-        for proof in (ANOTHER, AuthPasswordProof(password=""), CodeProof(code="7")):
+        for proof in (
+            ANOTHER,
+            AuthPasswordProof(password=""),
+            AuthPasswordProof(password="x" * 1025),
+            CodeProof(code="7"),
+        ):
             with self.subTest(kind=type(proof)):
                 with self.assertRaises(AuthProofRefusedError):
                     await self.pay(self.alice, proof)

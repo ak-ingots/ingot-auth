@@ -141,6 +141,14 @@ class EmailCodeTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         assert isinstance(result, AuthSignedIn)
         return result
 
+    async def test_an_email_too_long_is_refused_in_every_flow(self) -> None:
+        for flow in (self.start_sign_up, self.start_sign_in):
+            with self.subTest(flow=flow.__name__):
+                with self.assertRaises(AuthMethodInvalidError) as error:
+                    await flow("\ufdfa" * 255)
+                self.assertEqual(error.exception.policies, ("length",))
+        await self.start_sign_in("x" * 254)
+
     async def test_a_sign_up_sends_a_code_and_takes_it_back(self) -> None:
         attempt_uid = await self.start_sign_up("  Alice@Example.COM ")
         [(email, code)] = await self.get_mails()
@@ -257,7 +265,8 @@ class EmailCodeTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
             code = (await self.get_mails())[1][1]
         done = [line for line in logs.output if "done" in line]
         lines = [s for s in done if "AuthSend" in s or "EmailLength" in s]
-        self.assertEqual(len(lines), 4)  # of the policy, two codes and the denial
+        # of the policies, one a start and one of the sign-up, two codes and the denial
+        self.assertEqual(len(lines), 7)
         for line in lines:
             self.assertNotIn("al@b.c", line)
             self.assertNotIn(code, line)

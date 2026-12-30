@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from ingots.defaults.operations import Caller
 
+from ingot_auth.methods.errors import AuthMethodInvalidError
 from ingot_auth.storages import AuthProfileSecrets, AuthSecretNotFoundError
 
 from ..data import AuthProof, AuthProofState
@@ -49,7 +50,10 @@ class AuthPasswordVerifier(BaseAuthProofVerifier[AuthPasswordProof]):
     @t.override
     async def verify(self, caller: Caller, proof: AuthPasswordProof) -> None:
         password_unit = self.project.auth.methods.password
-        if not await password_unit.verify(
-            password_unit.normalize(proof.password), caller.uid
-        ):
+        metadata = self.project.operations.create_metadata(caller=caller)
+        try:
+            password = await password_unit.normalize(proof.password, metadata)
+        except AuthMethodInvalidError:
+            raise AuthProofRefusedError.for_kind(AuthPasswordProof) from None
+        if not await password_unit.verify(password, caller.uid):
             raise AuthProofRefusedError.for_kind(AuthPasswordProof)

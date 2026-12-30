@@ -2,6 +2,7 @@
 
 import typing as t
 import unittest
+from unicodedata import normalize
 from unittest import mock
 
 from ingots.defaults.operations import (
@@ -243,12 +244,40 @@ class PoliciesTestCase(NicknameFixture):
         for nickname, password in (
             ("", "x" * 15),
             ("al ice", "x" * 128),
-            ("x" * 1000, "ｘ" * 15),  # characters of its NFKC, not bytes
+            ("x" * 100, "ｘ" * 15),  # characters of its NFKC, not bytes
         ):
             await self.sign_up(nickname, password)
         for length in (0, 14, 129):
             with self.subTest(length=length):
                 await self.assert_refused("bob", "x" * length, "password", "length")
+
+    async def test_a_value_too_long_is_refused_before_it_is_normalized(self) -> None:
+        # one character of 18 of its NFKC
+        self.project = NicknameProject()
+        for flow in (self.sign_up, self.sign_in):
+            for nickname, password, field in (
+                ("\ufdfa" * 101, PASSWORD, "nickname"),
+                ("alice", "\ufdfa" * 1025, "password"),
+            ):
+                with (
+                    self.subTest(flow=flow.__name__, field=field),
+                    mock.patch("unicodedata.normalize", wraps=normalize) as normalized,
+                    self.assertRaises(AuthMethodInvalidError) as error,
+                ):
+                    await flow(nickname, password)
+                self.assertEqual(
+                    (error.exception.field, error.exception.policies),
+                    (field, ("length",)),
+                )
+                given = [call.args[1] for call in normalized.call_args_list]
+                self.assertNotIn(nickname if field == "nickname" else password, given)
+
+    async def test_a_value_of_the_longest_signs_in(self) -> None:
+        self.project = NicknameProject()
+        uid = await self.sign_up("x" * 100)
+        self.assertEqual(await self.sign_in("X" * 100), uid)
+        with self.assertRaises(AuthMethodRefusedError):
+            await self.sign_in("x" * 100, "x" * 1024)
 
     async def test_a_sign_up_keeps_the_policies_of_the_application(self) -> None:
         await self.assert_refused("al ice", PASSWORD, "nickname", "chars")

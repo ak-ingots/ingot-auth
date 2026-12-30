@@ -1,10 +1,12 @@
 """
 The method of a nickname and a password, of one step: an application declares
 it as a slot of its methods, ``nickname = Slot(AuthNicknameMethod)``. The
-nickname of a sign-up is checked by the group of the policies of the method,
-its slot ``policies_sign_up_nickname``, the password by that of the password of
-the profile, ``policies_set`` of :class:`~ingot_auth.methods.password.AuthPassword`,
-both empty unless an application gives policies to them in a subclass. The
+nickname is checked in every flow by the group ``policies_nickname``, its
+length, before it is normalized; that of a sign-up by the group of the
+policies of the method, its slot ``policies_sign_up_nickname``, empty unless
+an application gives policies to it in a subclass, the password by that of
+the password of the profile, ``policies_set`` of
+:class:`~ingot_auth.methods.password.AuthPassword`. The
 password is kept as its hash, the secret of the profile. Its flows are
 toggled by its configs, :class:`AuthNicknameConfigs`, which the project mixes
 into its own, and are its permissions, :class:`AuthNicknameMethod.Flags`.
@@ -13,6 +15,7 @@ into its own, and are its permissions, :class:`AuthNicknameMethod.Flags`.
 __all__ = (
     "AuthNicknameConfigs",
     "AuthNicknameMethod",
+    "AuthNicknameLengthPolicy",
     "AuthNicknameSignUpParameters",
     "AuthNicknameSignUpPolicies",
     "AuthNicknameStart",
@@ -36,10 +39,15 @@ from ingot_auth.methods import (
     BaseAuthMethod,
 )
 from ingot_auth.methods.password import AuthPasswordSetParameters
+from ingot_auth.policies import AuthGivenParameters, AuthGivenPolicies
 from ingot_auth.storages import AuthIdentityNotFoundError
 
 from .configs import AuthNicknameConfigs
-from .policies import AuthNicknameSignUpParameters, AuthNicknameSignUpPolicies
+from .policies import (
+    AuthNicknameLengthPolicy,
+    AuthNicknameSignUpParameters,
+    AuthNicknameSignUpPolicies,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -74,6 +82,7 @@ class AuthNicknameMethod(BaseAuthMethod[AuthNicknameStart, None, None]):
 
     permissions = PermissionsSlot(Flags)
 
+    policies_nickname = AuthGivenPolicies(AuthNicknameLengthPolicy)
     policies_sign_up_nickname = AuthNicknameSignUpPolicies()
 
     @t.override
@@ -97,8 +106,8 @@ class AuthNicknameMethod(BaseAuthMethod[AuthNicknameStart, None, None]):
         self, parameters: AuthNicknameStart, metadata: OperationMetadata
     ) -> AuthStep:
         password_unit = self.project.auth.methods.password
-        nickname = self._normalize_nickname(parameters.nickname)
-        value = password_unit.normalize(parameters.password)
+        nickname = await self._take_nickname(parameters.nickname, metadata)
+        value = await password_unit.normalize(parameters.password, metadata)
         await self._check(
             "nickname",
             self.policies_sign_up_nickname,
@@ -118,19 +127,33 @@ class AuthNicknameMethod(BaseAuthMethod[AuthNicknameStart, None, None]):
         self, parameters: AuthNicknameStart, metadata: OperationMetadata
     ) -> AuthStep:
         password_unit = self.project.auth.methods.password
-        nickname = self._normalize_nickname(parameters.nickname)
+        nickname = await self._take_nickname(parameters.nickname, metadata)
+        value = await password_unit.normalize(parameters.password, metadata)
         identities = self.project.auth.storage.profiles.identities
         uid: str | None
         try:
             uid = await identities.find_uid(self.IDENTIFIER_KIND, nickname)
         except AuthIdentityNotFoundError:
             uid = None
-        secret = await password_unit.match(
-            password_unit.normalize(parameters.password), uid
-        )
+        secret = await password_unit.match(value, uid)
         if secret is None:
             raise AuthMethodRefusedError.create()
         return AuthVerified(subject=nickname, verified_by=secret)
+
+    @t.final
+    async def _take_nickname(self, nickname: str, metadata: OperationMetadata) -> str:
+        """
+        The nickname normalized, checked as given first, in every flow.
+
+        :raises AuthMethodInvalidError: it breaks ``policies_nickname``.
+        """
+        await self._check(
+            "nickname",
+            self.policies_nickname,
+            AuthGivenParameters(value=nickname),
+            metadata,
+        )
+        return self._normalize_nickname(nickname)
 
     def _normalize_nickname(self, nickname: str) -> str:
         return unicodedata.normalize("NFKC", nickname).casefold()

@@ -74,7 +74,8 @@ class AuthChangeOwnPasswordOperation(
     :raises AuthNotSignedInError: the caller has no session, the root.
     :raises AuthPasswordRefusedError: the old password is not that of the
         profile, it has none, or the password was changed meanwhile.
-    :raises AuthMethodInvalidError: the new one breaks policies.
+    :raises AuthMethodInvalidError: the new one breaks policies, or either
+        is too long.
     """
 
     project: "AuthProject"
@@ -96,13 +97,13 @@ class AuthChangeOwnPasswordOperation(
             secret = await storage_unit.profiles.secrets.get(caller.uid)
         except AuthSecretNotFoundError:
             secret = None
-        old = password_unit.normalize(parameters.old)
+        old = await password_unit.normalize(parameters.old, metadata)
         if not await password_unit._verify_secret(old, secret):
             raise AuthPasswordRefusedError.create()
         assert secret is not None
-        new = password_unit.normalize(parameters.new)
+        new = await password_unit.normalize(parameters.new, metadata)
         identities = await storage_unit.profiles.identities.get_of(caller.uid)
-        await password_unit._check_new(
+        await password_unit._check(
             password_unit.policies_change,
             AuthPasswordSetParameters(
                 value=new,

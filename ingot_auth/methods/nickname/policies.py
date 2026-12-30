@@ -5,13 +5,19 @@ that a policy taking any of them joins the group, and the type of the group.
 The password has its own, of the password of the profile.
 """
 
-__all__ = ("AuthNicknameSignUpParameters", "AuthNicknameSignUpPolicies")
+__all__ = (
+    "AuthNicknameLengthPolicy",
+    "AuthNicknameSignUpParameters",
+    "AuthNicknameSignUpPolicies",
+)
 
 import typing as t
 from dataclasses import dataclass, field
 
 from ingots.defaults.operations import BaseOperation
 from ingots.puer import Factories
+
+from ingot_auth.policies import AuthLengthConfig, AuthLengthPolicy
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -28,3 +34,12 @@ AuthNicknameSignUpPolicies: t.TypeAlias = Factories[
 The group of the policies of the nickname of a sign-up: the slot of the
 method is declared by it, ``AuthNicknameSignUpPolicies(AppNicknameLength)``.
 """
+
+
+class AuthNicknameLengthPolicy(AuthLengthPolicy):
+    """
+    The length of a nickname as given, 100 characters at most: a
+    subclass replaces :attr:`CONFIG`.
+    """
+
+    CONFIG = AuthLengthConfig(max=100)
