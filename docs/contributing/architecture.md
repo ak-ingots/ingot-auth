@@ -112,7 +112,9 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
   - Its permissions: a domain a method, a flag a flow by a hook
     (`_get_<flow>_permissions`), given by the toggles.
   - Its policies: slots `policies_<flow>_<field>`, each a `Factories` of
-    ingots typed by its parameters, run all together (`run_all_in_group`).
+    ingots typed by its parameters, run all together (`run_all_in_group`);
+    `policies_<field>`, `AuthGivenPolicies`, in every flow before a value is
+    normalized.
   - A method of the catalogue is whole, with a plain default for what it
     sends, so that an application plugs only the backends.
 - `methods/password/`: the password of the profile, the slot `password` of

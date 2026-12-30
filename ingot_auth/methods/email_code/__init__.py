@@ -5,7 +5,8 @@ methods, ``email_code = Slot(AuthEmailCodeMethod)``: it builds its mail, a
 plain text in English, and sends it by the mailer of the project, in the
 background, its operations run by the dispatcher of the auth, so that a
 start replies at once. A subclass changes the mail by its hooks. The
-email of a sign-up is checked by the group of the policies of the method,
+email is checked in every flow by the group ``policies_email``, its length,
+before it is normalized; that of a sign-up by the group of the method,
 its slot ``policies_sign_up_email``, empty unless an application gives
 policies to it in its subclass. Its flows
 are toggled by its configs, :class:`AuthEmailCodeConfigs`, which the project
@@ -17,6 +18,7 @@ __all__ = (
     "AuthEmailCodeMethod",
     "AuthEmailCodeStart",
     "AuthEmailCodeState",
+    "AuthEmailLengthPolicy",
     "AuthEmailSignUpParameters",
     "AuthEmailSignUpPolicies",
     "AuthSendCodeOperation",
@@ -50,6 +52,7 @@ from ingot_auth.methods import (
     AuthVerified,
     BaseAuthMethod,
 )
+from ingot_auth.policies import AuthGivenParameters, AuthGivenPolicies
 from ingot_auth.storages import AuthIdentityNotFoundError
 
 from .configs import AuthEmailCodeConfigs
@@ -59,7 +62,11 @@ from .operations import (
     AuthSendDenialOperation,
     AuthSendDenialParameters,
 )
-from .policies import AuthEmailSignUpParameters, AuthEmailSignUpPolicies
+from .policies import (
+    AuthEmailLengthPolicy,
+    AuthEmailSignUpParameters,
+    AuthEmailSignUpPolicies,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -109,6 +116,7 @@ class AuthEmailCodeMethod(BaseAuthMethod[AuthEmailCodeStart, str, AuthEmailCodeS
 
     permissions = PermissionsSlot(Flags)
 
+    policies_email = AuthGivenPolicies(AuthEmailLengthPolicy)
     policies_sign_up_email = AuthEmailSignUpPolicies()
 
     op_send_code = Factory(AuthSendCodeOperation)
@@ -134,7 +142,7 @@ class AuthEmailCodeMethod(BaseAuthMethod[AuthEmailCodeStart, str, AuthEmailCodeS
     async def _start_sign_up(
         self, parameters: AuthEmailCodeStart, metadata: OperationMetadata
     ) -> AuthStep:
-        email = self._normalize_email(parameters.email)
+        email = await self._take_email(parameters.email, metadata)
         await self._check(
             "email",
             self.policies_sign_up_email,
@@ -147,7 +155,7 @@ class AuthEmailCodeMethod(BaseAuthMethod[AuthEmailCodeStart, str, AuthEmailCodeS
     async def _start_sign_in(
         self, parameters: AuthEmailCodeStart, metadata: OperationMetadata
     ) -> AuthStep:
-        email = self._normalize_email(parameters.email)
+        email = await self._take_email(parameters.email, metadata)
         auth_unit = self.project.auth
         try:
             uid = await auth_unit.storage.profiles.identities.find_uid(
@@ -209,6 +217,18 @@ class AuthEmailCodeMethod(BaseAuthMethod[AuthEmailCodeStart, str, AuthEmailCodeS
                 "support to open it.\n"
             ),
         )
+
+    @t.final
+    async def _take_email(self, email: str, metadata: OperationMetadata) -> str:
+        """
+        The email normalized, checked as given first, in every flow.
+
+        :raises AuthMethodInvalidError: it breaks ``policies_email``.
+        """
+        await self._check(
+            "email", self.policies_email, AuthGivenParameters(value=email), metadata
+        )
+        return self._normalize_email(email)
 
     def _normalize_email(self, email: str) -> str:
         return unicodedata.normalize("NFKC", email).strip().casefold()

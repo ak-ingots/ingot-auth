@@ -14,6 +14,13 @@ class AppMethods(AuthMethodsUnit):
 
 ## Policies
 
+A nickname, an email and a password are checked as given first, in every flow,
+by the groups `policies_nickname` and `policies_email` of their methods and
+`policies_given` of the password: their length, 100, 254 and 1024 characters
+at most, as to normalize a huge value holds the server for seconds. An
+application gives its own in a subclass; nothing stricter than a length goes
+there, or who signed up before it signs in no more.
+
 The nickname of a sign-up is checked by the group of the policies of the
 method, its slot `policies_sign_up_nickname`, the password by that of the
 password, which is of the profile, one whatever identifier it signs in by:
@@ -173,7 +180,8 @@ class AppMethods(AuthMethodsUnit):
     email_code = Slot(AuthEmailCodeMethod)
 ```
 
-Its email is checked on a sign-up by its group `policies_sign_up_email`.
+Its email is checked on a sign-up by its group `policies_sign_up_email`, in
+every flow by `policies_email`.
 A start replies at once and the mail goes in the background, its
 operations run by the dispatcher of the auth
 ({doc}`../contrib/dispatchers`): an email bound and one not bound reply in
