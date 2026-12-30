@@ -19,6 +19,7 @@ from ingots.puer import Slot
 from ingot_auth.activities.operations import AuthListActivitiesParameters
 from ingot_auth.storages import AuthActivityAction, AuthActivityRecord
 
+from ..arguments import parse_limit
 from .slices import (
     AuthActivitySlicesCommandsUnit,
     AuthDeleteActivitySliceCommand,
@@ -67,7 +68,9 @@ class AuthListActivitiesCommand(
             parser.add_argument(
                 f"--{name}", dest=f"activities_{name}", type=_parse_moment
             )
-        parser.add_argument("--limit", dest="activities_limit", type=int, default=100)
+        parser.add_argument(
+            "--limit", dest="activities_limit", type=parse_limit, default=100
+        )
         parser.add_argument("--slice", dest="activities_slice", metavar="UID")
 
     @t.override

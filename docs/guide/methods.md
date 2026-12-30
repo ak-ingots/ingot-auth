@@ -50,9 +50,9 @@ the first five characters of its SHA-1 alone go over the network, padded,
 the rest compared here. It needs nothing beyond the standard library, but a
 call to a service of others, so the application takes it itself. Its
 `CONFIG`, `AuthPwnedConfig`, tells the service, its timeout, how many leaks
-refuse a password, and what to do when the service does not answer: let the
-password through, a warning logged, by default, as OWASP has it, or refuse
-it by the policy `pwned_unchecked`.
+refuse a password, and what to do when the service does not answer, or
+answers broken: let the password through, a warning logged, by default, as
+OWASP has it, or refuse it by the policy `pwned_unchecked`.
 
 The hashers are those of the standard library, entities extending
 `BaseAuthPasswordHasher`, each of one algorithm. `AuthScryptPasswordHasher`

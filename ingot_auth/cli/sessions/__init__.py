@@ -29,6 +29,7 @@ from ingot_auth.sessions.operations import (
     AuthSweepSessionsParameters,
 )
 
+from ..arguments import parse_limit
 from .slices import (
     AuthDeleteSessionSliceCommand,
     AuthListSessionSlicesCommand,
@@ -101,7 +102,9 @@ class AuthListClosedSessionsCommand(
     def _cli_prepare_parser(cls, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("sessions_uid", metavar="uid", nargs="?")
         parser.add_argument("--slice", dest="sessions_slice", metavar="UID")
-        parser.add_argument("--limit", dest="sessions_limit", type=int, default=100)
+        parser.add_argument(
+            "--limit", dest="sessions_limit", type=parse_limit, default=100
+        )
 
     @t.override
     @classmethod

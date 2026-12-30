@@ -180,6 +180,15 @@ class OperatorTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTe
     async def get_all_open(self) -> tuple[AuthSessionRecord, ...]:
         return await self.project.auth.storage.sessions.get_all_open(None, 99)
 
+    async def test_a_limit_below_one_is_refused(self) -> None:
+        for limit in (0, -1):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                await self.run_operation(
+                    self.sessions.op_list_closed,
+                    AuthListClosedSessionsParameters(limit=limit),
+                    self.operator,
+                )
+
     async def test_an_empty_archive_has_no_closed_session(self) -> None:
         closed = await self.run_operation(
             self.sessions.op_list_closed, AuthListClosedSessionsParameters(), ROOT
@@ -281,7 +290,11 @@ class CommandsTestCase(CommandsMixin, ClockFixture):
                 "\t2026-11-12T14:00:00+00:00\texpired_idle\n"
                 f"s1\tnickname\t{noon}\t{noon}\t2026-11-12T13:00:00+00:00\trevoked\n",
             ),
-            (f"list-closed --slice {NOVEMBER} --limit 0", ""),
+            (
+                f"list-closed --slice {NOVEMBER} --limit 1",
+                f"s2\tnickname\t{noon}\t{noon}"
+                "\t2026-11-12T14:00:00+00:00\texpired_idle\n",
+            ),
             ("slices list", november),
             (f"slices delete {NOVEMBER}", november),
         ):
@@ -290,6 +303,13 @@ class CommandsTestCase(CommandsMixin, ClockFixture):
                     self.run_project("auth", "sessions", *command.split()),
                     (0, printed),
                 )
+
+    def test_a_limit_below_one_is_refused(self) -> None:
+        for limit in ("0", "-1"):
+            code, _ = self.run_project(
+                "auth", "sessions", "list-closed", f"--limit={limit}"
+            )
+            self.assertEqual(code, 2)
 
     def test_the_count_closed_is_printed_the_root_recorded(self) -> None:
         for command, later, action in (

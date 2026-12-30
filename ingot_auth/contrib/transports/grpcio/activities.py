@@ -10,13 +10,14 @@ __all__ = (
 import datetime
 import decimal
 import typing as t
-from datetime import UTC
 
 from ingot_grpcio.grpc.services import GrpcService
 
 from ingot_auth.activities import AuthListActivitiesParameters
 from ingot_auth.api.activities.slices.v1 import slices_pb2, slices_pb2_grpc
 from ingot_auth.api.activities.v1 import activities_pb2, activities_pb2_grpc
+from ingot_auth.api.attrs.errors import AuthAttrValueInvalidError
+from ingot_auth.api.attrs.values import build_datetime
 from ingot_auth.slices import AuthDeleteSliceParameters, AuthListSlicesParameters
 from ingot_auth.storages import AuthActivityAction, AuthActivityRecord, AuthSlice
 
@@ -53,9 +54,9 @@ class AuthGrpcActivitiesServicer(
             entity_uid=request.entity_uid if has("entity_uid") else None,
             who=request.who if has("who") else None,
             session_uid=request.session_uid if has("session_uid") else None,
-            action=ACTIONS_BY_MESSAGE.get(request.action),
-            since=request.since.ToDatetime(tzinfo=UTC) if has("since") else None,
-            until=request.until.ToDatetime(tzinfo=UTC) if has("until") else None,
+            action=_build_action(request.action),
+            since=build_datetime("since", request.since) if has("since") else None,
+            until=build_datetime("until", request.until) if has("until") else None,
             limit=request.limit or 100,
             slice_uid=request.slice_uid if has("slice_uid") else None,
         )
@@ -64,6 +65,18 @@ class AuthGrpcActivitiesServicer(
         return activities_pb2.ListActivitiesResponse(
             activities=[build_activity_message(record) for record in records]
         )
+
+
+def _build_action(
+    message: activities_pb2.Action.ValueType,
+) -> AuthActivityAction | None:
+    if message == activities_pb2.ACTION_UNSPECIFIED:
+        return None
+    try:
+        return ACTIONS_BY_MESSAGE[message]
+    except KeyError:
+        # of a newer client: with no filter it would get every activity
+        raise AuthAttrValueInvalidError.for_name("action") from None
 
 
 class AuthGrpcActivitySlicesServicer(

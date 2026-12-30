@@ -199,8 +199,18 @@ class ContextsTestCase(unittest.TestCase):
             ),
             (
                 locale_unit,
-                ("ru", "fil", "zh-Hant-TW", "de-1996"),
-                ("", "r", "russ", "ru_RU", "ru-", "ру", "ru-toolongpart", "ru\n"),
+                ("ru", "fil", "zh-Hant-TW", "de-1996", "en" + "-a" * 63),
+                (
+                    "",
+                    "r",
+                    "russ",
+                    "ru_RU",
+                    "ru-",
+                    "ру",
+                    "ru-toolongpart",
+                    "ru\n",
+                    "en" + "-a" * 62 + "-ab",
+                ),
             ),
         ):
             for value in valid:

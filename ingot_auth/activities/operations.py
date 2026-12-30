@@ -36,6 +36,7 @@ class AuthListActivitiesOperation(
     many as its limit; none of an empty log.
 
     :raises AuthSliceNotFoundError: no slice has the uid.
+    :raises ValueError: the limit is below 1.
     """
 
     project: "AuthProject"
@@ -50,6 +51,8 @@ class AuthListActivitiesOperation(
     async def _run(
         self, parameters: AuthListActivitiesParameters, metadata: OperationMetadata
     ) -> tuple[AuthActivityRecord, ...]:
+        if parameters.limit < 1:  # no limit at all to MongoDB
+            raise ValueError(f"a limit of {parameters.limit}")
         slices_unit = self.parent.slices
         slice_uid = parameters.slice_uid
         if slice_uid is None:

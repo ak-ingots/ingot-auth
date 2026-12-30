@@ -4,7 +4,7 @@ import datetime
 import decimal
 
 import grpc
-from google.protobuf import struct_pb2
+from google.protobuf import struct_pb2, timestamp_pb2
 
 from ingot_auth.api.activities.slices.v1 import slices_pb2
 from ingot_auth.api.activities.v1 import activities_pb2
@@ -72,6 +72,28 @@ class ActivitiesTestCase(GrpcTestCase):
                     request, metadata=auditor.bearer
                 )
                 self.assertEqual([a.entity_uid for a in listed.activities], uids)
+
+    async def test_a_filter_of_no_value_is_refused_not_dropped(self) -> None:
+        client = await self.connect()
+        auditor = await self.add_user("eve", AUDITORS)
+        far = timestamp_pb2.Timestamp(seconds=2**40)
+        filters = activities_pb2.ListActivitiesRequest
+        unknown = filters()
+        unknown.ParseFromString(b"\x28\x63")  # the action 99, of a newer client
+        for name, request in (
+            ("action", unknown),
+            ("since", filters(since=far)),
+            ("until", filters(until=far)),
+        ):
+            with self.subTest(name):
+                await self.assert_refused(
+                    client.auth_activities.ListActivities(
+                        request, metadata=auditor.bearer
+                    ),
+                    grpc.StatusCode.INVALID_ARGUMENT,
+                    "ATTR_VALUE_INVALID",
+                    {"name": name},
+                )
 
     async def test_an_activity_is_told_whole_a_decimal_and_a_time_as_texts(
         self,
