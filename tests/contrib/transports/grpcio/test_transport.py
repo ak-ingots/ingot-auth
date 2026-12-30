@@ -13,6 +13,7 @@ from ingot_auth.api.sessions.v1 import sessions_pb2
 from ingot_auth.api.step_up.pin.v1 import pin_pb2
 from ingot_auth.attrs import AuthAttrInvalidError
 from ingot_auth.caches import AuthAttemptNotFoundError
+from ingot_auth.callers import AuthNotSignedInError
 from ingot_auth.contexts import AuthContextInvalidError
 from ingot_auth.contrib.transports.grpcio.base import get_bearer_token, get_peer_ip
 from ingot_auth.contrib.transports.grpcio.challenges import build_challenge
@@ -167,6 +168,13 @@ STATUSES: tuple[tuple[str, Exception, grpc.StatusCode, str, dict[str, str]], ...
         grpc.StatusCode.UNAUTHENTICATED,
         "SESSION_EXPIRED",
         {"reason": "expired_idle"},
+    ),
+    (
+        "auth_not_signed_in",
+        AuthNotSignedInError.for_uid("shop"),
+        grpc.StatusCode.UNAUTHENTICATED,
+        "NOT_SIGNED_IN",
+        {},
     ),
     (
         "auth_own_session_not_found",

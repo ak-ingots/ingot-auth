@@ -7,7 +7,8 @@ import typing as t
 
 from ingots.defaults.operations import Permissions
 
-from ingot_auth.caches import AuthCaller, BaseAuthCallersCache
+from ingot_auth.caches import BaseAuthCallersCache
+from ingot_auth.callers import AuthCaller
 
 from .base import AuthRedisCacheMixin
 

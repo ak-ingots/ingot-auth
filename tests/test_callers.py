@@ -1,5 +1,10 @@
 import unittest
 
+from ingots.defaults.operations import Caller, OperationMetadata
+
+from ingot_auth.callers import AuthCaller, AuthNotSignedInError, get_signed_in
+
+from tests import ROOT
 from tests.metadata.test_metadata import TstProject
 
 
@@ -54,3 +59,16 @@ class AuthCallerTestCase(unittest.TestCase):
         project.settings.configs.apply({"AUTH_SIGN_IN_EMAIL_CODE_ENABLED": False})
         del flags["auth.methods.email_code"]
         self.assertEqual(methods.get_signed_in_permissions(), flags)
+
+
+class SignedInTestCase(unittest.TestCase):
+    def test_only_a_caller_of_a_session_is_signed_in(self) -> None:
+        # one of the application's own too, not the root alone
+        for caller in (ROOT, Caller(uid="shop")):
+            with self.subTest(caller.uid):
+                with self.assertRaises(AuthNotSignedInError) as error:
+                    get_signed_in(OperationMetadata(caller=caller, run_uid="r1"))
+                self.assertEqual(error.exception.uid, caller.uid)
+        signed_in = AuthCaller(uid="a1", session_uid="s1", profile_hash="h1")
+        metadata = OperationMetadata(caller=signed_in, run_uid="r1")
+        self.assertIs(get_signed_in(metadata), signed_in)

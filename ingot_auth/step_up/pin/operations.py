@@ -22,8 +22,7 @@ from dataclasses import dataclass, field
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
 
-from ingot_auth.caches import AuthCaller
-from ingot_auth.storages import AuthProfileNotFoundError
+from ingot_auth.callers import get_signed_in
 
 from ..data import AuthProof
 from ..operations import BaseAuthProvedOperation
@@ -33,14 +32,6 @@ if t.TYPE_CHECKING:
 
     from ..guards import BaseAuthProofGuard
     from . import AuthPinUnit
-
-
-def _get_profile_uid(metadata: OperationMetadata) -> str:
-    """The profile of the caller: a PIN is of a signed-in user."""
-    caller = metadata.caller
-    if not isinstance(caller, AuthCaller):
-        raise AuthProfileNotFoundError.for_uid(caller.uid)
-    return caller.uid
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -56,8 +47,8 @@ class AuthSetOwnPinOperation(BaseOperation[AuthSetOwnPinParameters, None]):
     ``policies_set``; recorded, the callers of the profile forgotten, as its
     profile tells it set up. Its wrapper proves it.
 
+    :raises AuthNotSignedInError: the caller has no session, the root.
     :raises AuthPinInvalidError: it breaks policies.
-    :raises AuthProfileNotFoundError: the caller has no profile.
     """
 
     parent: "AuthPinUnit"
@@ -71,7 +62,7 @@ class AuthSetOwnPinOperation(BaseOperation[AuthSetOwnPinParameters, None]):
     async def _run(
         self, parameters: AuthSetOwnPinParameters, metadata: OperationMetadata
     ) -> None:
-        uid = _get_profile_uid(metadata)
+        uid = get_signed_in(metadata).uid
         await self.parent._set(uid, parameters.pin, metadata)
 
 
@@ -111,6 +102,7 @@ class AuthChangeOwnPinOperation(BaseOperation[AuthChangeOwnPinParameters, None])
     Changes the PIN of the caller, proved by the old one itself, as a
     password by the old one: a wrong one counted as a failure; recorded.
 
+    :raises AuthNotSignedInError: the caller has no session, the root.
     :raises AuthProofRefusedError: the old PIN is wrong.
     :raises AuthProofLockedError: it is locked.
     :raises AuthProofNotConfiguredError: the caller has none.
@@ -128,7 +120,7 @@ class AuthChangeOwnPinOperation(BaseOperation[AuthChangeOwnPinParameters, None])
     async def _run(
         self, parameters: AuthChangeOwnPinParameters, metadata: OperationMetadata
     ) -> None:
-        uid = _get_profile_uid(metadata)
+        uid = get_signed_in(metadata).uid
         await self.parent._check(uid, parameters.old)
         await self.parent._set(uid, parameters.new, metadata)
 
@@ -145,6 +137,7 @@ class AuthDeleteOwnPinOperation(BaseOperation[AuthDeleteOwnPinParameters, None])
     Deletes the PIN of the caller, proved by it; recorded, the callers of
     the profile forgotten, as its profile tells it set up no more.
 
+    :raises AuthNotSignedInError: the caller has no session, the root.
     :raises AuthProofRefusedError: the PIN is wrong.
     :raises AuthProofLockedError: it is locked.
     :raises AuthProofNotConfiguredError: the caller has none.
@@ -162,7 +155,7 @@ class AuthDeleteOwnPinOperation(BaseOperation[AuthDeleteOwnPinParameters, None])
     async def _run(
         self, parameters: AuthDeleteOwnPinParameters, metadata: OperationMetadata
     ) -> None:
-        uid = _get_profile_uid(metadata)
+        uid = get_signed_in(metadata).uid
         await self.parent._check(uid, parameters.pin)
         await self.parent._drop(uid, metadata)
 

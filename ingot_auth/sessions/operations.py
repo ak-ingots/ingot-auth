@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
 
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import get_signed_in
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthClosedSessionQuery,
@@ -44,7 +44,9 @@ if t.TYPE_CHECKING:
 class AuthListOwnSessionsOperation(BaseOperation[None, tuple[AuthOwnSession, ...]]):
     """
     The open sessions of the caller, by the time they opened, the current one
-    marked; none of a caller of no session, the root.
+    marked.
+
+    :raises AuthNotSignedInError: the caller has no session, the root.
     """
 
     project: "AuthProject"
@@ -59,9 +61,7 @@ class AuthListOwnSessionsOperation(BaseOperation[None, tuple[AuthOwnSession, ...
     async def _run(
         self, parameters: None, metadata: OperationMetadata
     ) -> tuple[AuthOwnSession, ...]:
-        caller = metadata.caller
-        if not isinstance(caller, AuthCaller):
-            return ()
+        caller = get_signed_in(metadata)
         return tuple(
             AuthOwnSession(
                 uid=session.uid,
@@ -90,6 +90,7 @@ class AuthRevokeOwnSessionOperation(
     Closes an open session of the caller's own, ``REVOKED``, a lost phone, the
     current one too.
 
+    :raises AuthNotSignedInError: the caller has no session, the root.
     :raises AuthOwnSessionNotFoundError: no open session of the caller has the
         id: one of another is not found either.
     """
@@ -106,9 +107,7 @@ class AuthRevokeOwnSessionOperation(
     async def _run(
         self, parameters: AuthRevokeOwnSessionParameters, metadata: OperationMetadata
     ) -> None:
-        caller = metadata.caller
-        if not isinstance(caller, AuthCaller):
-            raise AuthOwnSessionNotFoundError.for_uid(parameters.session_uid)
+        caller = get_signed_in(metadata)
         auth = self.project.auth
         try:
             async with auth.storage.transaction(owner=caller.uid):
@@ -130,7 +129,9 @@ class AuthRevokeOwnSessionOperation(
 class AuthRevokeOtherSessionsOperation(BaseOperation[None, int]):
     """
     Closes the open sessions of the caller but the current one, ``REVOKED``,
-    and tells how many; none of a caller of no session, the root.
+    and tells how many.
+
+    :raises AuthNotSignedInError: the caller has no session, the root.
     """
 
     project: "AuthProject"
@@ -143,9 +144,7 @@ class AuthRevokeOtherSessionsOperation(BaseOperation[None, int]):
 
     @t.override
     async def _run(self, parameters: None, metadata: OperationMetadata) -> int:
-        caller = metadata.caller
-        if not isinstance(caller, AuthCaller):
-            return 0
+        caller = get_signed_in(metadata)
         return await self.parent.revoke(caller.uid, metadata, kept=caller.session_uid)
 
 

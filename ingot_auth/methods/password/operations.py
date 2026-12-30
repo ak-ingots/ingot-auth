@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
 
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import get_signed_in
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthSecretChangedError,
@@ -71,9 +71,9 @@ class AuthChangePasswordOperation(
     the profile closed, ``REVOKED`` by the user, and the change recorded,
     all in one transaction. Then its event, ``ev_changed``: the user told.
 
+    :raises AuthNotSignedInError: the caller has no session, the root.
     :raises AuthPasswordRefusedError: the old password is not that of the
-        profile, it has none, the caller has no session, or the password
-        was changed meanwhile.
+        profile, it has none, or the password was changed meanwhile.
     :raises AuthMethodInvalidError: the new one breaks policies.
     """
 
@@ -89,9 +89,7 @@ class AuthChangePasswordOperation(
     async def _run(
         self, parameters: AuthChangePasswordParameters, metadata: OperationMetadata
     ) -> AuthChangePasswordResult:
-        caller = metadata.caller
-        if not isinstance(caller, AuthCaller):
-            raise AuthPasswordRefusedError.create()
+        caller = get_signed_in(metadata)
         password, auth = self.parent, self.project.auth
         storage = auth.storage
         try:

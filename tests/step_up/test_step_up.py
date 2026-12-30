@@ -13,7 +13,7 @@ from ingots.defaults.operations import (
 )
 from ingots.puer import Factory, Slot, Unit
 
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import AuthCaller
 from ingot_auth.step_up import (
     AuthEveryCallGuard,
     AuthPasswordProof,

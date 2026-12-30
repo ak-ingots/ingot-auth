@@ -16,11 +16,8 @@ from ingots.defaults.operations import Permissions
 from ingot_auth.access.groups import (
     AuthGroupsUnit,
 )
-from ingot_auth.caches import (
-    AuthAttempt,
-    AuthAttemptNotFoundError,
-    AuthCaller,
-)
+from ingot_auth.caches import AuthAttempt, AuthAttemptNotFoundError
+from ingot_auth.callers import AuthCaller
 from ingot_auth.testing.methods import AuthTestingState
 
 from .base import BaseAuthContract

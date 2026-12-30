@@ -16,7 +16,7 @@ import typing as t
 
 from ingots.puer import Entity
 
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import AuthCaller
 
 from .data import AuthProof
 from .errors import (
@@ -34,9 +34,9 @@ if t.TYPE_CHECKING:
 class BaseAuthProofGuard(Entity):
     """
     How a protected operation is proved, a strategy: :meth:`prove` passes
-    ``root`` and ``auth.system``, then its hook :meth:`_prove` passes the
-    call or refuses it. Stateless: an operation proved otherwise takes a
-    guard of its own, the state of the kinds being in their spaces.
+    the root, then its hook :meth:`_prove` passes the call or refuses it.
+    Stateless: an operation proved otherwise takes a guard of its own, the
+    state of the kinds being in their spaces.
     """
 
     project: "AuthProject"

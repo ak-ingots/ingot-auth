@@ -5,7 +5,8 @@ __all__ = ("AuthMemoryCallersCache",)
 import datetime
 import typing as t
 
-from ingot_auth.caches import AuthCaller, BaseAuthCallersCache
+from ingot_auth.caches import BaseAuthCallersCache
+from ingot_auth.callers import AuthCaller
 
 from .marks import AuthMemoryMarks
 

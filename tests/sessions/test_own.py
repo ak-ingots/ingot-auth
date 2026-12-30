@@ -7,6 +7,7 @@ from unittest import mock
 from ingots.defaults.operations import Caller
 
 from ingot_auth.__main__ import AuthMemoryProject
+from ingot_auth.callers import AuthNotSignedInError
 from ingot_auth.contrib.storages.memory import AuthMemoryActivitiesStorage
 from ingot_auth.sessions import (
     AuthOwnSessionNotFoundError,
@@ -101,11 +102,13 @@ class OwnSessionsTestCase(
                 self.assertEqual(await self.get_reasons(), {"s3": None, "s1": None})
 
     async def test_a_caller_of_no_session_has_none_of_its_own(self) -> None:
-        sessions = self.sessions
-        self.assertEqual(await self.run_operation(sessions.op_list_own, None, ROOT), ())
-        self.assertEqual(
-            await self.run_operation(sessions.op_revoke_others, None, ROOT), 0
-        )
-        self.caller = ROOT
-        with self.assertRaises(AuthOwnSessionNotFoundError):
-            await self.revoke("s1")
+        lost = AuthRevokeOwnSessionParameters(session_uid="s1")
+        for factory, parameters in (
+            (self.sessions.op_list_own, None),
+            (self.sessions.op_revoke_own, lost),
+            (self.sessions.op_revoke_others, None),
+        ):
+            with self.subTest(factory.cls.__name__):
+                with self.assertRaises(AuthNotSignedInError) as error:
+                    await self.run_operation(factory, parameters, ROOT)
+                self.assertEqual(error.exception.uid, "root")

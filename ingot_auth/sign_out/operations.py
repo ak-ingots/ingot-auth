@@ -6,7 +6,7 @@ import typing as t
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
 
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import AuthCaller
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthSessionCloseReason,

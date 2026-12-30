@@ -25,6 +25,7 @@ __all__ = (
     "AuthStarletteMethodNotFoundPolicy",
     "AuthStarletteMethodRefusedPolicy",
     "AuthStarletteMethodUnsupportedPolicy",
+    "AuthStarletteNotSignedInPolicy",
     "AuthStarletteOwnSessionNotFoundPolicy",
     "AuthStarlettePasswordRefusedPolicy",
     "AuthStarlettePermissionsPolicy",
@@ -60,6 +61,7 @@ from ingot_auth.api.errors import (
     AuthMethodNotFoundStatus,
     AuthMethodRefusedStatus,
     AuthMethodUnsupportedStatus,
+    AuthNotSignedInStatus,
     AuthOwnSessionNotFoundStatus,
     AuthPasswordRefusedStatus,
     AuthPermissionsStatus,
@@ -208,6 +210,12 @@ class AuthStarletteSessionExpiredPolicy(
     pass
 
 
+class AuthStarletteNotSignedInPolicy(
+    AuthNotSignedInStatus, BaseAuthStarletteErrorPolicy
+):
+    pass
+
+
 class AuthStarletteOwnSessionNotFoundPolicy(
     AuthOwnSessionNotFoundStatus, BaseAuthStarletteErrorPolicy
 ):
@@ -301,6 +309,7 @@ class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     auth_identity_conflict = Slot(AuthStarletteIdentityConflictPolicy)
     auth_session_not_found = Slot(AuthStarletteSessionNotFoundPolicy)
     auth_session_expired = Slot(AuthStarletteSessionExpiredPolicy)
+    auth_not_signed_in = Slot(AuthStarletteNotSignedInPolicy)
     auth_own_session_not_found = Slot(AuthStarletteOwnSessionNotFoundPolicy)
     auth_password_refused = Slot(AuthStarlettePasswordRefusedPolicy)
     auth_sessions_limit = Slot(AuthStarletteSessionsLimitPolicy)

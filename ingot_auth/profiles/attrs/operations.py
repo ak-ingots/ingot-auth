@@ -14,8 +14,7 @@ from dataclasses import dataclass
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
 
-from ingot_auth.caches import AuthCaller
-from ingot_auth.storages import AuthProfileNotFoundError
+from ingot_auth.callers import get_signed_in
 
 if t.TYPE_CHECKING:
     from ingot_auth.attrs import AuthAttrValue
@@ -63,7 +62,7 @@ class AuthSetOwnAttrOperation(BaseOperation[AuthSetOwnAttrParameters, None]):
     """
     Sets the value of the attribute of the profile of the caller.
 
-    :raises AuthProfileNotFoundError: the caller has no profile, the root.
+    :raises AuthNotSignedInError: the caller has no session, the root.
     :raises AuthAttrInvalidError: the value is not of the kind, or refused by
         the check of the attribute.
     :raises AuthAttrRefusedError: policies of the attribute refuse it.
@@ -80,9 +79,7 @@ class AuthSetOwnAttrOperation(BaseOperation[AuthSetOwnAttrParameters, None]):
     async def _run(
         self, parameters: AuthSetOwnAttrParameters, metadata: OperationMetadata
     ) -> None:
-        caller = metadata.caller
-        if not isinstance(caller, AuthCaller):
-            raise AuthProfileNotFoundError.for_uid(caller.uid)
+        caller = get_signed_in(metadata)
         value = None if parameters.value is None else self.parent.take(parameters.value)
         await self.parent.set_value(caller.uid, value, metadata)
 

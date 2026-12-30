@@ -54,7 +54,7 @@ from ingots.defaults.operations import (
 from ingots.puer import Factory, Slot, Unit
 
 from ingot_auth.access.groups import AuthGroupsOwner
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import AuthCaller
 from ingot_auth.profiles.hashes import build_profile_hash
 from ingot_auth.step_up import AuthProofState
 from ingot_auth.storages import (
