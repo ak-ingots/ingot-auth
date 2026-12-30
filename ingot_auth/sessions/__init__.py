@@ -62,6 +62,7 @@ from ingot_auth.storages import (
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
     AuthSessionRecord,
+    AuthWriteConflictError,
 )
 from ingot_auth.tokens import build_token
 
@@ -287,20 +288,40 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             await callers.forget(session.token_hash, until)
 
     @t.final
-    async def change_callers(
-        self, uid: str
-    ) -> "AsyncIterator[contextlib.AbstractAsyncContextManager[None]]":
+    @contextlib.asynccontextmanager
+    async def change_callers(self, uid: str) -> "AsyncIterator[None]":
         """
         The transaction of a change of what the callers of a profile hold, a
-        membership of a group, run as those of
-        :meth:`~ingot_auth.storages.AuthStorage.transactions`: they are
-        forgotten, as :meth:`forget_callers` tells, before it commits and
-        after, so that a request cancelled at the commit leaves none of
-        before. Inside a transaction of the application, which commits later,
-        the application calls :meth:`forget_callers` after its commit.
+        membership of a group: they are forgotten, as :meth:`forget_callers`
+        tells, before it commits and after, so that a request cancelled at the
+        commit leaves none of before. Inside a transaction of the application,
+        which commits later, the application calls :meth:`forget_callers` after
+        its commit.
         """
-        async for transaction in self.project.auth.storage.transactions(owner=uid):
-            yield self._forget_within(transaction, uid)
+        async with self.project.auth.storage.transaction(owner=uid):
+            yield
+            await self.forget_callers(uid)
+        await self.forget_callers(uid)
+
+    @t.final
+    async def revoke(
+        self, uid: str, metadata: "OperationMetadata", *, kept: str | None = None
+    ) -> int:
+        """
+        Closes the open sessions of a profile, ``REVOKED``, but the one kept,
+        each recorded, all of them in one transaction: how many.
+        """
+        auth, revoked = self.project.auth, 0
+        async with auth.storage.transaction(owner=uid):
+            for session in await auth.storage.sessions.get_open(uid):
+                if session.uid == kept:
+                    continue
+                await self._close(session, AuthSessionCloseReason.REVOKED)
+                await auth.activities.record(
+                    self, session.uid, AuthActivityAction.REVOKE, metadata
+                )
+                revoked += 1
+        return revoked
 
     @t.final
     async def close(
@@ -324,6 +345,11 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
                 break
         else:
             raise AuthSessionNotFoundError.for_uid(session_uid)
+        await self._close(session, reason)
+
+    async def _close(
+        self, session: AuthSessionRecord, reason: AuthSessionCloseReason
+    ) -> None:
         try:
             await self.project.auth.storage.sessions.close(
                 session, reason, self._get_now()
@@ -354,9 +380,20 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
     async def _touch(
         self, session: AuthSessionRecord, now: datetime.datetime
     ) -> AuthSessionRecord:
-        """Writes the time a session is seen at, in the storage and the cache."""
+        """
+        Writes the time a session is seen at, in the storage and the cache; left
+        to the next request when another transaction has the profile, or in one of
+        the application, which may be of another owner.
+        """
+        storage = self.project.auth.storage
+        if storage.get_transaction() is not None:
+            return session
         try:
-            await self.project.auth.storage.sessions.touch(session.uid, now)
+            # a write out of it would fail the closing of the session
+            async with storage.transaction(owner=session.profile_uid, is_waiting=False):
+                await storage.sessions.touch(session.uid, now)
+        except AuthWriteConflictError:
+            return session
         except AuthSessionNotFoundError:
             await self._forget(session.token_hash)
             raise
@@ -381,30 +418,20 @@ class AuthSessionsUnit(AuthGroupsOwner, OperationsOwner, Unit):
             "the session %s expired, %s, run %s", session.uid, reason, metadata.run_uid
         )
         try:
-            async for transaction in auth.storage.transactions(
-                owner=session.profile_uid
+            async with auth.storage.transaction(
+                owner=session.profile_uid, is_waiting=False
             ):
-                async with transaction:
-                    await auth.storage.sessions.close(session, reason, now)
-                    await auth.activities.record(
-                        self,
-                        session.uid,
-                        AuthActivityAction.EXPIRE,
-                        metadata,
-                        context=AuthSessionExpired(reason=reason.value),
-                    )
-        except AuthSessionNotFoundError:
-            pass  # closed meanwhile, by another request
+                await auth.storage.sessions.close(session, reason, now)
+                await auth.activities.record(
+                    self,
+                    session.uid,
+                    AuthActivityAction.EXPIRE,
+                    metadata,
+                    context=AuthSessionExpired(reason=reason.value),
+                )
+        except AuthSessionNotFoundError, AuthWriteConflictError:
+            pass  # another request closes it, or the next one does
         await self._forget(session.token_hash)
-
-    @contextlib.asynccontextmanager
-    async def _forget_within(
-        self, transaction: "contextlib.AbstractAsyncContextManager[None]", uid: str
-    ) -> "AsyncIterator[None]":
-        async with transaction:
-            yield
-            await self.forget_callers(uid)
-        await self.forget_callers(uid)
 
     async def _forget(self, token_hash: str) -> None:
         """

@@ -125,9 +125,10 @@ class AuthNicknameMethod(BaseAuthMethod[AuthNicknameStart, None, None]):
             uid = await identities.find_uid(self.IDENTIFIER_KIND, nickname)
         except AuthIdentityNotFoundError:
             uid = None
-        if not await password.verify(password.normalize(parameters.password), uid):
+        secret = await password.match(password.normalize(parameters.password), uid)
+        if secret is None:
             raise AuthMethodRefusedError.create()
-        return AuthVerified(subject=nickname)
+        return AuthVerified(subject=nickname, verified_by=secret)
 
     def _normalize_nickname(self, nickname: str) -> str:
         return unicodedata.normalize("NFKC", nickname).casefold()

@@ -43,7 +43,6 @@ __all__ = (
     "AuthSliceNotFoundError",
     "AuthStorage",
     "AuthTransactionError",
-    "AuthTransactions",
     "AuthWriteConflictError",
     "AuthWeeklySlicing",
     "AuthYearlySlicing",
@@ -60,9 +59,11 @@ __all__ = (
 )
 
 import abc
+import asyncio
 import contextlib
 import contextvars
 import datetime
+import random
 import types
 import typing as t
 
@@ -122,7 +123,6 @@ from .sign_up import (
     AuthSignUpStorage,
     BaseAuthSignUpRecordsStorage,
 )
-from .transactions import AuthTransactions
 
 if t.TYPE_CHECKING:
     from collections.abc import AsyncIterator, Mapping
@@ -153,9 +153,9 @@ class AuthStorage(Unit):
     reach it with :meth:`get_transaction`.
     """
 
-    # in seconds, before each run again of a transaction on a conflict, the other
-    # one ending meanwhile: a backend whose transactions conflict sets its own
-    CONFLICT_DELAYS: t.ClassVar[tuple[float, ...]] = ()
+    # in seconds, before each try again to take a profile another transaction
+    # has: none, and a backend waits in its _begin() or refuses at once
+    LOCK_DELAYS: t.ClassVar[tuple[float, ...]] = ()
 
     # the project of the defaults of ingots: its events, which a transaction
     # holds; the storage depends on no other part of the auth
@@ -176,7 +176,7 @@ class AuthStorage(Unit):
         return _transactions.get().get(self)
 
     @t.final
-    async def begin(self, *, owner: str | None) -> None:
+    async def begin(self, *, owner: str | None, is_waiting: bool = True) -> None:
         """
         Begins a transaction of an owner in the current context, the uid of
         a profile, or ``None`` of the global data (ADR 0021): a storage of
@@ -186,14 +186,20 @@ class AuthStorage(Unit):
         till the data of the owners lives in regions. The slices of the
         archives are cut before it.
 
+        It takes the profile for itself till it ends: another one of the same
+        owner waits for a while, then is refused, at once if not
+        ``is_waiting``, so that what a transaction reads of its owner stays so
+        till its commit, and two never meet.
+
         :raises AuthTransactionError: one is begun already.
+        :raises AuthWriteConflictError: another one has the profile.
         """
         if self.get_transaction() is not None:
             raise AuthTransactionError.for_begun()
         now = self._get_now()
         for archive in (self.activities, self.sessions.closed):
             await archive.prepare(now)
-        transaction = await self._begin()
+        transaction = await self._take_owner(owner, is_waiting)
         _transactions.set({**_transactions.get(), self: transaction})
         set_owner((owner,))
 
@@ -219,18 +225,20 @@ class AuthStorage(Unit):
 
     @t.final
     @contextlib.asynccontextmanager
-    async def transaction(self, *, owner: str | None) -> "AsyncIterator[None]":
+    async def transaction(
+        self, *, owner: str | None, is_waiting: bool = True
+    ) -> "AsyncIterator[None]":
         """
         A transaction of an owner around a block, as :meth:`begin` tells:
         committed when the block ends, rolled back when it raises. Inside
         another, it is that one, of the same owner. It holds the events
         published in its block, ``project.events`` of ingots: they go once it
         commits, when the outermost hold ends, and are dropped when it rolls
-        back or fails to commit. Run once: :meth:`transactions` runs it again
-        on a conflict.
+        back or fails to commit.
 
         :raises AuthTransactionError: inside one of another owner.
-        :raises AuthWriteConflictError: another transaction writes the same.
+        :raises AuthWriteConflictError: another one has the profile, or a
+            write out of any met one of this.
         """
         if self.get_transaction() is not None:
             if (begun := get_owner()) is not None and begun[0] != owner:
@@ -238,7 +246,7 @@ class AuthStorage(Unit):
             yield
             return
         async with self.project.events.hold() as held:
-            await self.begin(owner=owner)
+            await self.begin(owner=owner, is_waiting=is_waiting)
             try:
                 yield
             except BaseException as error:
@@ -253,24 +261,19 @@ class AuthStorage(Unit):
                 self._raise_for_conflict(error)
                 raise
 
-    @t.final
-    def transactions(self, *, owner: str | None) -> AuthTransactions:
-        """
-        The transaction of an owner, run again on a conflict of its writes with
-        those of another, once after each of :attr:`CONFLICT_DELAYS`::
-
-            async for transaction in storage.transactions(owner=uid):
-                async with transaction:
-                    ...
-
-        The block starts anew each time, all it needs of the storage read in
-        it, and does nothing out of the storage which may not be done twice. It
-        is left by its end or an error alone, never by ``return`` nor
-        ``break``: a conflict at the commit would pass unseen, nothing kept.
-        Inside another transaction it is run once: whoever began that one runs
-        it again.
-        """
-        return AuthTransactions(self, owner)
+    async def _take_owner(self, owner: str | None, is_waiting: bool) -> object:
+        """Begins a transaction of the backend, again while another has its owner."""
+        delays = iter(self.LOCK_DELAYS if is_waiting else ())
+        while True:
+            try:
+                return await self._begin(owner)
+            except Exception as error:
+                if not self._is_conflict(error):
+                    raise
+                if (delay := next(delays, None)) is None:
+                    raise AuthWriteConflictError.create() from error
+            # about it, so that two which met do not meet again
+            await asyncio.sleep(delay * random.uniform(0.5, 1.5))
 
     def _raise_for_conflict(self, error: BaseException) -> None:
         if self._is_conflict(error):
@@ -278,15 +281,21 @@ class AuthStorage(Unit):
 
     def _is_conflict(self, error: BaseException) -> bool:
         """
-        Whether an error of the backend tells that a transaction failed on a
-        conflict with another, kept nothing, and may be run again; none does by
-        default. How many times it is, :attr:`CONFLICT_DELAYS` tells.
+        Whether an error of the backend tells that another writer has what a
+        transaction takes or writes, nothing of it kept; none does by default.
         """
         return False
 
     @abc.abstractmethod
-    async def _begin(self) -> object:
-        """Begins a transaction of the backend: what it keeps of it."""
+    async def _begin(self, owner: str | None) -> object:
+        """
+        Begins a transaction of the backend and takes the profile of its owner,
+        if any, till its end, whatever ends it: a lock of the backend itself, a
+        write in the document of the profile, ``SELECT ... FOR UPDATE``, never a
+        mark which a process killed would leave. Gives what the backend keeps of
+        it; raises, nothing begun, what :meth:`_is_conflict` tells when another
+        transaction has the profile.
+        """
         raise NotImplementedError(f"{type(self).__qualname__}._begin")
 
     @abc.abstractmethod

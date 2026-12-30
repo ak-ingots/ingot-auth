@@ -105,13 +105,12 @@ class AuthSessionsStorage(Unit):
             # the slice of its closing, before the transaction, as begin()
             # prepares the one of now alone
             await self.closed.prepare(closed_at)
-        async for transaction in self.parent.transactions(owner=session.profile_uid):
-            async with transaction:
-                session = await self._take(session.uid)
-                closed = dataclasses.replace(
-                    session, closed_at=closed_at, close_reason=reason
-                )
-                await self.closed.append(closed_at, closed)
+        async with self.parent.transaction(owner=session.profile_uid):
+            session = await self._take(session.uid)
+            closed = dataclasses.replace(
+                session, closed_at=closed_at, close_reason=reason
+            )
+            await self.closed.append(closed_at, closed)
 
     @abc.abstractmethod
     async def _open(self, session: AuthSessionRecord) -> None:

@@ -24,8 +24,6 @@ from ingot_auth.storages import (
     AuthActivityAction,
     AuthSecretChangedError,
     AuthSecretNotFoundError,
-    AuthSessionCloseReason,
-    AuthSessionNotFoundError,
 )
 
 from .errors import AuthPasswordRefusedError
@@ -117,26 +115,14 @@ class AuthChangePasswordOperation(
         hashed = await password.hash(new)
         sessions = auth.sessions
         try:
-            async for transaction in storage.transactions(owner=caller.uid):
-                async with transaction:
-                    revoked = 0
-                    await storage.profiles.secrets.replace(caller.uid, secret, hashed)
-                    await auth.activities.record(
-                        password, caller.uid, AuthActivityAction.UPDATE, metadata
-                    )
-                    for session in await storage.sessions.get_open(caller.uid):
-                        if session.uid == caller.session_uid:
-                            continue
-                        try:
-                            await sessions.close(
-                                caller.uid, session.uid, AuthSessionCloseReason.REVOKED
-                            )
-                        except AuthSessionNotFoundError:
-                            continue  # closed meanwhile, by another request
-                        await auth.activities.record(
-                            sessions, session.uid, AuthActivityAction.REVOKE, metadata
-                        )
-                        revoked += 1
+            async with storage.transaction(owner=caller.uid):
+                await storage.profiles.secrets.replace(caller.uid, secret, hashed)
+                await auth.activities.record(
+                    password, caller.uid, AuthActivityAction.UPDATE, metadata
+                )
+                revoked = await sessions.revoke(
+                    caller.uid, metadata, kept=caller.session_uid
+                )
         except AuthSecretChangedError:
             raise AuthPasswordRefusedError.create() from None
         event = AuthPasswordChanged(

@@ -54,12 +54,13 @@ class AuthMongoDbStorage(AuthStorage):
     The storage of the auth in MongoDB. A transaction is one of a session of
     the client of :meth:`_get_client`, which the storages pass to their
     queries: MongoDB takes transactions on a replica set only, of one node
-    for the tests. The server fails a transaction that writes what another
-    one does: a conflict, on which :meth:`transactions` runs it again.
+    for the tests. It takes the profile of its owner by a write in its
+    document: the server refuses that of a second one at once, and frees the
+    profile with the transaction, by itself when the process is gone, after
+    ``transactionLifetimeLimitSeconds``.
     """
 
-    # measured: ten calls at once writing one profile are all kept
-    CONFLICT_DELAYS = (0.05, 0.15, 0.4)
+    LOCK_DELAYS = (0.05, 0.15, 0.4)
 
     project: "MongoDbProject"
 
@@ -70,7 +71,7 @@ class AuthMongoDbStorage(AuthStorage):
     activities = Slot(AuthMongoDbActivitiesStorage)
 
     @t.override
-    async def _begin(self) -> object:
+    async def _begin(self, owner: str | None) -> object:
         # a transaction sees the collections there were when it began: those
         # the storages create on their first use are created before it
         for path, slot in type(self).slots_walk():
@@ -81,7 +82,13 @@ class AuthMongoDbStorage(AuthStorage):
                 )._mongodb_get_collection()
         client = await self._get_client()
         session = client.client.start_session()
-        await session.start_transaction()
+        try:
+            await session.start_transaction()
+            if owner is not None:
+                await self.profiles._mongodb_lock(owner, session)
+        except BaseException:
+            await session.end_session()  # and aborts it
+            raise
         return session
 
     @t.override

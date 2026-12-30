@@ -29,6 +29,8 @@ from .secrets import AuthMongoDbSecretsStorage
 if t.TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from pymongo.asynchronous.client_session import AsyncClientSession
+
     from ingot_auth.attrs import AuthAttrValue
 
 
@@ -58,6 +60,18 @@ class AuthMongoDbProfilesStorage(AuthMongoDbCollectionMixin, AuthProfilesStorage
             )
         except DuplicateKeyError as error:
             raise AuthProfileConflictError.for_uid(profile.uid) from error
+
+    @t.final
+    async def _mongodb_lock(self, uid: str, session: "AsyncClientSession") -> None:
+        """
+        Takes a profile for the transaction of a session: a write that changes
+        its document, as the server skips one that changes nothing. A profile
+        its sign-up creates has none yet, nor another transaction.
+        """
+        collection = await self._mongodb_get_collection()
+        await collection.update_one(
+            {"_id": uid}, {"$inc": {"locks": 1}}, session=session
+        )
 
     @t.override
     async def _get_secrets(self, uid: str) -> AuthProfileSecrets:

@@ -73,7 +73,7 @@ class AuthPassword(OperationsOwner, Unit):
     The password of a profile, normalized to NFKC first. A method of a password
     checks a new one by :attr:`policies_set` and keeps its :meth:`hash` as the
     secret of the profile; a sign-in finds the profile by the identifier and
-    :meth:`verify` the password against its secret. A profile not found, or
+    :meth:`match` the password against its secret. A profile not found, or
     with no secret, is verified against a hash of nothing all the same, so
     that the time of the refusal tells nothing of it.
 
@@ -138,6 +138,15 @@ class AuthPassword(OperationsOwner, Unit):
         Whether a password normalized is that of the profile of a uid; with no
         uid, or no secret of the profile, ``False`` in the same time.
         """
+        return await self.match(password, uid) is not None
+
+    @t.final
+    async def match(self, password: str, uid: str | None) -> str | None:
+        """
+        As :meth:`verify`, the secret of the profile the password is of, or
+        ``None``: what a sign-in is verified by,
+        :attr:`~ingot_auth.methods.AuthVerified.verified_by`.
+        """
         secret: str | None = None
         if uid is not None:
             try:
@@ -147,18 +156,20 @@ class AuthPassword(OperationsOwner, Unit):
         # verified first: no uid is verified against a dummy all the same
         is_verified = await self._verify_secret(password, secret)
         if uid is None or not is_verified:
-            return False
+            return None
         assert secret is not None
         if self.hasher_default.needs_rehash(secret):
             # the default of today and its cost, as OWASP upgrades a work factor
             secrets = self.project.auth.storage.profiles.secrets
             try:
-                await secrets.replace(uid, secret, await self.hash(password))
+                hashed = await self.hash(password)
+                await secrets.replace(uid, secret, hashed)
             except AuthSecretChangedError:
                 # changed by its user, or hashed again by another sign-in:
                 # this password is that of the secret of now, or no more
-                return await self.verify(password, uid)
-        return True
+                return await self.match(password, uid)
+            return hashed
+        return secret
 
     @t.final
     async def _verify_secret(self, password: str, secret: str | None) -> bool:

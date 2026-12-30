@@ -10,6 +10,7 @@ import datetime
 import os
 import typing as t
 import unittest
+from unittest import mock
 
 from ingot_pymongo import MongoDbProject
 from ingot_pymongo.logging import MongoDbLoggingUnit
@@ -29,6 +30,7 @@ from ingot_auth.contrib.caches.memory import AuthMemoryCache
 from ingot_auth.contrib.storages.mongodb import (
     AuthMongoDbActivitiesStorage,
     AuthMongoDbClosedSessionsStorage,
+    AuthMongoDbProfilesStorage,
     AuthMongoDbSessionsStorage,
     AuthMongoDbStorage,
 )
@@ -174,6 +176,9 @@ class MongoDbOperationsTestCase(OperationsMixin, ServerMixin, ProjectTestCase):
         await super().asyncSetUp()
         self.project = await self.create_project()
         self.sessions = self.project.auth.sessions
+        await self.project.auth.storage.profiles.create(
+            AuthProfile(uid="a1", created_at=NOW)
+        )
 
     async def test_every_session_is_revoked_though_another_request_closes_them(
         self,
@@ -197,9 +202,6 @@ class MongoDbOperationsTestCase(OperationsMixin, ServerMixin, ProjectTestCase):
 
     async def test_a_membership_added_twice_at_once_is_kept(self) -> None:
         members = self.project.auth.access.members
-        await self.project.auth.storage.profiles.create(
-            AuthProfile(uid="a1", created_at=NOW)
-        )
         for group in ("auth.sessions.grp_admins", "auth.activities.grp_auditors"):
             membership = AuthMembership(group=group, profile_uid="a1")
             await asyncio.gather(
@@ -207,6 +209,43 @@ class MongoDbOperationsTestCase(OperationsMixin, ServerMixin, ProjectTestCase):
             )
             groups = await self.run_operation(members.op_list_groups, "a1")
             self.assertIn(group, groups)
+
+
+class MongoDbLockTestCase(ServerMixin, ProjectTestCase):
+    async def test_a_begin_cancelled_leaves_the_profile_free(self) -> None:
+        project = await self.create_project()
+        storage = project.auth.storage
+        await storage.profiles.create(AuthProfile(uid="a1", created_at=NOW))
+        lock = AuthMongoDbProfilesStorage._mongodb_lock
+
+        async def lock_cancelled(*args: t.Any) -> None:
+            await lock(*args)
+            raise asyncio.CancelledError
+
+        with (
+            mock.patch.object(
+                AuthMongoDbProfilesStorage, "_mongodb_lock", lock_cancelled
+            ),
+            self.assertRaises(asyncio.CancelledError),
+        ):
+            await storage.begin(owner="a1")
+        async with storage.transaction(owner="a1", is_waiting=False):
+            pass
+
+    async def test_an_identity_refused_for_another_reason_is_no_conflict(self) -> None:
+        project = await self.create_project()
+        collection = mock.AsyncMock()
+        collection.insert_one.side_effect = OperationFailure("a document refused", 121)
+        identities = project.auth.storage.profiles.identities
+        with (
+            mock.patch.object(
+                type(identities), "_mongodb_get_collection", return_value=collection
+            ),
+            self.assertRaises(OperationFailure),
+        ):
+            await identities.create(
+                AuthIdentity(kind="nickname", value="al", profile_uid="a1")
+            )
 
 
 class MongoDbQueriesTestCase(ServerMixin, ProjectTestCase):

@@ -4,7 +4,7 @@ __all__ = ("AuthMongoDbIdentitiesStorage",)
 
 import typing as t
 
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import DuplicateKeyError, OperationFailure
 
 from ingot_auth.storages import (
     AuthIdentity,
@@ -19,6 +19,9 @@ if t.TYPE_CHECKING:
     from pymongo.asynchronous.collection import AsyncCollection
 
     from ..collection import Document
+
+WRITE_CONFLICT: t.Final = 112
+"""The code of the server of a write another transaction makes."""
 
 
 class AuthMongoDbIdentitiesStorage(
@@ -45,6 +48,11 @@ class AuthMongoDbIdentitiesStorage(
             )
         except DuplicateKeyError as error:
             raise AuthIdentityConflictError.for_kind(identity.kind) from error
+        except OperationFailure as error:
+            if error.code == WRITE_CONFLICT:
+                # another transaction, of another profile, binds it right now
+                raise AuthIdentityConflictError.for_kind(identity.kind) from error
+            raise
 
     @t.override
     async def _find_uid(self, kind: str, value: str) -> str:

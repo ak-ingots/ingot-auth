@@ -18,6 +18,7 @@ from ingot_auth.storages import (
     AuthSignUpRecord,
     AuthSignUpRecordNotFoundError,
     AuthTransactionError,
+    AuthWriteConflictError,
 )
 
 from .activities import create_record
@@ -161,12 +162,11 @@ class AuthStorageTransactionsContract(BaseAuthContract):
         await self.prepare()
 
         async def bind(kind: str, uid: str) -> None:
-            async for transaction in storage.transactions(owner=uid):
-                async with transaction:
-                    await storage.profiles.create(AuthProfile(uid=uid, created_at=NOW))
-                    await storage.profiles.identities.create(
-                        AuthIdentity(kind=kind, value="same", profile_uid=uid)
-                    )
+            async with storage.transaction(owner=uid):
+                await storage.profiles.create(AuthProfile(uid=uid, created_at=NOW))
+                await storage.profiles.identities.create(
+                    AuthIdentity(kind=kind, value="same", profile_uid=uid)
+                )
 
         for number in range(5):
             kind = f"kind-{number}"
@@ -185,11 +185,10 @@ class AuthStorageTransactionsContract(BaseAuthContract):
         await self.prepare()
 
         async def close(session: AuthSessionRecord) -> None:
-            async for transaction in storage.transactions(owner="a1"):
-                async with transaction:
-                    await storage.sessions.close(
-                        session, AuthSessionCloseReason.REVOKED, NOW
-                    )
+            async with storage.transaction(owner="a1"):
+                await storage.sessions.close(
+                    session, AuthSessionCloseReason.REVOKED, NOW
+                )
 
         for number in range(5):
             session = create_session(f"at-once-{number}", f"at-once-{number}")
@@ -201,6 +200,39 @@ class AuthStorageTransactionsContract(BaseAuthContract):
                 [type(outcome) for outcome in outcomes],
                 [type(None), AuthSessionNotFoundError],
             )
+
+    async def test_a_profile_is_of_one_transaction_at_a_time(self) -> None:
+        """Another one waits for it, or is refused; that of another does not."""
+        storage = self.project.auth.storage
+        await self.prepare()
+        await storage.profiles.create(AuthProfile(uid="b2", created_at=NOW))
+        taken, go = asyncio.Event(), asyncio.Event()
+
+        async def hold() -> None:
+            async with storage.transaction(owner="a1"):
+                taken.set()
+                await go.wait()
+                await storage.profiles.secrets.put("a1", "hash-2")
+
+        async def read(owner: str) -> str:
+            async with storage.transaction(owner=owner):
+                return await storage.profiles.secrets.get("a1")
+
+        async with asyncio.timeout(TIMEOUT), asyncio.TaskGroup() as tasks:
+            tasks.create_task(hold())
+            await taken.wait()
+            self.assertEqual(await read("b2"), "hash-1")
+            with self.assertRaises(AuthWriteConflictError):
+                await read("a1")
+            waiting = tasks.create_task(read("a1"))
+            await asyncio.sleep(0)
+            go.set()
+        self.assertEqual(waiting.result(), "hash-2")
+        # freed by a rollback too
+        with self.assertRaises(LookupError):
+            async with storage.transaction(owner="a1"):
+                raise LookupError
+        self.assertEqual(await read("a1"), "hash-2")
 
     async def test_a_transaction_begins_with_the_slices_of_now(self) -> None:
         storage = self.project.auth.storage
