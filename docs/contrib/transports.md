@@ -169,6 +169,7 @@ uv add 'ingot-auth[starlette]'
 | `AuthStarletteOwnSessionsEndpoint` | `GET /v1/ownSessions`, `POST /v1/ownSessions/{session_uid}:revoke`, `POST /v1/ownSessions:revokeOthers`, the sessions of the caller's own |
 | `AuthStarletteOwnProfileEndpoint` | `GET /v1/ownProfile`, the profile of the caller, its permissions, its step-up and its hash |
 | `AuthStarletteOwnProfileAttrsEndpoint` | `POST /v1/ownProfile/attrs:set`, an attribute of the profile of the caller |
+| `AuthStarlettePasswordEndpoint` | `POST /v1/ownPassword:change`, the password of the caller |
 | `AuthStarletteOwnPinEndpoint` | `POST /v1/ownPin:set`, `POST /v1/ownPin:change`, `POST /v1/ownPin:delete`, the PIN of the caller, of a project that takes it |
 
 The version in a route is that of the service, not of the API as a whole:

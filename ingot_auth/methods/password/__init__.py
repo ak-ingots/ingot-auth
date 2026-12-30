@@ -9,9 +9,9 @@ its slot ``hasher_default`` and verified by the one of its slots
 """
 
 __all__ = (
-    "AuthChangePasswordOperation",
-    "AuthChangePasswordParameters",
-    "AuthChangePasswordResult",
+    "AuthChangeOwnPasswordOperation",
+    "AuthChangeOwnPasswordParameters",
+    "AuthChangeOwnPasswordResult",
     "AuthHasIdentifiers",
     "AuthMailPasswordChangedOperation",
     "AuthPassword",
@@ -46,9 +46,9 @@ from ingot_auth.storages import AuthSecretChangedError, AuthSecretNotFoundError
 from .errors import AuthPasswordRefusedError
 from .hashers import BaseAuthPasswordHasher
 from .operations import (
-    AuthChangePasswordOperation,
-    AuthChangePasswordParameters,
-    AuthChangePasswordResult,
+    AuthChangeOwnPasswordOperation,
+    AuthChangeOwnPasswordParameters,
+    AuthChangeOwnPasswordResult,
     AuthMailPasswordChangedOperation,
     AuthPasswordChanged,
 )
@@ -87,7 +87,7 @@ class AuthPassword(OperationsOwner, Unit):
     another library comes in a slot of its own.
 
     A user changes its password in a session, the old one given,
-    :attr:`op_change`, the new one checked by :attr:`policies_change`, the
+    :attr:`op_change_own`, the new one checked by :attr:`policies_change`, the
     classes of ``policies_set`` by default: a subclass changing one changes
     the other too. The change is the event :attr:`ev_changed`, whose
     subscriber of the core mails the user, :meth:`_build_changed_mail`
@@ -102,7 +102,7 @@ class AuthPassword(OperationsOwner, Unit):
         grants the change of the own password.
         """
 
-        CAN_CHANGE = 1 << 0
+        CAN_CHANGE_OWN = 1 << 0
 
     project: "AuthProject"
     permissions = PermissionsSlot(Flags)
@@ -113,7 +113,7 @@ class AuthPassword(OperationsOwner, Unit):
     policies_set = AuthPasswordSetPolicies(AuthPasswordLengthPolicy)
     policies_change = AuthPasswordSetPolicies(AuthPasswordLengthPolicy)
 
-    op_change = Factory(AuthChangePasswordOperation)
+    op_change_own = Factory(AuthChangeOwnPasswordOperation)
 
     ev_changed = Factories[BaseOperation[AuthPasswordChanged, None]](
         AuthMailPasswordChangedOperation

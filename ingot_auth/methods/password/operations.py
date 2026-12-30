@@ -4,9 +4,9 @@ the mail telling it, the subscriber the core declares.
 """
 
 __all__ = (
-    "AuthChangePasswordOperation",
-    "AuthChangePasswordParameters",
-    "AuthChangePasswordResult",
+    "AuthChangeOwnPasswordOperation",
+    "AuthChangeOwnPasswordParameters",
+    "AuthChangeOwnPasswordResult",
     "AuthMailPasswordChangedOperation",
     "AuthPasswordChanged",
 )
@@ -47,7 +47,7 @@ class AuthPasswordChanged:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class AuthChangePasswordParameters:
+class AuthChangeOwnPasswordParameters:
     """The old password and the new one: neither in its ``repr``."""
 
     old: str = field(repr=False)
@@ -55,14 +55,14 @@ class AuthChangePasswordParameters:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class AuthChangePasswordResult:
+class AuthChangeOwnPasswordResult:
     """How many other sessions of the profile the change closed."""
 
     revoked: int
 
 
-class AuthChangePasswordOperation(
-    BaseOperation[AuthChangePasswordParameters, AuthChangePasswordResult]
+class AuthChangeOwnPasswordOperation(
+    BaseOperation[AuthChangeOwnPasswordParameters, AuthChangeOwnPasswordResult]
 ):
     """
     Changes the password of the caller, in its session, the old one given:
@@ -83,12 +83,12 @@ class AuthChangePasswordOperation(
     @t.override
     def _get_permissions(self) -> Permissions:
         permissions = self.parent.permissions
-        return permissions(permissions.flags.CAN_CHANGE)
+        return permissions(permissions.flags.CAN_CHANGE_OWN)
 
     @t.override
     async def _run(
-        self, parameters: AuthChangePasswordParameters, metadata: OperationMetadata
-    ) -> AuthChangePasswordResult:
+        self, parameters: AuthChangeOwnPasswordParameters, metadata: OperationMetadata
+    ) -> AuthChangeOwnPasswordResult:
         caller = get_signed_in(metadata)
         password, auth = self.parent, self.project.auth
         storage = auth.storage
@@ -129,7 +129,7 @@ class AuthChangePasswordOperation(
             changed_at=sessions._get_now(),
         )
         self.project.events.publish(password.ev_changed, event, metadata)
-        return AuthChangePasswordResult(revoked=revoked)
+        return AuthChangeOwnPasswordResult(revoked=revoked)
 
 
 class AuthMailPasswordChangedOperation(BaseOperation[AuthPasswordChanged, None]):

@@ -24,19 +24,21 @@ class AuthStarlettePasswordEndpoint(AuthPasswordRpc, BaseAuthStarletteEndpoint):
     """
     The change of the password of the caller of the token, of
     :class:`~ingot_auth.api.AuthPasswordRpc`, ``Authorization: Bearer
-    <token>``: ``POST /v1/methods/password:change``.
+    <token>``: ``POST /v1/ownPassword:change``.
     """
 
     project: "AuthProject"
 
-    async def change_password(
-        self, message: password_pb2.ChangePasswordRequest, request: Request
-    ) -> password_pb2.ChangePasswordResponse:
-        return await self.rpc_change_password(message, self.get_rpc_context(request))
+    async def change_own_password(
+        self, message: password_pb2.ChangeOwnPasswordRequest, request: Request
+    ) -> password_pb2.ChangeOwnPasswordResponse:
+        return await self.rpc_change_own_password(
+            message, self.get_rpc_context(request)
+        )
 
     @t.override
     def _iter_rpcs(self) -> "Iterator[StarletteProtobufRpc]":
         methods = SERVICE.methods_by_name
         yield StarletteProtobufRpc(
-            method=methods["ChangePassword"], handler=self.change_password
+            method=methods["ChangeOwnPassword"], handler=self.change_own_password
         )

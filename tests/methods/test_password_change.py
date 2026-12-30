@@ -28,7 +28,7 @@ from ingot_auth.methods import (
 )
 from ingot_auth.methods.nickname import AuthNicknameStart
 from ingot_auth.methods.password import (
-    AuthChangePasswordParameters,
+    AuthChangeOwnPasswordParameters,
     AuthPassword,
     AuthPasswordChanged,
     AuthPasswordLengthPolicy,
@@ -94,8 +94,8 @@ class ChangePasswordBase(
     ) -> int:
         """Changes it, giving how many sessions it closed."""
         result = await self.run_operation(
-            self.password.op_change,
-            AuthChangePasswordParameters(old=old, new=new),
+            self.password.op_change_own,
+            AuthChangeOwnPasswordParameters(old=old, new=new),
             caller or self.caller,
         )
         return int(result.revoked)
@@ -188,8 +188,8 @@ class ChangePasswordTestCase(ChangePasswordBase):
 
     async def test_a_change_needs_its_flag_and_a_session(self) -> None:
         self.assertEqual(
-            self.password.op_change().get_permissions(),
-            masks(AuthPassword.Flags.CAN_CHANGE),
+            self.password.op_change_own().get_permissions(),
+            masks(AuthPassword.Flags.CAN_CHANGE_OWN),
         )
         with self.assertRaises(AuthNotSignedInError):
             await self.change(caller=ROOT)
@@ -233,7 +233,7 @@ class ChangePasswordTestCase(ChangePasswordBase):
                 await self.change()
             await self.get_mails()
         shown = "\n".join(logs.output)
-        self.assertIn("AuthChangePasswordParameters()", shown)
+        self.assertIn("AuthChangeOwnPasswordParameters()", shown)
         for secret in (OLD, NEW, "alice", "a1@example.com"):
             self.assertNotIn(secret, shown)
 

@@ -4,7 +4,7 @@ __all__ = ("AuthPasswordRpc",)
 
 import typing as t
 
-from ingot_auth.methods.password import AuthChangePasswordParameters
+from ingot_auth.methods.password import AuthChangeOwnPasswordParameters
 
 from ...base import AuthSessionRpc
 from .v1 import password_pb2
@@ -17,14 +17,14 @@ class AuthPasswordRpc(AuthSessionRpc):
     """The change of the password of the caller, in the session of its token."""
 
     @t.final
-    async def rpc_change_password(
+    async def rpc_change_own_password(
         self,
-        request: password_pb2.ChangePasswordRequest,
+        request: password_pb2.ChangeOwnPasswordRequest,
         context: "BaseAuthRpcContext",
-    ) -> password_pb2.ChangePasswordResponse:
-        parameters = AuthChangePasswordParameters(
+    ) -> password_pb2.ChangeOwnPasswordResponse:
+        parameters = AuthChangeOwnPasswordParameters(
             old=request.old_password, new=request.new_password
         )
-        factory = self.project.auth.methods.password.op_change
+        factory = self.project.auth.methods.password.op_change_own
         result = await self.rpc_run_operation(factory, parameters, context)
-        return password_pb2.ChangePasswordResponse(revoked_count=result.revoked)
+        return password_pb2.ChangeOwnPasswordResponse(revoked_count=result.revoked)

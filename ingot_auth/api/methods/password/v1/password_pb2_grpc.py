@@ -36,10 +36,10 @@ class PasswordStub:
         Args:
             channel: A grpc.Channel.
         """
-        self.ChangePassword = channel.unary_unary(
-                '/ingot_auth.api.methods.password.v1.Password/ChangePassword',
-                request_serializer=ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangePasswordRequest.SerializeToString,
-                response_deserializer=ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangePasswordResponse.FromString,
+        self.ChangeOwnPassword = channel.unary_unary(
+                '/ingot_auth.api.methods.password.v1.Password/ChangeOwnPassword',
+                request_serializer=ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangeOwnPasswordRequest.SerializeToString,
+                response_deserializer=ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangeOwnPasswordResponse.FromString,
                 _registered_method=True)
 
 
@@ -48,8 +48,8 @@ class PasswordServicer:
     password share: its change, in the session of the token of a call.
     """
 
-    def ChangePassword(self, request, context):
-        """Requires PERMISSION_CAN_CHANGE. The old password verified, the new one
+    def ChangeOwnPassword(self, request, context):
+        """Requires PERMISSION_CAN_CHANGE_OWN. The old password verified, the new one
         checked by its policies; the other sessions of the profile closed, this
         one kept; the user told. A wrong old password is PERMISSION_DENIED of
         the reason PASSWORD_REFUSED, the session kept.
@@ -61,10 +61,10 @@ class PasswordServicer:
 
 def add_PasswordServicer_to_server(servicer, server):
     rpc_method_handlers = {
-            'ChangePassword': grpc.unary_unary_rpc_method_handler(
-                    servicer.ChangePassword,
-                    request_deserializer=ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangePasswordRequest.FromString,
-                    response_serializer=ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangePasswordResponse.SerializeToString,
+            'ChangeOwnPassword': grpc.unary_unary_rpc_method_handler(
+                    servicer.ChangeOwnPassword,
+                    request_deserializer=ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangeOwnPasswordRequest.FromString,
+                    response_serializer=ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangeOwnPasswordResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -80,7 +80,7 @@ class Password:
     """
 
     @staticmethod
-    def ChangePassword(request,
+    def ChangeOwnPassword(request,
             target,
             options=(),
             channel_credentials=None,
@@ -93,9 +93,9 @@ class Password:
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/ingot_auth.api.methods.password.v1.Password/ChangePassword',
-            ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangePasswordRequest.SerializeToString,
-            ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangePasswordResponse.FromString,
+            '/ingot_auth.api.methods.password.v1.Password/ChangeOwnPassword',
+            ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangeOwnPasswordRequest.SerializeToString,
+            ingot__auth_dot_api_dot_methods_dot_password_dot_v1_dot_password__pb2.ChangeOwnPasswordResponse.FromString,
             options,
             channel_credentials,
             insecure,

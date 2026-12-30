@@ -119,7 +119,7 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
   the methods, not a method. Its hash is the secret of the uid
   (`storages/profiles/secrets.py`). `policies_set` checks a new one, the
   length of OWASP by default (`AuthPasswordLengthPolicy`); `AuthPwnedPolicy`
-  of `contrib/policies/` refuses a leaked one. `op_change` changes it, the old
+  of `contrib/policies/` refuses a leaked one. `op_change_own` changes it, the old
   one given, the other sessions closed, then publishes `ev_changed`.
 - `policies/`: rules a value is checked against, each an operation taking a
   part of its parameters by a protocol, raising `AuthPolicyViolationError`

@@ -35,8 +35,8 @@ class PasswordStub:
     def __new__(cls, channel: _grpc.Channel) -> _Self: ...
     @_typing.overload
     def __new__(cls, channel: _aio.Channel) -> PasswordAsyncStub: ...
-    ChangePassword: _grpc.UnaryUnaryMultiCallable[_password_pb2.ChangePasswordRequest, _password_pb2.ChangePasswordResponse]
-    """Requires PERMISSION_CAN_CHANGE. The old password verified, the new one
+    ChangeOwnPassword: _grpc.UnaryUnaryMultiCallable[_password_pb2.ChangeOwnPasswordRequest, _password_pb2.ChangeOwnPasswordResponse]
+    """Requires PERMISSION_CAN_CHANGE_OWN. The old password verified, the new one
     checked by its policies; the other sessions of the profile closed, this
     one kept; the user told. A wrong old password is PERMISSION_DENIED of
     the reason PASSWORD_REFUSED, the session kept.
@@ -49,8 +49,8 @@ class PasswordAsyncStub(PasswordStub):
     """
 
     def __init__(self, channel: _aio.Channel) -> None: ...
-    ChangePassword: _aio.UnaryUnaryMultiCallable[_password_pb2.ChangePasswordRequest, _password_pb2.ChangePasswordResponse]  # type: ignore[assignment]
-    """Requires PERMISSION_CAN_CHANGE. The old password verified, the new one
+    ChangeOwnPassword: _aio.UnaryUnaryMultiCallable[_password_pb2.ChangeOwnPasswordRequest, _password_pb2.ChangeOwnPasswordResponse]  # type: ignore[assignment]
+    """Requires PERMISSION_CAN_CHANGE_OWN. The old password verified, the new one
     checked by its policies; the other sessions of the profile closed, this
     one kept; the user told. A wrong old password is PERMISSION_DENIED of
     the reason PASSWORD_REFUSED, the session kept.
@@ -62,12 +62,12 @@ class PasswordServicer(metaclass=_abc_1.ABCMeta):
     """
 
     @_abc_1.abstractmethod
-    def ChangePassword(
+    def ChangeOwnPassword(
         self,
-        request: _password_pb2.ChangePasswordRequest,
+        request: _password_pb2.ChangeOwnPasswordRequest,
         context: _ServicerContext,
-    ) -> _typing.Union[_password_pb2.ChangePasswordResponse, _abc.Awaitable[_password_pb2.ChangePasswordResponse]]:
-        """Requires PERMISSION_CAN_CHANGE. The old password verified, the new one
+    ) -> _typing.Union[_password_pb2.ChangeOwnPasswordResponse, _abc.Awaitable[_password_pb2.ChangeOwnPasswordResponse]]:
+        """Requires PERMISSION_CAN_CHANGE_OWN. The old password verified, the new one
         checked by its policies; the other sessions of the profile closed, this
         one kept; the user told. A wrong old password is PERMISSION_DENIED of
         the reason PASSWORD_REFUSED, the session kept.

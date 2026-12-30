@@ -66,7 +66,7 @@ class AuthSignedInGroup(AuthGroup):
             | sessions(sessions.flags.CAN_LIST_OWN, sessions.flags.CAN_REVOKE_OWN)
             | profiles(profiles.flags.CAN_READ_OWN)
             | auth.profiles.get_signed_in_permissions()
-            | password(password.flags.CAN_CHANGE)
+            | password(password.flags.CAN_CHANGE_OWN)
             | auth.step_up.get_signed_in_permissions()
         )
 
