@@ -9,6 +9,8 @@ __all__ = (
 
 import typing as t
 
+from ingot_auth.callers import AuthCaller
+
 if t.TYPE_CHECKING:
     from ingots.defaults.operations import BaseOperation, Caller
     from ingots.puer import BoundFactory
@@ -29,9 +31,10 @@ class AuthRpc:
     servicer of gRPC and the endpoint of HTTP alike: an RPC turns its
     request, a message, into the parameters of an operation and the result
     into its reply, nothing else. The operation runs by
-    :meth:`rpc_run_operation` for the caller of :meth:`_rpc_get_caller`, that
-    of the auth, ``auth.system``, here, whatever the call bears: what is open
-    to anyone, the metadata, the flows.
+    :meth:`rpc_run_operation` for the caller :meth:`rpc_authenticate` tells, by
+    the hook :meth:`_rpc_authenticate`: that of the auth, ``auth.system``,
+    here, whatever the call bears, what is open to anyone, the metadata, the
+    flows.
     """
 
     project: "AuthProject"
@@ -46,12 +49,23 @@ class AuthRpc:
         """Runs an operation for the caller of a call."""
         operations = self.project.operations
         metadata = operations.create_metadata(
-            caller=await self._rpc_get_caller(context)
+            caller=await self.rpc_authenticate(context)
         )
         return await operations.runner.run(factory, parameters, metadata)
 
-    async def _rpc_get_caller(self, context: "BaseAuthRpcContext") -> "Caller":
-        """The caller of a call: that of the auth, ``auth.system``, here."""
+    @t.final
+    async def rpc_authenticate(self, context: "BaseAuthRpcContext") -> "Caller":
+        """
+        Authenticates a call: its caller, the hash of the profile of one signed
+        in told in the reply.
+        """
+        caller = await self._rpc_authenticate(context)
+        if isinstance(caller, AuthCaller):
+            context.set_profile_hash(caller.profile_hash)
+        return caller
+
+    async def _rpc_authenticate(self, context: "BaseAuthRpcContext") -> "Caller":
+        """The caller of a call, by what it bears: ``auth.system`` here."""
         return self.project.auth.get_caller()
 
 
@@ -65,7 +79,7 @@ class AuthSessionRpc(AuthRpc):
     """
 
     @t.override
-    async def _rpc_get_caller(self, context: "BaseAuthRpcContext") -> "Caller":
+    async def _rpc_authenticate(self, context: "BaseAuthRpcContext") -> "Caller":
         """
         :raises AuthSessionNotFoundError: no open session has the token.
         :raises AuthSessionExpiredError: its session expired, closed now.
@@ -76,10 +90,8 @@ class AuthSessionRpc(AuthRpc):
         # overrides this hook
         token = parse_bearer_token(context.get_metadata("authorization"))
         if token is None:
-            return await super()._rpc_get_caller(context)
-        caller = await self.project.auth.sessions.authenticate(token)
-        context.set_profile_hash(caller.profile_hash)
-        return caller
+            return await super()._rpc_authenticate(context)
+        return await self.project.auth.sessions.authenticate(token)
 
 
 def parse_bearer_token(authorization: str | None) -> str | None:

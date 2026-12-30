@@ -3,6 +3,7 @@
 import grpc
 
 from ingot_auth.api import PROFILE_HASH_KEY
+from ingot_auth.api.access.groups.v1 import groups_pb2
 from ingot_auth.api.attrs.v1 import attrs_pb2
 from ingot_auth.api.metadata.v1 import metadata_pb2
 from ingot_auth.api.profiles.attrs.v1 import attrs_pb2 as profile_attrs_pb2
@@ -52,6 +53,25 @@ class ProfilesTestCase(GrpcTestCase):
             (before.permissions["auth.sessions"], after.permissions["auth.sessions"]),
             (3, 31),
         )
+        # by a servicer of gRPC alone too, as those of an application
+        eve = await self.add_user("eve", "app.grp_admins")
+        listed = client.auth_access_groups.ListGroups(
+            groups_pb2.ListGroupsRequest(), metadata=eve.bearer
+        )
+        await listed
+        self.assertIn(PROFILE_HASH_KEY, dict(await listed.trailing_metadata()))
+        # a reply refused tells none
+        lost = client.auth_sessions.RevokeOwnSession(
+            sessions_pb2.RevokeOwnSessionRequest(session_uid="nope"),
+            metadata=alice.bearer,
+        )
+        await self.assert_refused(
+            lost,
+            grpc.StatusCode.NOT_FOUND,
+            "OWN_SESSION_NOT_FOUND",
+            {"session_uid": "nope"},
+        )
+        self.assertNotIn(PROFILE_HASH_KEY, dict(await lost.trailing_metadata()))
         # who has no profile is told none
         call = client.auth_metadata.GetMetadata(metadata_pb2.GetMetadataRequest())
         await call

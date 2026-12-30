@@ -140,8 +140,10 @@ runs its operation by `run_operation()` of ingot-grpcio, for the caller of
 its hook `_get_caller()`: `BaseAuthGrpcServicer` gives the caller of the
 token, `auth.system` with none; a servicer of an application extending
 `GrpcServicer` alone runs for `ANONYMOUS` of ingots, with no permissions,
-its operations requiring none. A subclass overrides the hook to tell the
-caller otherwise.
+its operations requiring none. An application telling the caller otherwise, by
+a cookie, overrides `_rpc_authenticate(context)`, the hook of
+`rpc_authenticate()`, in its servicers and endpoints alike; the hash of the
+profile of a caller signed in goes into the reply by itself.
 
 ## HTTP
 
@@ -270,5 +272,5 @@ gRPC tells: a wrong password is 401, the reason `METHOD_REFUSED`; a
 nickname taken 409, `IDENTITY_CONFLICT`, the metadata `{"kind":
 "nickname"}`; a call that found the profile taken by another, too long,
 409, `WRITE_CONFLICT`, to start again; a request not of its message 400. A response to a caller
-signed in tells the hash of its profile in the header
+signed in, unless refused, tells the hash of its profile in the header
 `ingot-auth-user-profile-hash`, by the middleware.

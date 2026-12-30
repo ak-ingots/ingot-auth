@@ -304,7 +304,15 @@ class StarletteTestCase(unittest.TestCase):
         self.assertEqual(profile.json()["hash"], profile.headers[PROFILE_HASH_KEY])
         self.assertEqual(profile.headers["content-type"], "application/json")
         self.assertEqual(profile.json()["permissions"]["auth.sessions"], "3")
-        url, bearer = "/api/auth/v1/session:signOut", f"Bearer {token}"
+        bearer = f"Bearer {token}"
+        refused = self.client.post(
+            "/api/auth/v1/ownSessions/nope:revoke",
+            json={},
+            headers={"authorization": bearer},
+        )
+        self.assertEqual(refused.status_code, 404)
+        self.assertNotIn(PROFILE_HASH_KEY, refused.headers)
+        url = "/api/auth/v1/session:signOut"
         signed_out, again = [
             self.client.post(url, json={}, headers={"authorization": bearer})
             for _ in range(2)
