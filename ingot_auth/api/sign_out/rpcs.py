@@ -32,8 +32,8 @@ class AuthSignOutRpc(AuthSessionRpc):
         return sign_out_pb2.SignOutResponse()
 
     @t.override
-    async def _rpc_get_caller(self, context: "BaseAuthRpcContext") -> "Caller":
+    async def _rpc_authenticate(self, context: "BaseAuthRpcContext") -> "Caller":
         try:
-            return await super()._rpc_get_caller(context)
+            return await super()._rpc_authenticate(context)
         except AuthSessionNotFoundError, AuthSessionExpiredError:
             return self.project.auth.get_caller()

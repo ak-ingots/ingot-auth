@@ -30,7 +30,11 @@ class AuthStarletteProfileHashMiddleware:
 
         async def send_hashed(message: "Message") -> None:
             profile_hash = scope.get("state", {}).get(PROFILE_HASH_STATE)
-            if message["type"] == "http.response.start" and profile_hash:
+            if (
+                message["type"] == "http.response.start"
+                and message["status"] < 400
+                and profile_hash
+            ):
                 headers = list(message.get("headers", []))
                 headers.append((PROFILE_HASH_KEY.encode(), profile_hash.encode()))
                 message = {**message, "headers": headers}

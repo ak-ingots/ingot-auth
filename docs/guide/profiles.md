@@ -66,7 +66,7 @@ The hash is computed once, when the caller is formed, and carried by
 `AuthCaller`, `profile_hash`: a change of the values, of the memberships,
 of what the groups grant, of the step-up forms the caller again, a new
 hash. Every reply to a
-signed-in caller tells it in its trailing metadata,
+signed-in caller, unless refused, tells it in its trailing metadata,
 `ingot-auth-user-profile-hash`: `BaseAuthGrpcServicer` puts it there, which
 every servicer of a signed-in caller extends, those of the application too.
 The client compares it with its own and asks for the profile again when it

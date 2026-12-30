@@ -86,7 +86,7 @@ class BaseAuthGrpcServicer(AuthSessionRpc, GrpcServicer):
         :raises AuthSessionNotFoundError: no open session has the token.
         :raises AuthSessionExpiredError: its session expired, closed now.
         """
-        return await self._rpc_get_caller(GrpcAuthRpcContext(context))
+        return await self.rpc_authenticate(GrpcAuthRpcContext(context))
 
 
 def get_bearer_token(
