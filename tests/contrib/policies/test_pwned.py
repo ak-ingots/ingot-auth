@@ -41,7 +41,8 @@ class PwnedServer(http.server.ThreadingHTTPServer):
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), PwnedHandler)
         self.status = 200
-        self.body = ""
+        self.body = b""
+        self.length: int | None = None
         self.requests: list[tuple[str, dict[str, str]]] = []
         self.arrived, self.released = threading.Event(), threading.Event()
         self.released.set()
@@ -59,8 +60,10 @@ class PwnedHandler(http.server.BaseHTTPRequestHandler):
         self.server.arrived.set()
         self.server.released.wait(10)
         self.send_response(self.server.status)
+        if self.server.length is not None:
+            self.send_header("Content-Length", str(self.server.length))
         self.end_headers()
-        self.wfile.write(self.server.body.encode())
+        self.wfile.write(self.server.body)
 
     @t.override
     def log_message(self, format: str, *args: t.Any) -> None:
@@ -107,7 +110,7 @@ class PwnedTestCase(unittest.IsolatedAsyncioTestCase):
             ("", 1, None),
         ):
             with self.subTest(body=body, min_count=min_count):
-                self.server.body = body
+                self.server.body = body.encode()
                 self.assertEqual(await self.get_broken(min_count=min_count), broken)
 
     async def test_the_service_is_told_five_characters_of_the_hash_alone(self) -> None:
@@ -130,7 +133,7 @@ class PwnedTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_service_failing_lets_through_unless_told(self) -> None:
         self.assertTrue(AuthPwnedConfig().is_fail_open)
-        self.server.body = f"{DIGEST[5:]}:2\r\n"
+        self.server.body = f"{DIGEST[5:]}:2\r\n".encode()
         self.server.status = 503
         with self.assertLogs("ingot_auth.contrib.policies.pwned", "WARNING") as logs:
             self.assertIsNone(await self.get_broken())
@@ -144,8 +147,27 @@ class PwnedTestCase(unittest.IsolatedAsyncioTestCase):
             broken = await self.get_broken(is_fail_open=False, timeout=0.1)
         self.assertEqual(broken, "pwned_unchecked")
 
+    async def test_an_answer_broken_is_none(self) -> None:
+        for body, length in ((b"\xff", None), (b"0018A45C", 100)):  # cut
+            with self.subTest(body=body):
+                self.server.body, self.server.length = body, length
+                with self.assertLogs("ingot_auth.contrib.policies.pwned", "WARNING"):
+                    self.assertIsNone(await self.get_broken())
+                broken = await self.get_broken(is_fail_open=False)
+                self.assertEqual(broken, "pwned_unchecked")
+
+    async def test_a_wrong_config_is_not_taken_for_the_service(self) -> None:
+        for changes in (
+            {"url": "api.pwnedpasswords.com/range/"},
+            {"url": "http://127.0.0.1:port/"},
+            {"timeout": -1.0},
+        ):
+            with self.subTest(changes), self.assertRaises(Exception) as error:
+                await self.get_broken(**changes)
+            self.assertNotIsInstance(error.exception, OSError)
+
     async def test_the_loop_goes_on_while_the_service_answers(self) -> None:
-        self.server.body = f"{DIGEST[5:]}:2\r\n"
+        self.server.body = f"{DIGEST[5:]}:2\r\n".encode()
         self.server.released.clear()
         async with asyncio.TaskGroup() as group:
             check = group.create_task(self.get_broken())

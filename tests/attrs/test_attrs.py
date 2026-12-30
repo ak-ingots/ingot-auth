@@ -3,6 +3,7 @@ import decimal
 import typing as t
 import unittest
 
+from google.protobuf import timestamp_pb2
 from google.type import date_pb2
 from ingots.defaults import Project
 from ingots.puer import Slot, Unit
@@ -110,6 +111,9 @@ class AttrValuesTestCase(unittest.TestCase):
             True,
             7,
             decimal.Decimal("1.50"),
+            decimal.Decimal("-1." + "1" * 33),
+            decimal.Decimal("1E+6144"),
+            decimal.Decimal("1E-6176"),
             NOW,
             datetime.date(1990, 2, 14),
             "Ann",
@@ -142,6 +146,14 @@ class AttrValuesTestCase(unittest.TestCase):
             [attrs_pb2.AttrValue(name="a")],
             [attrs_pb2.AttrValue(name="a", decimal_value="1,50")],
             [attrs_pb2.AttrValue(name="a", decimal_value="NaN")],
+            [attrs_pb2.AttrValue(name="a", decimal_value="1." + "1" * 34)],
+            [attrs_pb2.AttrValue(name="a", decimal_value="1E+6145")],
+            [attrs_pb2.AttrValue(name="a", decimal_value="1E-6177")],
+            [
+                attrs_pb2.AttrValue(
+                    name="a", datetime_value=timestamp_pb2.Timestamp(seconds=2**40)
+                )
+            ],
             [
                 attrs_pb2.AttrValue(
                     name="a",

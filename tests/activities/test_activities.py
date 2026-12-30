@@ -201,6 +201,11 @@ class ListActivitiesTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         oldest = (await archive_unit.get_slices())[-1]
         self.assertEqual(await self.list(slice_uid=oldest.uid), ["old"])
 
+    async def test_a_limit_below_one_is_refused(self) -> None:
+        for limit in (0, -1):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                await self.list(limit=limit)
+
     async def test_an_empty_log_has_no_record(self) -> None:
         self.assertEqual(await self.list(), [])
 
@@ -279,12 +284,12 @@ class ActivitiesCommandsTestCase(CommandsMixin, unittest.TestCase):
                         getattr(query, name), getattr(expected, name), name
                     )
 
-    def test_a_slice_unknown_or_a_time_with_no_offset_is_refused(self) -> None:
+    def test_a_slice_unknown_and_an_option_wrong_are_refused(self) -> None:
         with self.assertLogs("ingots.puer.runner", "ERROR"):
             code, _ = self.run_project("auth", "activities", "list", "--slice", "2026")
         self.assertEqual(code, 1)
-        code, _ = self.run_project(
-            "auth", "activities", "list", "--since", "2026-11-15T00:00:00"
-        )
-        self.assertEqual(code, 2)
+        for option in ("--since=2026-11-15T00:00:00", "--limit=0", "--limit=-1"):
+            with self.subTest(option):
+                code, _ = self.run_project("auth", "activities", "list", option)
+                self.assertEqual(code, 2)
         self.find.assert_not_called()

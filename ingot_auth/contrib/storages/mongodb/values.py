@@ -7,6 +7,7 @@ import decimal
 import typing as t
 
 from bson.decimal128 import Decimal128
+from bson.int64 import Int64
 
 from ingot_auth.attrs import ATTR_KINDS
 
@@ -62,4 +63,6 @@ def build_value(value: object, kind: type) -> "AuthAttrValue":
         return value.to_decimal()
     if kind is datetime.date and isinstance(value, datetime.datetime):
         return value.date()
+    if isinstance(value, Int64):  # an int over 32 bits: no kind of an attribute
+        return int(value)
     return t.cast("AuthAttrValue", value)

@@ -24,9 +24,12 @@ class AuthLocaleAttrUnit(BaseAuthContextAttrUnit[str]):
     """The language of the user, a tag of BCP 47: the mail of a code."""
 
     PURPOSE = AuthAttrPurpose.FUNCTIONAL
+    MAX_LENGTH: t.ClassVar[int] = 128
 
     @t.override
     def _check(self, value: str) -> bool:
+        if len(value) > self.MAX_LENGTH:
+            return False
         parts = value.split("-")
         return 2 <= len(parts[0]) <= 3 and all(
             part.isascii() and part.isalnum() and 1 <= len(part) <= 8 for part in parts

@@ -10,8 +10,9 @@ from ingots.puer import UserError
 class AuthAttrValueInvalidError(UserError):
     """
     A message of a value of no value of a kind: none given, a decimal not
-    one, a date of no day, or two of one attribute. ``args`` are the message
-    and the name of the attribute; create it with :meth:`for_name`.
+    one, a date of no day, a time out of range, an enum not known, or two of
+    one attribute. ``args`` are the message and the name of the attribute, or
+    of the field of a request; create it with :meth:`for_name`.
     """
 
     args: tuple[str, str]

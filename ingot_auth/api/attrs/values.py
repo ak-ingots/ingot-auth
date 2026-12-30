@@ -6,6 +6,7 @@ __all__ = (
     "build_attr_value",
     "build_attr_value_message",
     "build_attr_values",
+    "build_datetime",
 )
 
 import datetime
@@ -19,6 +20,16 @@ from .v1 import attrs_pb2
 
 if t.TYPE_CHECKING:
     from collections.abc import Iterable
+
+    from google.protobuf import timestamp_pb2
+
+# decimal128 of IEEE 754: what a storage keeps to the last digit, MongoDB no more
+DECIMALS: t.Final = decimal.Context(
+    prec=34,
+    Emin=-6143,
+    Emax=6144,
+    traps=[decimal.InvalidOperation, decimal.Inexact],
+)
 
 KINDS: t.Final = {
     "bool": attrs_pb2.ATTR_KIND_BOOL,
@@ -43,8 +54,8 @@ def build_attr_values(
     Internal: the values a client gives, by the names of their attributes;
     whether each is of the kind of its attribute, the attribute checks.
 
-    :raises AuthAttrValueInvalidError: a value is not given, a decimal is not
-        one, or an attribute has two.
+    :raises AuthAttrValueInvalidError: an attribute has two values, or one
+        :func:`build_attr_value` refuses.
     """
     values: dict[str, AuthAttrValue] = {}
     for message in messages:
@@ -58,8 +69,8 @@ def build_attr_value(message: attrs_pb2.AttrValue) -> AuthAttrValue:
     """
     Internal: the value of an attribute by its message.
 
-    :raises AuthAttrValueInvalidError: no value is given, or a decimal is not
-        one.
+    :raises AuthAttrValueInvalidError: no value is given, a decimal is not
+        one or is over decimal128, or a date or a time is none.
     """
     match message.WhichOneof("value"):
         case "bool_value":
@@ -68,14 +79,14 @@ def build_attr_value(message: attrs_pb2.AttrValue) -> AuthAttrValue:
             return message.int_value
         case "decimal_value":
             try:
-                value = decimal.Decimal(message.decimal_value)
-            except decimal.InvalidOperation:
+                value = DECIMALS.create_decimal(message.decimal_value)
+            except decimal.InvalidOperation, decimal.Inexact:
                 raise AuthAttrValueInvalidError.for_name(message.name) from None
             if not value.is_finite():
                 raise AuthAttrValueInvalidError.for_name(message.name)
             return value
         case "datetime_value":
-            return message.datetime_value.ToDatetime(tzinfo=datetime.UTC)
+            return build_datetime(message.name, message.datetime_value)
         case "date_value":
             date = message.date_value
             try:
@@ -85,6 +96,18 @@ def build_attr_value(message: attrs_pb2.AttrValue) -> AuthAttrValue:
         case "str_value":
             return message.str_value
     raise AuthAttrValueInvalidError.for_name(message.name)
+
+
+def build_datetime(name: str, message: "timestamp_pb2.Timestamp") -> datetime.datetime:
+    """
+    Internal: the time a client gives as ``name``.
+
+    :raises AuthAttrValueInvalidError: it is out of range.
+    """
+    try:
+        return message.ToDatetime(tzinfo=datetime.UTC)
+    except ValueError:
+        raise AuthAttrValueInvalidError.for_name(name) from None
 
 
 def build_attr_value_message(name: str, value: AuthAttrValue) -> attrs_pb2.AttrValue:

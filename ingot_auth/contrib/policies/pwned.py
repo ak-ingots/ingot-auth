@@ -7,6 +7,7 @@ __all__ = ("AuthPwnedConfig", "AuthPwnedPolicy")
 
 import asyncio
 import hashlib
+import http.client
 import logging
 import typing as t
 import urllib.request
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 class AuthPwnedConfig:
     """
     The service and what to do without it: ``is_fail_open``, a password let
-    through when the service does not answer, as OWASP has it, a warning
+    through when the service does not answer as it should, as OWASP has it, a warning
     logged; else refused by the policy ``pwned_unchecked``. ``min_count``,
     the leaks a password is refused at.
     """
@@ -59,9 +60,7 @@ class AuthPwnedPolicy(BaseOperation[AuthHasValue, None]):
         except OSError as error:
             if not self.CONFIG.is_fail_open:
                 raise AuthPolicyViolationError.for_policy("pwned_unchecked") from error
-            logger.warning(
-                "%r: the service did not answer, let through: %r", self, error
-            )
+            logger.warning("%r: no answer of the service, let through: %r", self, error)
             return
         for line in body.splitlines():
             found, _, count = line.strip().partition(":")
@@ -71,7 +70,7 @@ class AuthPwnedPolicy(BaseOperation[AuthHasValue, None]):
     async def _fetch_range(self, prefix: str) -> str:
         """
         The range of the prefix, ``SUFFIX:COUNT`` a line, padded by lines of
-        none; an error of the network an :class:`OSError`.
+        none; an error of the network and an answer broken an :class:`OSError`.
         """
         config = self.CONFIG
         request = urllib.request.Request(
@@ -80,7 +79,17 @@ class AuthPwnedPolicy(BaseOperation[AuthHasValue, None]):
         )
 
         def fetch() -> str:
-            with urllib.request.urlopen(request, timeout=config.timeout) as response:
-                return t.cast(bytes, response.read()).decode()
+            try:
+                with urllib.request.urlopen(
+                    request, timeout=config.timeout
+                ) as response:
+                    return t.cast(bytes, response.read()).decode()
+            # not every ValueError and HTTPException: a wrong config is one
+            except (
+                http.client.BadStatusLine,
+                http.client.IncompleteRead,
+                UnicodeDecodeError,
+            ) as error:
+                raise OSError("a broken answer") from error
 
         return await asyncio.to_thread(fetch)
