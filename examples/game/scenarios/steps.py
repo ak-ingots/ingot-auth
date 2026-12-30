@@ -256,8 +256,10 @@ class GameMixin(TestCase):
 
     async def change_password(self, token: str, old: str, new: str) -> int:
         """Changes the password of the player: how many sessions it closed."""
-        request = password_pb2.ChangePasswordRequest(old_password=old, new_password=new)
-        response = await self.password.ChangePassword(request, metadata=bear(token))
+        request = password_pb2.ChangeOwnPasswordRequest(
+            old_password=old, new_password=new
+        )
+        response = await self.password.ChangeOwnPassword(request, metadata=bear(token))
         return response.revoked_count
 
     async def revoke_other_sessions(self, token: str) -> int:

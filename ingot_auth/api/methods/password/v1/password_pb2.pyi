@@ -24,7 +24,7 @@ class _Permission:
 class _PermissionEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_Permission.ValueType], _builtins.type):
     DESCRIPTOR: _descriptor.EnumDescriptor
     PERMISSION_UNSPECIFIED: _Permission.ValueType  # 0
-    PERMISSION_CAN_CHANGE: _Permission.ValueType  # 1
+    PERMISSION_CAN_CHANGE_OWN: _Permission.ValueType  # 1
 
 class Permission(_Permission, metaclass=_PermissionEnumTypeWrapper):
     """The bits of the domain `auth.methods.password` the RPCs require, which
@@ -33,11 +33,11 @@ class Permission(_Permission, metaclass=_PermissionEnumTypeWrapper):
     """
 
 PERMISSION_UNSPECIFIED: Permission.ValueType  # 0
-PERMISSION_CAN_CHANGE: Permission.ValueType  # 1
+PERMISSION_CAN_CHANGE_OWN: Permission.ValueType  # 1
 Global___Permission: _TypeAlias = Permission  # noqa: Y015
 
 @_typing.final
-class ChangePasswordRequest(_message.Message):
+class ChangeOwnPasswordRequest(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     OLD_PASSWORD_FIELD_NUMBER: _builtins.int
@@ -56,10 +56,10 @@ class ChangePasswordRequest(_message.Message):
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
-Global___ChangePasswordRequest: _TypeAlias = ChangePasswordRequest  # noqa: Y015
+Global___ChangeOwnPasswordRequest: _TypeAlias = ChangeOwnPasswordRequest  # noqa: Y015
 
 @_typing.final
-class ChangePasswordResponse(_message.Message):
+class ChangeOwnPasswordResponse(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     REVOKED_COUNT_FIELD_NUMBER: _builtins.int
@@ -76,4 +76,4 @@ class ChangePasswordResponse(_message.Message):
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
-Global___ChangePasswordResponse: _TypeAlias = ChangePasswordResponse  # noqa: Y015
+Global___ChangeOwnPasswordResponse: _TypeAlias = ChangeOwnPasswordResponse  # noqa: Y015

@@ -111,10 +111,10 @@ sign-in a second of a core: a sign-in is to be limited either way.
 ## The change of a password
 
 A signed-in user changes its password in its session, the old one given,
-`Password.ChangePassword` of `ingot_auth.api.methods.password.v1`, `POST
-/v1/methods/password:change` over HTTP, whose binding and endpoint are
+`Password.ChangeOwnPassword` of `ingot_auth.api.methods.password.v1`, `POST
+/v1/ownPassword:change` over HTTP, whose binding and endpoint are
 `AuthGrpcPasswordBinding` and `AuthStarlettePasswordEndpoint`;
-`auth.grp_signed_in` grants it, `CAN_CHANGE` of `auth.methods.password`.
+`auth.grp_signed_in` grants it, `CAN_CHANGE_OWN` of `auth.methods.password`.
 
 - The old password is verified at the change itself: a wrong one, or a
   profile of none, is `PERMISSION_DENIED` of the reason `PASSWORD_REFUSED`,

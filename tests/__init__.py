@@ -98,7 +98,7 @@ OWN: t.Final = masks(
     AuthSessionsUnit.Flags.CAN_LIST_OWN,
     AuthSessionsUnit.Flags.CAN_REVOKE_OWN,
     AuthProfilesUnit.Flags.CAN_READ_OWN,
-    AuthPassword.Flags.CAN_CHANGE,
+    AuthPassword.Flags.CAN_CHANGE_OWN,
 )
 
 

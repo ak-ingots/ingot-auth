@@ -19,7 +19,7 @@ class AuthGrpcPasswordServicer(
     """
 
     @t.override
-    async def ChangePassword(
-        self, request: password_pb2.ChangePasswordRequest, context: Context
-    ) -> password_pb2.ChangePasswordResponse:
-        return await self.rpc_change_password(request, GrpcAuthRpcContext(context))
+    async def ChangeOwnPassword(
+        self, request: password_pb2.ChangeOwnPasswordRequest, context: Context
+    ) -> password_pb2.ChangeOwnPasswordResponse:
+        return await self.rpc_change_own_password(request, GrpcAuthRpcContext(context))

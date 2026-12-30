@@ -34,6 +34,10 @@ jobs:
       - uses: ak-ingots/ingots-libs/.github/actions/setup-buf@main
         if: matrix.target == 'lint'
       - run: make ${{ matrix.target }}
+        env:
+          # ChangePassword renamed on purpose, in the breaking release 0.17.0:
+          # this pull request alone, the next one takes this away (ADR 0017)
+          BREAKING: skip
 
   wheel:
     runs-on: ubuntu-latest

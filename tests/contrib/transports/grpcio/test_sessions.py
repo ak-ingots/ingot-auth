@@ -115,10 +115,10 @@ class SessionsTestCase(GrpcTestCase):
         alice = await self.add_user("alice")
         await self.sign_in("alice")
         new = "another horse battery staple"
-        change = client.auth_methods_password.ChangePassword
+        change = client.auth_methods_password.ChangeOwnPassword
         await self.assert_refused(
             change(
-                password_pb2.ChangePasswordRequest(
+                password_pb2.ChangeOwnPasswordRequest(
                     old_password="wrong", new_password=new
                 ),
                 metadata=alice.bearer,
@@ -127,7 +127,9 @@ class SessionsTestCase(GrpcTestCase):
             "PASSWORD_REFUSED",
         )
         changed = await change(
-            password_pb2.ChangePasswordRequest(old_password=PASSWORD, new_password=new),
+            password_pb2.ChangeOwnPasswordRequest(
+                old_password=PASSWORD, new_password=new
+            ),
             metadata=alice.bearer,
         )
         self.assertEqual(changed.revoked_count, 1)

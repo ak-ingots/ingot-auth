@@ -356,7 +356,7 @@ class StarletteTestCase(unittest.TestCase):
     def test_a_user_changes_its_password_by_its_token(self) -> None:
         token = self.sign_up_and_in()
         new = "another passphrase long enough"
-        path = "methods/password:change"
+        path = "ownPassword:change"
         self.assert_refused(
             path,
             {"old_password": "wrong one!", "new_password": new},
