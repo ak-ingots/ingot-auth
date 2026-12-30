@@ -20,6 +20,7 @@ __all__ = (
     "AuthMethodNotFoundStatus",
     "AuthMethodRefusedStatus",
     "AuthMethodUnsupportedStatus",
+    "AuthNotSignedInStatus",
     "AuthOwnSessionNotFoundStatus",
     "AuthPasswordRefusedStatus",
     "AuthPermissionsStatus",
@@ -46,6 +47,7 @@ from ingots.defaults.operations import OperationPermissionsError
 from ingot_auth.access.groups import AuthGroupError, AuthGroupNotFoundError
 from ingot_auth.attrs import AuthAttrInvalidError
 from ingot_auth.caches import AuthAttemptNotFoundError
+from ingot_auth.callers import AuthNotSignedInError
 from ingot_auth.contexts import AuthContextInvalidError
 from ingot_auth.methods import (
     AuthMethodDeniedError,
@@ -310,6 +312,17 @@ class AuthSessionExpiredStatus(BaseAuthStatus):
     @t.override
     def _get_error_metadata(self, error: Exception) -> dict[str, str]:
         return {"reason": t.cast(AuthSessionExpiredError, error).reason.value}
+
+
+class AuthNotSignedInStatus(BaseAuthStatus):
+    """
+    An operation on the caller's own, run by one of no session, which the
+    permissions let through: a caller of the application's own.
+    """
+
+    EXCEPTION: t.ClassVar[type[Exception]] = AuthNotSignedInError
+    RPC_CODE = code_pb2.UNAUTHENTICATED
+    REASON = "NOT_SIGNED_IN"
 
 
 class AuthOwnSessionNotFoundStatus(BaseAuthStatus):

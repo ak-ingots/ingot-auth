@@ -73,8 +73,8 @@ it leans on. What a consumer writes is in the {doc}`guide <../guide/index>`.
     their own; the kinds of the project, its slots of verifiers, by the
     types of their proofs, `get_verifiers()`, `get_verifier()`; no logic
     of a check.
-  - `guards.py`: the strategies, `BaseAuthProofGuard` passing `root` and
-    `auth.system`; `AuthOpenGuard` checks nothing, `AuthEveryCallGuard`
+  - `guards.py`: the strategies, `BaseAuthProofGuard` passing the root
+    alone; `AuthOpenGuard` checks nothing, `AuthEveryCallGuard`
     takes the verifier of the type of the proof at once, a call that does
     not fit refused, no other kind asked.
   - `verifiers/`: the adapters of the units where the secrets live, a
@@ -146,8 +146,12 @@ The core holds the facades, `contrib/` their implementations:
   the slices of its archives cut before one begins; `archive/`, an archive,
   `BaseAuthArchiveStorage`, the records in slices of time, its slicing a
   strategy in its slot, the activity log one.
+- `callers.py`: the caller signed in, `AuthCaller`, and `get_signed_in()`,
+  what an operation on the caller's own takes it by; it imports no other
+  part.
 - `caches/`: the same for what lives minutes, the attempts, the sessions and
-  their callers; `AuthCache` the facade, depending on the storages alone.
+  their callers; `AuthCache` the facade, depending on the storages
+  and `callers.py` alone.
 - `dispatchers.py`: operations run in the background, `BaseAuthDispatcher`
   the facade; the mail of a method is a `Mail` of ingot-mail, sent by an
   operation of the dispatcher by the mailer of the project.

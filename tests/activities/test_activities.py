@@ -20,7 +20,7 @@ from ingot_auth.activities import (
     AuthSwallowActivityFailure,
 )
 from ingot_auth.auth import AuthUnit
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import AuthCaller
 from ingot_auth.contrib.caches.memory import AuthMemoryCache
 from ingot_auth.contrib.storages.memory import AuthMemoryActivitiesStorage
 from ingot_auth.project import AuthProject

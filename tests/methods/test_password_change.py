@@ -15,6 +15,7 @@ from ingots.defaults.operations import (
 )
 from ingots.puer import Factories, Slot
 
+from ingot_auth.callers import AuthNotSignedInError
 from ingot_auth.contrib.storages.memory import (
     AuthMemoryActivitiesStorage,
     AuthMemorySecretsStorage,
@@ -190,7 +191,7 @@ class ChangePasswordTestCase(ChangePasswordBase):
             self.password.op_change().get_permissions(),
             masks(AuthPassword.Flags.CAN_CHANGE),
         )
-        with self.assertRaises(AuthPasswordRefusedError):
+        with self.assertRaises(AuthNotSignedInError):
             await self.change(caller=ROOT)
 
     async def test_a_password_changed_meanwhile_is_refused(self) -> None:

@@ -8,7 +8,7 @@ from unittest import mock
 from ingots.defaults.operations import Permissions
 
 from ingot_auth.__main__ import AuthMemoryProject
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import AuthCaller
 from ingot_auth.contrib.caches.memory import AuthMemorySessionsCache
 from ingot_auth.contrib.storages.memory import AuthMemoryActivitiesStorage
 from ingot_auth.profiles.hashes import build_profile_hash

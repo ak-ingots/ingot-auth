@@ -29,6 +29,7 @@ it before a change that crosses parts. `api/` and `contrib/` have a
   the commands of `auth profiles attrs values`.
 - `methods/`, `policies/`, `sign_up/`, `sign_in/`, `sign_out/`: the methods
   and their flows; `methods/password/` the password of the profile.
+- `callers.py`: `AuthCaller`, a user signed in, and `get_signed_in()`.
 - `storages/`, `caches/`, `dispatchers.py`: the facades of the backends.
 - `api/`: the contract of gRPC and the RPCs the transports share.
 - `contrib/`: the backends, the transports, `policies/` that call out.

@@ -15,7 +15,7 @@ from ingots.puer import Factories, Slot
 
 from ingot_auth.__main__ import AuthMemoryProject, AuthMemoryUnit
 from ingot_auth.attrs import AuthAttrInfo, AuthAttrInvalidError, AuthAttrPurpose
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import AuthCaller, AuthNotSignedInError
 from ingot_auth.contrib.storages.memory import AuthMemoryActivitiesStorage
 from ingot_auth.policies import AuthPolicyViolationError
 from ingot_auth.profiles import AuthProfilesUnit
@@ -282,10 +282,10 @@ class ProfileAttrsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     async def test_a_caller_of_no_session_has_no_profile_of_its_own(self) -> None:
         # not even that of its uid: a command names its caller as it likes
         caller = Caller(uid="b2", is_root=True)
-        with self.assertRaises(AuthProfileNotFoundError):
+        with self.assertRaises(AuthNotSignedInError):
             await self.set_own(self.profiles.display_name, "Root", caller)
         self.assertIsNone(await self.profiles.display_name.get_value("b2"))
-        with self.assertRaises(AuthProfileNotFoundError):
+        with self.assertRaises(AuthNotSignedInError):
             await self.run_operation(self.profiles.op_get_own, None, caller)
 
 

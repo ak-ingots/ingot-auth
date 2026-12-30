@@ -123,7 +123,9 @@ The client sends the token of the sign-in with each call,
 `authorization: Bearer <token>`, and the call runs for the caller of its
 session, with the permissions its groups grant; a call with no token runs
 for the caller of the auth, `auth.system`, and a token of no open session,
-or of one expired, is `UNAUTHENTICATED`, the client signing in again. The
+or of one expired, is `UNAUTHENTICATED`, the client signing in again; so is
+a caller of the application's own, with no session, asking for its own,
+`NOT_SIGNED_IN`. The
 metadata, the methods and the answers of the flows run for `auth.system`,
 signed in or not:
 

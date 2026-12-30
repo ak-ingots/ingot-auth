@@ -9,7 +9,6 @@ __all__ = (
     "AuthAttempt",
     "AuthAttemptNotFoundError",
     "AuthCache",
-    "AuthCaller",
     "BaseAuthAttemptsCache",
     "BaseAuthCallersCache",
     "BaseAuthSessionsCache",
@@ -19,7 +18,7 @@ from ingots.puer import Slot, Unit
 
 from .attempts import BaseAuthAttemptsCache
 from .callers import BaseAuthCallersCache
-from .data import AuthAttempt, AuthCaller
+from .data import AuthAttempt
 from .errors import AuthAttemptNotFoundError
 from .sessions import BaseAuthSessionsCache
 

@@ -127,7 +127,12 @@ lost phone, closed `REVOKED`, or all but the current one,
 unknown, is not found, `AuthOwnSessionNotFoundError`, the caller signed in
 still. `auth.grp_signed_in` grants the flags, `CAN_LIST_OWN` and
 `CAN_REVOKE_OWN` of `auth.sessions`; an application takes them off by its
-class of the group, a kiosk. Over gRPC, the service `Sessions` of
+class of the group, a kiosk. A caller of no session that holds the flags, the
+root or one of the application's own, has nothing of its own: these, as its
+profile, its attributes, its password and its PIN, raise
+`AuthNotSignedInError`, `NOT_SIGNED_IN`; the setup of a PIN asks for its
+proof first. A call with no token holds no flag, `PERMISSION_DENIED`. Over
+gRPC, the service `Sessions` of
 `ingot_auth.api.sessions.v1`, in `AuthGrpcSessionsBinding`.
 
 ## Tokens

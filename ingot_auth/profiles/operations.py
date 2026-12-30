@@ -6,9 +6,8 @@ import typing as t
 
 from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
 
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import get_signed_in
 from ingot_auth.step_up import AuthProofState
-from ingot_auth.storages import AuthProfileNotFoundError
 
 from .data import AuthOwnProfile, AuthOwnStepUp
 
@@ -23,7 +22,7 @@ class AuthGetOwnProfileOperation(BaseOperation[None, AuthOwnProfile]):
     The profile of the caller, its values, its permissions, its step-up and
     the hash its replies tell.
 
-    :raises AuthProfileNotFoundError: the caller has no profile, the root.
+    :raises AuthNotSignedInError: the caller has no session, the root.
     """
 
     project: "AuthProject"
@@ -38,9 +37,7 @@ class AuthGetOwnProfileOperation(BaseOperation[None, AuthOwnProfile]):
     async def _run(
         self, parameters: None, metadata: OperationMetadata
     ) -> AuthOwnProfile:
-        caller = metadata.caller
-        if not isinstance(caller, AuthCaller):
-            raise AuthProfileNotFoundError.for_uid(caller.uid)
+        caller = get_signed_in(metadata)
         values = await self.parent.get_own_values(caller.uid, caller.permissions)
         states = await self.project.auth.step_up.get_states(caller.uid)
         return AuthOwnProfile(

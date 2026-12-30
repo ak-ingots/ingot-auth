@@ -7,7 +7,7 @@ from unittest import mock
 from ingots.defaults.operations import OperationPermissionsError, Permissions
 
 from ingot_auth.activities import AuthListActivitiesParameters
-from ingot_auth.caches import AuthCaller
+from ingot_auth.callers import AuthCaller
 from ingot_auth.profiles.attrs import AuthSetAttrParameters, AuthSetOwnAttrParameters
 from ingot_auth.slices import AuthDeleteSliceParameters, AuthListSlicesParameters
 from ingot_auth.storages import AuthMembership, AuthProfile, AuthSliceNotFoundError

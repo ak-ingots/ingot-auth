@@ -14,6 +14,7 @@ from ingot_auth.__main__ import (
     AuthMemoryUnit,
     AuthMonthlyMemoryStorage,
 )
+from ingot_auth.callers import AuthNotSignedInError
 from ingot_auth.cli import AuthCliUnit, AuthCommandsUnit
 from ingot_auth.cli.step_up import AuthStepUpCommandsUnit
 from ingot_auth.contrib.storages.memory import (
@@ -178,7 +179,15 @@ class PinTestCase(ClockFixture, StepUpFixture):
             await self.set_pin(self.bob)
 
     async def test_a_caller_of_no_profile_has_no_pin_of_its_own(self) -> None:
-        with self.assertRaises(AuthProfileNotFoundError):
+        pin = self.pin
+        for factory, parameters in (
+            (pin.op_change_own, AuthChangeOwnPinParameters(old="1", new="2")),
+            (pin.op_delete_own, AuthDeleteOwnPinParameters(pin="1")),
+        ):
+            with self.subTest(factory.cls.__name__):
+                with self.assertRaises(AuthNotSignedInError):
+                    await self.run_operation(factory, parameters, ROOT)
+        with self.assertRaises(AuthNotSignedInError):
             await self.set_pin(ROOT)
         with self.assertRaises(OperationPermissionsError):
             await self.set_pin(ANONYMOUS)

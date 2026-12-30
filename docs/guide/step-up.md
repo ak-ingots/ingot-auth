@@ -61,8 +61,8 @@ The guards of the core:
 - `AuthOpenGuard`, the default: nothing asked, whatever is given;
 - `AuthEveryCallGuard`: a proof with every call.
 
-`root` and `auth.system` prove nothing: who runs as them holds the
-application already.
+The root proves nothing: who runs as it holds the application already. Any
+other caller does, `auth.system` too, that of a call with no token.
 
 An operation proved otherwise takes another guard of `auth.step_up` by its
 hook `_get_proof_guard()`: an exception declared in a slot of its own

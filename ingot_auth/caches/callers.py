@@ -12,7 +12,7 @@ import typing as t
 
 from ingots.puer import Entity
 
-from .data import AuthCaller
+from ingot_auth.callers import AuthCaller
 
 
 class BaseAuthCallersCache(Entity):

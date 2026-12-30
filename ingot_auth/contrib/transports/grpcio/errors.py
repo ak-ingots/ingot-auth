@@ -24,6 +24,7 @@ __all__ = (
     "AuthGrpcMethodNotFoundPolicy",
     "AuthGrpcMethodRefusedPolicy",
     "AuthGrpcMethodUnsupportedPolicy",
+    "AuthGrpcNotSignedInPolicy",
     "AuthGrpcOwnSessionNotFoundPolicy",
     "AuthGrpcPasswordRefusedPolicy",
     "AuthGrpcPermissionsPolicy",
@@ -54,6 +55,7 @@ from ingot_auth.api.errors import (
     AuthMethodNotFoundStatus,
     AuthMethodRefusedStatus,
     AuthMethodUnsupportedStatus,
+    AuthNotSignedInStatus,
     AuthOwnSessionNotFoundStatus,
     AuthPasswordRefusedStatus,
     AuthPermissionsStatus,
@@ -170,6 +172,10 @@ class AuthGrpcSessionExpiredPolicy(AuthSessionExpiredStatus, BaseAuthGrpcErrorPo
     pass
 
 
+class AuthGrpcNotSignedInPolicy(AuthNotSignedInStatus, BaseAuthGrpcErrorPolicy):
+    pass
+
+
 class AuthGrpcOwnSessionNotFoundPolicy(
     AuthOwnSessionNotFoundStatus, BaseAuthGrpcErrorPolicy
 ):
@@ -244,6 +250,7 @@ class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     auth_identity_conflict = Slot(AuthGrpcIdentityConflictPolicy)
     auth_session_not_found = Slot(AuthGrpcSessionNotFoundPolicy)
     auth_session_expired = Slot(AuthGrpcSessionExpiredPolicy)
+    auth_not_signed_in = Slot(AuthGrpcNotSignedInPolicy)
     auth_own_session_not_found = Slot(AuthGrpcOwnSessionNotFoundPolicy)
     auth_password_refused = Slot(AuthGrpcPasswordRefusedPolicy)
     auth_sessions_limit = Slot(AuthGrpcSessionsLimitPolicy)
