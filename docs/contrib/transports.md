@@ -266,7 +266,7 @@ caller of the token. A failure is a problem of RFC 9457,
 (AIP-193), with the reason, the domain and the metadata of the `ErrorInfo`
 gRPC tells: a wrong password is 401, the reason `METHOD_REFUSED`; a
 nickname taken 409, `IDENTITY_CONFLICT`, the metadata `{"kind":
-"nickname"}`; a call whose writes met those of another, again and again,
+"nickname"}`; a call that found the profile taken by another, too long,
 409, `WRITE_CONFLICT`, to start again; a request not of its message 400. A response to a caller
 signed in tells the hash of its profile in the header
 `ingot-auth-user-profile-hash`, by the middleware.

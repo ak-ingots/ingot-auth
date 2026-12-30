@@ -86,35 +86,6 @@ class OperatorTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTe
                 await self.run_operation(revoke, parameters, self.operator), 0
             )
 
-    async def test_a_session_closed_meanwhile_is_not_counted(self) -> None:
-        await self.sign_in("a1")
-        storage = self.project.auth.storage.sessions
-        gone = await storage.get_open("a1")
-        with mock.patch.object(type(storage), "_get_open", side_effect=[gone, ()]):
-            count = await self.run_operation(
-                self.sessions.op_revoke_all, OF_A1, self.operator
-            )
-        self.assertEqual(count, 0)
-        self.assertEqual(await self.get_recorded(AuthActivityAction.REVOKE), [])
-
-    async def test_a_session_closed_by_another_as_it_is_revoked_is_not_counted(
-        self,
-    ) -> None:
-        await self.sign_in("a1")
-        storage = self.project.auth.storage.sessions
-        take = type(storage)._take
-
-        async def take_late(self: t.Any, session_uid: str) -> t.Any:
-            await take(self, session_uid)
-            return await take(self, session_uid)
-
-        with mock.patch.object(type(storage), "_take", take_late):
-            count = await self.run_operation(
-                self.sessions.op_revoke_all, OF_A1, self.operator
-            )
-        self.assertEqual(count, 0)
-        self.assertEqual(await self.get_recorded(AuthActivityAction.REVOKE), [])
-
     async def test_the_expired_sessions_are_swept_a_page_at_a_time(self) -> None:
         self.project.settings.configs.apply({"AUTH_SESSION_CACHE_TTL": 90 * 86400})
         old = [await self.sessions.open(uid, "nickname") for uid in "aabbc"]

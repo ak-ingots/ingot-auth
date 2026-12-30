@@ -126,6 +126,11 @@ A signed-in user changes its password in its session, the old one given,
 - The other sessions of the profile are closed, this one kept, as after a
   stolen password the thief's are the others; the change and the closes
   are recorded in the activity log, by the user.
+- A sign-in by the old password at the same time leaves no session: it is
+  refused, or the change closes its session. A method of an application that verifies a
+  password by `match()` gets this too, giving the secret as `verified_by`
+  of its `AuthVerified`; one of several steps keeps it in its state till
+  then.
 
 Once done, the change is the event `AuthPasswordChanged`, of the slot
 `ev_changed` of the password, published by the

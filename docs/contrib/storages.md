@@ -18,30 +18,25 @@ profile in one, a debt till the data of the owners lives in regions. A
 backend may pick the database of an owner by it one day; a job over every
 owner, a sweep, takes a transaction an owner.
 
-Two requests at once may write the same, and a backend may fail one of
-their transactions, nothing of it kept. The operations of the auth run it
-again, as many times as the storage tells, and so does an application by
-`transactions()`:
+A transaction takes the profile of its owner till it ends, so two of them
+never change one profile at once: what is read in a transaction stays so
+till its commit.
 
 ```python
-async for transaction in storage.transactions(owner=uid):
-    async with transaction:
-        ...
+async with storage.transaction(owner=uid):
+    ...
 ```
 
-The block starts anew each time, so it reads in it what it needs and sends
-no mail. Never leave it by `return` or `break`, return after the loop: a
-conflict at the commit would pass unseen, nothing written.
+Another one waits for the profile for a moment, half a second or so, then is
+refused by `AuthWriteConflictError`: `ABORTED` over gRPC, 409 over HTTP, the
+reason `WRITE_CONFLICT`, on which a client tries again. Keep a transaction
+short, a password hashed before it. A write of the data of a profile goes in
+one, or it may fail a transaction it meets.
 
-After the last run, or after the only one of a plain `transaction()`,
-`AuthWriteConflictError` is raised: `ABORTED` over gRPC, 409 over HTTP, the
-reason `WRITE_CONFLICT`, on which a client starts again, a sign-up or a
-sign-in from its first call. An operation of the auth inside a transaction
-of yours is run once: run yours again.
-
-A storage tells its conflicts by the hook `_is_conflict()`, and by
-`CONFLICT_DELAYS` the seconds to wait before each run again. It has none by
-default, the transaction run once; that of MongoDB has three.
+A backend takes the profile in `_begin(owner)` by a lock of its own, freed
+with the transaction whatever ends it, tells that another has it by
+`_is_conflict()`, and by `LOCK_DELAYS` the seconds to wait before each try
+again, none by default.
 
 ## In memory
 
@@ -128,6 +123,10 @@ storage and `_mongodb_get_client()` of each collection, the names by
 `MONGODB_DATABASE` and `MONGODB_COLLECTION`.
 
 MongoDB takes transactions on a replica set only: run a replica set, of
-one node if that is all there is. Of two transactions writing the same, the
-server fails one, with the label `TransientTransactionError`: a conflict,
-run again as above. A connection lost is none, and is raised as it is.
+one node if that is all there is. A transaction takes the profile by a
+write in its document, `locks`; the server fails that of another at once,
+with the label `TransientTransactionError`: a conflict. A connection lost
+is none, and is raised as it is. A process killed within a transaction, or a
+request cancelled as its commit waits for a connection, leaves the profile
+taken till the server ends the transaction: a minute and a half, less by its
+`transactionLifetimeLimitSeconds`.

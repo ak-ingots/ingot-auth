@@ -33,8 +33,9 @@ class AuthTransactionError(Exception):
 
 class AuthWriteConflictError(UserError):
     """
-    A transaction wrote what another one was writing, and nothing of it is
-    kept: it may be run again. ``args`` are the message.
+    Another transaction has the profile this one takes, or a write out of any
+    met one of it: nothing of it is kept, and the caller may try again.
+    ``args`` are the message.
     """
 
     @classmethod

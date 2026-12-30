@@ -37,18 +37,17 @@ class AuthSignOutOperation(BaseOperation[None, None]):
             return
         auth = self.project.auth
         try:
-            async for transaction in auth.storage.transactions(owner=caller.uid):
-                async with transaction:
-                    await auth.sessions.close(
-                        caller.uid,
-                        caller.session_uid,
-                        AuthSessionCloseReason.SIGNED_OUT,
-                    )
-                    await auth.activities.record(
-                        auth.sessions,
-                        caller.session_uid,
-                        AuthActivityAction.SIGN_OUT,
-                        metadata,
-                    )
+            async with auth.storage.transaction(owner=caller.uid):
+                await auth.sessions.close(
+                    caller.uid,
+                    caller.session_uid,
+                    AuthSessionCloseReason.SIGNED_OUT,
+                )
+                await auth.activities.record(
+                    auth.sessions,
+                    caller.session_uid,
+                    AuthActivityAction.SIGN_OUT,
+                    metadata,
+                )
         except AuthSessionNotFoundError:
             pass  # closed meanwhile: nothing to tell

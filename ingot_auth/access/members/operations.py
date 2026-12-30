@@ -93,16 +93,15 @@ class AuthAddMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
         self._check_group(parameters.group)
         await self._check_uid(parameters.profile_uid)
         auth = self.project.auth
-        async for transaction in auth.sessions.change_callers(parameters.profile_uid):
-            async with transaction:
-                await self._get_storage().add(parameters)
-                await auth.activities.record(
-                    self.parent,
-                    parameters.profile_uid,
-                    AuthActivityAction.BIND,
-                    metadata,
-                    context=AuthMembershipChanged(group=parameters.group),
-                )
+        async with auth.sessions.change_callers(parameters.profile_uid):
+            await self._get_storage().add(parameters)
+            await auth.activities.record(
+                self.parent,
+                parameters.profile_uid,
+                AuthActivityAction.BIND,
+                metadata,
+                context=AuthMembershipChanged(group=parameters.group),
+            )
 
 
 class AuthRemoveMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
@@ -130,16 +129,15 @@ class AuthRemoveMemberOperation(BaseAuthMembersOperation[AuthMembership, None]):
         self._check_group(parameters.group)
         await self._check_uid(parameters.profile_uid)
         auth = self.project.auth
-        async for transaction in auth.sessions.change_callers(parameters.profile_uid):
-            async with transaction:
-                await self._get_storage().remove(parameters)
-                await auth.activities.record(
-                    self.parent,
-                    parameters.profile_uid,
-                    AuthActivityAction.UNBIND,
-                    metadata,
-                    context=AuthMembershipChanged(group=parameters.group),
-                )
+        async with auth.sessions.change_callers(parameters.profile_uid):
+            await self._get_storage().remove(parameters)
+            await auth.activities.record(
+                self.parent,
+                parameters.profile_uid,
+                AuthActivityAction.UNBIND,
+                metadata,
+                context=AuthMembershipChanged(group=parameters.group),
+            )
 
 
 class AuthListMembersOperation(BaseAuthMembersOperation[str, tuple[str, ...]]):

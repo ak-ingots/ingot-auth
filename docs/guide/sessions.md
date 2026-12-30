@@ -107,8 +107,8 @@ the strategy picks in its transaction, each recorded in the activity log
 in the run of the sign-in, `evict`, and forgotten by the cache after the
 commit, their tokens refused at once. The time seen is as precise as the
 lifetime writes it. A lower limit applies at the next sign-in of each
-profile. Two sign-ins of a profile at once may leave one session over: a
-soft limit.
+profile. Two sign-ins of a profile at once go one after the other, each
+counting the session of the other.
 
 A strategy of the application's own picks which sessions give way, by
 another sign than the time seen, the kind of the device, extending

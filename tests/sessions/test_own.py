@@ -14,13 +14,11 @@ from ingot_auth.sessions import (
     AuthSessionsUnit,
 )
 from ingot_auth.storages import (
-    AuthActivityAction,
-    AuthActivityQuery,
     AuthSessionCloseReason,
     AuthSessionNotFoundError,
 )
 
-from tests import ROOT, OperationsMixin, find_activities, get_sessions
+from tests import ROOT, OperationsMixin, get_sessions
 from tests.sessions import MINUTE, NOW, ClockFixture
 
 REVOKED: t.Final = AuthSessionCloseReason.REVOKED
@@ -101,27 +99,6 @@ class OwnSessionsTestCase(
                     with self.assertRaises(OSError):
                         await self.run_operation(factory, parameters, self.caller)
                 self.assertEqual(await self.get_reasons(), {"s3": None, "s1": None})
-
-    async def test_a_session_closed_meanwhile_is_not_counted(self) -> None:
-        storage = self.project.auth.storage.sessions
-        get_open = type(storage)._get_open
-        reads: list[str] = []
-
-        async def closed_after(self: t.Any, uid: str) -> t.Any:
-            read = await get_open(self, uid)
-            if not reads:  # by another request, before the operation closes it
-                (phone,) = [session for session in read if session.uid == "s3"]
-                await storage.close(phone, AuthSessionCloseReason.SIGNED_OUT, NOW)
-            reads.append(uid)
-            return read
-
-        with mock.patch.object(type(storage), "_get_open", closed_after):
-            count = await self.run_operation(
-                self.sessions.op_revoke_others, None, self.caller
-            )
-        self.assertEqual(count, 0)
-        query = AuthActivityQuery(action=AuthActivityAction.REVOKE)
-        self.assertEqual(await find_activities(self.project, query), ())
 
     async def test_a_caller_of_no_session_has_none_of_its_own(self) -> None:
         sessions = self.sessions

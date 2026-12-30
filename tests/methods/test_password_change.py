@@ -1,7 +1,7 @@
 """The change of a password by its user, its event and its mail."""
 
 import asyncio
-import itertools
+import contextvars
 import typing as t
 import unittest
 from unittest import mock
@@ -18,8 +18,14 @@ from ingots.puer import Factories, Slot
 from ingot_auth.contrib.storages.memory import (
     AuthMemoryActivitiesStorage,
     AuthMemorySecretsStorage,
+    AuthMemoryStorage,
 )
-from ingot_auth.methods import AuthMethodInvalidError
+from ingot_auth.methods import (
+    AuthMethodInvalidError,
+    AuthMethodRefusedError,
+    AuthVerified,
+)
+from ingot_auth.methods.nickname import AuthNicknameStart
 from ingot_auth.methods.password import (
     AuthChangePasswordParameters,
     AuthPassword,
@@ -28,6 +34,8 @@ from ingot_auth.methods.password import (
     AuthPasswordRefusedError,
     AuthPasswordSetPolicies,
 )
+from ingot_auth.sessions import AuthSessionsUnit
+from ingot_auth.sign_in import AuthSignedIn, AuthStartSignInParameters
 from ingot_auth.storages import (
     AuthActivityAction,
     AuthActivityQuery,
@@ -37,11 +45,12 @@ from ingot_auth.storages import (
 )
 
 from tests import ROOT, OperationsMixin, find_activities, get_session, masks
-from tests.methods.test_nickname import NoIdentifierPolicy
+from tests.methods.test_nickname import NicknameProject, NoIdentifierPolicy
 from tests.methods.test_password import (
     TstAuthUnit,
     TstMethodsUnit,
     TstPassword,
+    TstPbkdf2Hasher,
     TstProject,
 )
 from tests.sessions import NOW, ClockFixture
@@ -50,7 +59,7 @@ OLD: t.Final = "correct horse battery staple"
 NEW: t.Final = "another horse battery staple"
 
 
-class ChangePasswordTestCase(
+class ChangePasswordBase(
     OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTestCase
 ):
     """a1 of an email and a nickname, signed in on a phone and on a laptop."""
@@ -58,7 +67,10 @@ class ChangePasswordTestCase(
     @t.override
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
-        await self.set_up(TstProject())
+        await self.set_up(self.create_project())
+
+    def create_project(self) -> TstProject:
+        return TstProject()
 
     async def set_up(self, project: TstProject, email: str = "a1@example.com") -> None:
         self.project = project
@@ -87,6 +99,8 @@ class ChangePasswordTestCase(
         )
         return int(result.revoked)
 
+
+class ChangePasswordTestCase(ChangePasswordBase):
     async def get_mails(self) -> list[tuple[tuple[str, ...], str]]:
         """The mails sent once the subscribers of the change are done."""
         async with asyncio.timeout(10):
@@ -206,13 +220,6 @@ class ChangePasswordTestCase(
                 await self.change()
         await self.assert_unchanged()
 
-    async def test_a_session_closed_meanwhile_is_not_counted(self) -> None:
-        sessions = self.project.auth.storage.sessions
-        read = await sessions.get_open("a1")
-        reads = itertools.cycle([read, ()])
-        with mock.patch.object(type(sessions), "_get_open", side_effect=reads):
-            self.assertEqual(await self.change(), 0)
-
     async def test_a_profile_of_no_email_is_told_by_no_mail(self) -> None:
         await self.set_up(TstProject(), email="")
         await self.change()
@@ -244,6 +251,94 @@ class ChangePasswordTestCase(
                 )
             ],
         )
+
+
+class SignInMeanwhileTestCase(ChangePasswordBase):
+    """A sign-in by the old password while the password is changed."""
+
+    @t.override
+    def create_project(self) -> TstProject:
+        project = NicknameProject()
+
+        async def join(project: NicknameProject) -> None:
+            await project.events.join()  # the mails, sent by the project alive
+
+        self.addAsyncCleanup(join, project)
+        return t.cast(TstProject, project)
+
+    async def sign_in(self) -> AuthSignedIn:
+        start = AuthNicknameStart(nickname="alice", password=OLD)
+        result = await self.run_operation(
+            self.project.auth.sign_in.op_start,
+            AuthStartSignInParameters(method="nickname", parameters=start),
+        )
+        assert isinstance(result, AuthSignedIn)
+        return result
+
+    async def get_open(self) -> list[str]:
+        sessions = self.project.auth.storage.sessions
+        return [session.uid for session in await sessions.get_open("a1")]
+
+    async def get_actions(self, action: AuthActivityAction) -> list[str]:
+        records = await find_activities(self.project, AuthActivityQuery(action=action))
+        return [record.entity_uid for record in records]
+
+    async def test_verified_before_the_change_it_is_refused(self) -> None:
+        permissions = type(self.project.auth.access.permissions)
+        get_permissions = permissions.get_permissions
+
+        async def remove() -> None:
+            secrets = self.project.auth.storage.profiles.secrets
+            assert isinstance(secrets, AuthMemorySecretsStorage)
+            secrets._secrets.clear()
+
+        begin = AuthMemoryStorage._begin
+        for name, act in (("changed", self.change), ("removed", remove)):
+            for is_begun in (False, True):
+                with self.subTest(name, is_begun=is_begun):
+                    await self.asyncSetUp()
+                    acts = iter([act])
+
+                    async def act_once() -> None:
+                        for act in acts:
+                            # another request: out of the context of the sign-in
+                            context = contextvars.Context()
+                            await asyncio.create_task(act(), context=context)
+
+                    async def get_late(*args: t.Any) -> t.Any:
+                        # the password verified, no transaction begun yet
+                        if not is_begun:
+                            await act_once()
+                        return await get_permissions(*args)
+
+                    async def begin_late(*args: t.Any) -> t.Any:
+                        # as the sign-in waits for the profile
+                        await act_once()
+                        return await begin(*args)
+
+                    with (
+                        mock.patch.object(permissions, "get_permissions", get_late),
+                        mock.patch.object(AuthMemoryStorage, "_begin", begin_late),
+                        mock.patch.object(AuthSessionsUnit, "make_room") as make_room,
+                        self.assertRaises(AuthMethodRefusedError),
+                    ):
+                        await self.sign_in()
+                    make_room.assert_not_called()  # no session of the user closed
+                    actions = await self.get_actions(AuthActivityAction.SIGN_IN)
+                    self.assertEqual(actions, [])
+                    self.assertIn(self.laptop.session_uid, await self.get_open())
+
+    def test_the_secret_is_in_no_repr(self) -> None:
+        self.assertNotIn(
+            "s3cret", repr(AuthVerified(subject="a", verified_by="s3cret"))
+        )
+
+    async def test_a_password_hashed_again_by_the_sign_in_signs_in(self) -> None:
+        secrets = self.project.auth.storage.profiles.secrets
+        await secrets.put("a1", TstPbkdf2Hasher().hash(OLD))
+        signed_in = await self.sign_in()
+        self.assertIn("scrypt", await secrets.get("a1"))
+        await self.sessions.authenticate(signed_in.token)
 
 
 class AuditOperation(BaseOperation[AuthPasswordChanged, None]):

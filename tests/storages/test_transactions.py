@@ -1,8 +1,11 @@
-"""The events held by a transaction of the storage: the facade of the core."""
+"""
+The transactions of the storage: the profile they take, the events they hold,
+the facade of the core.
+"""
 
 import asyncio
+import contextvars
 import dataclasses
-import datetime
 import typing as t
 import unittest
 from unittest import mock
@@ -20,13 +23,14 @@ from ingot_auth.__main__ import (
     AuthMemoryUnit,
     AuthMonthlyMemoryStorage,
 )
+from ingot_auth.contrib.storages.memory import AuthMemoryStorage
+from ingot_auth.sessions import AuthSessionExpiredError, AuthSweepSessionsParameters
 from ingot_auth.storages import (
-    AuthProfile,
-    AuthProfileNotFoundError,
+    AuthSessionCloseReason,
     AuthWriteConflictError,
 )
 
-NOW: t.Final = datetime.datetime(2026, 12, 26, tzinfo=datetime.UTC)
+from tests import ROOT
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -72,100 +76,61 @@ class FailingProject(ShopProject):
     auth = Slot(FailingAuth)
 
 
-class Conflict(Exception):
-    pass
-
-
-class ConflictingStorage(AuthMonthlyMemoryStorage):
-    """Its first commits, ``conflicts`` of them, fail as those of a server do."""
-
-    CONFLICT_DELAYS = (0.001,) * 3
-
-    conflicts = 0
-
-    @t.override
-    async def _commit(self, transaction: object) -> None:
-        if self.conflicts:
-            self.conflicts -= 1
-            await self._rollback(transaction)
-            raise Conflict
-        await super()._commit(transaction)
-
-    @t.override
-    def _is_conflict(self, error: BaseException) -> bool:
-        return isinstance(error, Conflict)
-
-
-class ConflictingAuth(AuthMemoryUnit):
-    storage = Slot(ConflictingStorage)
-
-
-class ConflictingProject(ShopProject):
-    auth = Slot(ConflictingAuth)
-
-
-class TransactionsTestCase(unittest.IsolatedAsyncioTestCase):
-    """A transaction run again on a conflict with another."""
+class LockTestCase(unittest.IsolatedAsyncioTestCase):
+    """The profile of a transaction, taken by it till it ends."""
 
     @t.override
     async def asyncSetUp(self) -> None:
-        self.project = ConflictingProject()
+        self.project = ShopProject()
         self.storage = self.project.auth.storage
-        self.metadata = self.project.operations.create_metadata(caller=Caller(uid="u"))
-        self.runs = 0
 
-    async def write(self, conflicts: int, error: Exception | None = None) -> None:
-        self.storage.conflicts = conflicts
-        async for transaction in self.storage.transactions(owner="a1"):
-            async with transaction:
-                self.runs += 1
-                shop = self.project.shop
-                event = Written(uid=str(self.runs))
-                self.project.events.publish(shop.ev_written, event, self.metadata)
-                await self.storage.profiles.create(
-                    AuthProfile(uid="a1", created_at=NOW)
-                )
-                if error is not None:
-                    raise error
-
-    async def test_it_is_run_again_till_it_is_kept(self) -> None:
-        for conflicts in (0, 3):
-            with self.subTest(conflicts=conflicts):
-                await self.asyncSetUp()
-                await self.write(conflicts)
-                self.assertEqual(self.runs, conflicts + 1)
-                await self.storage.profiles.get("a1")
-                async with asyncio.timeout(10):
-                    await self.project.events.join()
-                # the event of the run kept alone
-                self.assertEqual(self.project.shop.seen, [str(conflicts + 1)])
-
-    async def test_the_last_conflict_is_raised_nothing_kept(self) -> None:
-        with self.assertRaises(AuthWriteConflictError) as caught:
-            await self.write(4)
-        self.assertIsInstance(caught.exception.__cause__, Conflict)
-        self.assertEqual(self.runs, 4)
-        self.assertIn("try again", str(caught.exception))
-        with self.assertRaises(AuthProfileNotFoundError):
-            await self.storage.profiles.get("a1")
-
-    async def test_a_storage_with_no_delays_runs_it_once(self) -> None:
-        delays = AuthMonthlyMemoryStorage.CONFLICT_DELAYS
+    async def test_it_tries_again_after_each_delay_then_is_refused(self) -> None:
         with (
-            mock.patch.object(ConflictingStorage, "CONFLICT_DELAYS", delays),
-            self.assertRaises(AuthWriteConflictError),
-        ):
-            await self.write(1)
-        self.assertEqual(self.runs, 1)
-
-    async def test_it_waits_before_each_run_again(self) -> None:
-        with (
-            mock.patch.object(ConflictingStorage, "CONFLICT_DELAYS", (1, 10, 100)),
+            mock.patch.object(AuthMemoryStorage, "LOCK_DELAYS", (1, 10)),
             mock.patch.object(asyncio, "sleep") as sleep,
         ):
-            await self.write(3)
-        for call, delay in zip(sleep.await_args_list, (1, 10, 100), strict=True):
+            async with self.storage.transaction(owner="a1"):
+                with self.assertRaises(AuthWriteConflictError) as caught:
+                    await asyncio.create_task(self.take_apart())
+        self.assertIn("try again", str(caught.exception))
+        for call, delay in zip(sleep.await_args_list, (1, 10), strict=True):
             self.assertAlmostEqual(call.args[0], delay, delta=delay / 2)
+
+    async def take_apart(self) -> None:
+        # as another request: out of the transaction of the test
+        async def take() -> None:
+            async with self.storage.transaction(owner="a1"):
+                pass
+
+        await asyncio.create_task(take(), context=contextvars.Context())
+
+    async def test_another_error_of_the_backend_is_raised_at_once(self) -> None:
+        with (
+            mock.patch.object(AuthMemoryStorage, "_begin", side_effect=LookupError),
+            mock.patch.object(asyncio, "sleep") as sleep,
+            self.assertRaises(LookupError),
+        ):
+            await self.take_apart()
+        sleep.assert_not_called()
+
+    async def test_a_conflict_in_the_block_is_told_as_one(self) -> None:
+        # with a write out of any transaction
+        with (
+            mock.patch.object(AuthMemoryStorage, "_is_conflict", return_value=True),
+            self.assertRaises(AuthWriteConflictError) as caught,
+        ):
+            async with self.storage.transaction(owner="a1"):
+                raise LookupError
+        self.assertIsInstance(caught.exception.__cause__, LookupError)
+
+    async def test_a_conflict_at_the_commit_is_told_as_one(self) -> None:
+        with (
+            mock.patch.object(AuthMemoryStorage, "_is_conflict", return_value=True),
+            mock.patch.object(AuthMemoryStorage, "_commit", side_effect=LookupError),
+            self.assertRaises(AuthWriteConflictError),
+        ):
+            async with self.storage.transaction(owner="a1"):
+                pass
 
     async def test_the_callers_are_forgotten_before_the_commit_and_after(self) -> None:
         sessions = self.project.auth.sessions
@@ -175,35 +140,69 @@ class TransactionsTestCase(unittest.IsolatedAsyncioTestCase):
             seen.append(self.storage.get_transaction() is not None)
 
         with mock.patch.object(sessions, "forget_callers", forget):
-            async for transaction in sessions.change_callers("a1"):
-                async with transaction:
-                    pass
-            self.assertEqual(seen, [True, False])
-            async for transaction in sessions.change_callers("a1"):
-                async with transaction:
-                    break
-        self.assertEqual(seen, [True, False] * 2)
+            async with sessions.change_callers("a1"):
+                pass
+        self.assertEqual(seen, [True, False])
 
-    async def test_another_error_is_raised_at_once(self) -> None:
-        with self.assertRaises(LookupError):
-            await self.write(0, LookupError())
-        self.assertEqual(self.runs, 1)
 
-    async def test_a_conflict_in_the_block_is_one_too(self) -> None:
-        with self.assertRaises(AuthWriteConflictError):
-            await self.write(0, Conflict())
-        self.assertEqual(self.runs, 4)
+class SessionLockTestCase(unittest.IsolatedAsyncioTestCase):
+    """The requests of a session while another one has its profile."""
 
-    async def test_inside_another_it_is_run_once(self) -> None:
-        with self.assertRaises(AuthWriteConflictError):
+    @t.override
+    async def asyncSetUp(self) -> None:
+        self.project = ShopProject()
+        self.storage = self.project.auth.storage
+        self.sessions = self.project.auth.sessions
+        # no request waits for it
+        sleep = mock.patch.object(asyncio, "sleep", side_effect=AssertionError)
+        self.enterContext(sleep)
+        self.token = (await self.sessions.open("a1", "testing")).token
+
+    async def authenticate(self, reason: AuthSessionCloseReason | None = None) -> None:
+        lifetime = type(self.sessions.lifetime)
+
+        async def call() -> None:
+            await self.sessions.authenticate(self.token)
+
+        with (
+            mock.patch.object(lifetime, "check", return_value=reason),
+            mock.patch.object(lifetime, "is_touch_due", return_value=True),
+        ):
             async with self.storage.transaction(owner="a1"):
-                await self.write(0, Conflict())
-        self.assertEqual(self.runs, 1)
-        self.runs = 0
-        with self.assertRaises(AuthWriteConflictError):
+                await asyncio.create_task(call(), context=contextvars.Context())
+
+    async def test_one_alive_goes_on_unseen(self) -> None:
+        (before,) = await self.storage.sessions.get_open("a1")
+        await self.authenticate()
+        self.assertEqual(await self.storage.sessions.get_open("a1"), (before,))
+
+    async def test_in_a_transaction_of_the_application_it_is_unseen(self) -> None:
+        lifetime = type(self.sessions.lifetime)
+        (before,) = await self.storage.sessions.get_open("a1")
+        with mock.patch.object(lifetime, "is_touch_due", return_value=True):
+            async with self.storage.transaction(owner="b2"):
+                await self.sessions.authenticate(self.token)
+        self.assertEqual(await self.storage.sessions.get_open("a1"), (before,))
+
+    async def test_one_expired_is_told_so(self) -> None:
+        with self.assertRaises(AuthSessionExpiredError):
+            await self.authenticate(AuthSessionCloseReason.EXPIRED_IDLE)
+
+    async def test_the_sweep_leaves_it_to_the_next(self) -> None:
+        async def sweep() -> int:
+            return await self.project.operations.runner.run(
+                self.sessions.op_sweep,
+                AuthSweepSessionsParameters(),
+                self.project.operations.create_metadata(caller=ROOT),
+            )
+
+        lifetime = type(self.sessions.lifetime)
+        idle = AuthSessionCloseReason.EXPIRED_IDLE
+        with mock.patch.object(lifetime, "check", return_value=idle):
             async with self.storage.transaction(owner="a1"):
-                await self.write(0, AuthWriteConflictError.create())
-        self.assertEqual(self.runs, 1)
+                task = asyncio.create_task(sweep(), context=contextvars.Context())
+                self.assertEqual(await task, 0)
+            self.assertEqual(await sweep(), 1)
 
 
 class TransactionEventsTestCase(unittest.IsolatedAsyncioTestCase):

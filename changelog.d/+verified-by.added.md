@@ -1,0 +1,1 @@
+`AuthVerified.verified_by`, the secret a sign-in was verified by, and `AuthPassword.match()`, which gives it: a method of an application that verifies a password sets it, or its sign-ins are not checked against a change made meanwhile.

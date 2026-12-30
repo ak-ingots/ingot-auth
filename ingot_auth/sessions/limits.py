@@ -88,8 +88,8 @@ class BaseAuthMaxSessionsLimit(BaseAuthSessionsLimit):
         The open sessions the lifetime tells expired take no room, left to
         their requests and the sweep to close; of the rest, as many as the
         limit or more, those the strategy picks closed ``EVICTED``, a record
-        ``evict`` each, in the run of the sign-in. Two sign-ins at once may
-        leave one session over: a soft limit.
+        ``evict`` each, in the run of the sign-in, whose transaction has the
+        profile: two at once count each other's session.
         """
         sessions = await self.project.auth.storage.sessions.get_open(uid)
         limit = max(self.project.settings.configs.AUTH_SESSIONS_MAX, 1)
