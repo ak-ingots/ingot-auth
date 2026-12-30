@@ -47,11 +47,11 @@ class AuthRpc:
         context: "BaseAuthRpcContext",
     ) -> ResultType:
         """Runs an operation for the caller of a call."""
-        operations = self.project.operations
-        metadata = operations.create_metadata(
+        operations_unit = self.project.operations
+        metadata = operations_unit.create_metadata(
             caller=await self.rpc_authenticate(context)
         )
-        return await operations.runner.run(factory, parameters, metadata)
+        return await operations_unit.runner.run(factory, parameters, metadata)
 
     @t.final
     async def rpc_authenticate(self, context: "BaseAuthRpcContext") -> "Caller":

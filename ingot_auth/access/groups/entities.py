@@ -56,18 +56,18 @@ class AuthSignedInGroup(AuthGroup):
 
     @t.override
     def _get_permissions(self) -> Permissions:
-        auth = self.project.auth
-        sessions = auth.sessions.permissions
-        profiles = auth.profiles.permissions
-        password = auth.methods.password.permissions
+        auth_unit = self.project.auth
+        sessions = auth_unit.sessions.permissions
+        profiles = auth_unit.profiles.permissions
+        password = auth_unit.methods.password.permissions
         return (
             super()._get_permissions()
-            | auth.methods.get_signed_in_permissions()
+            | auth_unit.methods.get_signed_in_permissions()
             | sessions(sessions.flags.CAN_LIST_OWN, sessions.flags.CAN_REVOKE_OWN)
             | profiles(profiles.flags.CAN_READ_OWN)
-            | auth.profiles.get_signed_in_permissions()
+            | auth_unit.profiles.get_signed_in_permissions()
             | password(password.flags.CAN_CHANGE_OWN)
-            | auth.step_up.get_signed_in_permissions()
+            | auth_unit.step_up.get_signed_in_permissions()
         )
 
 
@@ -87,11 +87,11 @@ class AuthSystemGroup(AuthGroup):
 
     @t.override
     def _get_permissions(self) -> Permissions:
-        auth = self.project.auth
+        auth_unit = self.project.auth
         return (
             super()._get_permissions()
-            | auth.sign_up.get_anonymous_permissions()
-            | auth.sign_in.get_anonymous_permissions()
-            | auth.methods.get_anonymous_permissions()
-            | auth.metadata.get_anonymous_permissions()
+            | auth_unit.sign_up.get_anonymous_permissions()
+            | auth_unit.sign_in.get_anonymous_permissions()
+            | auth_unit.methods.get_anonymous_permissions()
+            | auth_unit.metadata.get_anonymous_permissions()
         )

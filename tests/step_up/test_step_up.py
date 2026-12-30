@@ -170,10 +170,10 @@ class StepUpFixture(OperationsMixin, unittest.IsolatedAsyncioTestCase):
 
     async def set_up(self, project: StepUpProject) -> None:
         self.project = project
-        auth = project.auth
+        auth_unit = project.auth
         for uid, proof in (("a1", RIGHT), ("c1", ANOTHER)):
-            secret = await auth.methods.password.hash(proof.password)
-            await auth.storage.profiles.secrets.put(uid, secret)
+            secret = await auth_unit.methods.password.hash(proof.password)
+            await auth_unit.storage.profiles.secrets.put(uid, secret)
         self.alice = await self.sign_in("a1")
         self.bob = await self.sign_in("b1")
 
@@ -259,9 +259,11 @@ class EveryCallTestCase(StepUpFixture):
         self.assertEqual(await self.pay(self.alice, RIGHT, by_password), "paid o1")
 
     async def test_the_project_tells_the_kinds_it_accepts(self) -> None:
-        step_up = self.project.auth.step_up
-        self.assertEqual(tuple(step_up.get_verifiers()), (AuthPasswordProof, CodeProof))
-        self.assertIs(step_up.get_verifier(CodeProof), step_up.code)
+        step_up_unit = self.project.auth.step_up
+        self.assertEqual(
+            tuple(step_up_unit.get_verifiers()), (AuthPasswordProof, CodeProof)
+        )
+        self.assertIs(step_up_unit.get_verifier(CodeProof), step_up_unit.code)
 
     async def test_no_proof_goes_into_the_logs(self) -> None:
         with self.assertLogs("ingots.defaults.operations", "DEBUG") as logs:

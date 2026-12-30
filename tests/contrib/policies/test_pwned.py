@@ -83,14 +83,14 @@ class PwnedTestCase(unittest.IsolatedAsyncioTestCase):
     async def get_broken(self, value: str = LEAKED, **changes: t.Any) -> str | None:
         """The policy a password breaks, the config changed."""
         config = dataclasses.replace(self.config, **changes)
-        operations = self.project.operations
+        operations_unit = self.project.operations
         caller = Caller(uid="anonymous", permissions=Permissions())
         with mock.patch.object(AuthPwnedPolicy, "CONFIG", config):
             try:
-                await operations.runner.run(
+                await operations_unit.runner.run(
                     self.project.policies.pwned,
                     Value(value=value),
-                    operations.create_metadata(caller=caller),
+                    operations_unit.create_metadata(caller=caller),
                 )
             except AuthPolicyViolationError as error:
                 return error.policy

@@ -37,14 +37,14 @@ class RegionTestCase(unittest.IsolatedAsyncioTestCase):
         configs = project.settings.configs
         values = {"AUTH_REGION": "eu-2"}  # as the deployment sets it
         self.enterContext(mock.patch.object(configs, "_configs_values", values))
-        sessions = project.auth.sessions
-        opened = await sessions.open("a1", "nickname")
+        sessions_unit = project.auth.sessions
+        opened = await sessions_unit.open("a1", "nickname")
         self.assertEqual(get_token_region(opened.token), "eu-2")
-        await sessions.authenticate(opened.token)
+        await sessions_unit.authenticate(opened.token)
         # another region, the same secret: no session there
         _, _, secret = opened.token.split(".")
         with self.assertRaises(AuthSessionNotFoundError):
-            await sessions.authenticate(f"1.us-1.{secret}")
+            await sessions_unit.authenticate(f"1.us-1.{secret}")
 
     def test_a_region_not_a_word_is_refused(self) -> None:
         # a source giving one is warned of and ignored by the settings of ingots

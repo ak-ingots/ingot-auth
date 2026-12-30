@@ -172,12 +172,12 @@ class ContextsTestCase(unittest.TestCase):
         self.assertIn("device: kind", str(error.exception))
 
     def test_a_required_attribute_is_missing_or_read_as_given(self) -> None:
-        context = self.project.auth.sign_in.context
+        context_unit = self.project.auth.sign_in.context
         with self.assertRaises(AuthContextInvalidError) as error:
-            context.take({}, EVERY, {})
+            context_unit.take({}, EVERY, {})
         self.assertEqual(error.exception.refused, ("client: missing",))
-        values = context.take({"client": "web"}, EVERY, {})
-        self.assertEqual(context.client.get(values), "web")
+        values = context_unit.take({"client": "web"}, EVERY, {})
+        self.assertEqual(context_unit.client.get(values), "web")
 
     def test_a_derived_value_is_never_the_client_s(self) -> None:
         client: dict[str, AuthAttrValue] = {"country": "US"}
@@ -189,27 +189,27 @@ class ContextsTestCase(unittest.TestCase):
 
     def test_the_device_and_the_locale_are_checked(self) -> None:
         # the list of the sessions and a mail show them
-        device, locale = self.context.device, self.context.locale
-        attr: BaseAuthContextAttrUnit[str]
-        for attr, valid, invalid in (
+        device_unit, locale_unit = self.context.device, self.context.locale
+        attr_unit: BaseAuthContextAttrUnit[str]
+        for attr_unit, valid, invalid in (
             (
-                device,
+                device_unit,
                 ("i", "x" * 128, "Мой телефон"),
                 ("", "x" * 129, "a\nb", "\x1b[2J"),
             ),
             (
-                locale,
+                locale_unit,
                 ("ru", "fil", "zh-Hant-TW", "de-1996"),
                 ("", "r", "russ", "ru_RU", "ru-", "ру", "ru-toolongpart", "ru\n"),
             ),
         ):
             for value in valid:
-                with self.subTest(attr=attr.name, value=value):
-                    self.assertEqual(attr.take(value), value)
+                with self.subTest(attr=attr_unit.name, value=value):
+                    self.assertEqual(attr_unit.take(value), value)
             for value in invalid:
-                with self.subTest(attr=attr.name, value=value):
+                with self.subTest(attr=attr_unit.name, value=value):
                     with self.assertRaises(AuthAttrInvalidError):
-                        attr.take(value)
+                        attr_unit.take(value)
 
 
 class FlowsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
@@ -221,9 +221,9 @@ class FlowsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.project = AppProject()
 
     async def test_the_context_goes_with_the_flows_and_their_steps(self) -> None:
-        auth = self.project.auth
+        auth_unit = self.project.auth
         challenge = await self.run_operation(
-            auth.sign_up.op_start,
+            auth_unit.sign_up.op_start,
             AuthStartSignUpParameters(
                 method="testing",
                 parameters=AuthTestingStart(subject="a@b.c", code="1"),
@@ -235,17 +235,17 @@ class FlowsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         assert isinstance(challenge, AuthSignUpChallenge)
         with self.assertRaises(AuthMethodRefusedError):
             await self.run_operation(
-                auth.sign_up.op_answer,
+                auth_unit.sign_up.op_answer,
                 AuthAnswerSignUpParameters(
                     attempt_uid=challenge.attempt_uid, answer="2"
                 ),
             )
         signed_up = await self.run_operation(
-            auth.sign_up.op_answer,
+            auth_unit.sign_up.op_answer,
             AuthAnswerSignUpParameters(attempt_uid=challenge.attempt_uid, answer="1"),
         )
         taken = {**CLIENT, **TRANSPORT, "country": "BY"}
-        record = await auth.storage.sign_up.records.get(signed_up.uid)
+        record = await auth_unit.storage.sign_up.records.get(signed_up.uid)
         self.assertEqual(record.context, taken)
         await self.project.events.join()
         self.assertEqual(
@@ -265,7 +265,7 @@ class FlowsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.assertEqual([s.context for s in STEPS], [taken] * 3)
         # the sign-in: its session keeps its context
         signed_in = await self.run_operation(
-            auth.sign_in.op_start,
+            auth_unit.sign_in.op_start,
             AuthStartSignInParameters(
                 method="testing",
                 parameters=AuthTestingStart(subject="a@b.c"),

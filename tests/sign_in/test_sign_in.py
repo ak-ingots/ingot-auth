@@ -100,16 +100,16 @@ class SignInTestCase(SignInMixin, unittest.IsolatedAsyncioTestCase):
 
     async def test_a_profile_signs_in_and_its_token_gives_its_caller(self) -> None:
         await self.start_sign_up(AuthTestingStart(subject="a@b.c"))
-        auth = self.project.auth
-        uid = await auth.storage.profiles.identities.find_uid("testing", "a@b.c")
+        auth_unit = self.project.auth
+        uid = await auth_unit.storage.profiles.identities.find_uid("testing", "a@b.c")
         result = await self.start(AuthTestingStart(subject="a@b.c"))
         assert isinstance(result, AuthSignedIn)
-        caller = await auth.sessions.authenticate(result.token)
+        caller = await auth_unit.sessions.authenticate(result.token)
         self.assertEqual((caller.uid, caller.session_uid), (uid, result.session_uid))
         self.assertEqual(
             caller.permissions, masks(AuthTestingMethod.Flags.CAN_SIGN_IN) | OWN
         )
-        (session,) = await auth.storage.sessions.get_open(uid)
+        (session,) = await auth_unit.storage.sessions.get_open(uid)
         self.assertEqual(session.method, "testing")
         self.assertNotIn(result.token, repr(result))
 
@@ -136,12 +136,12 @@ class SignInTestCase(SignInMixin, unittest.IsolatedAsyncioTestCase):
         self,
     ) -> None:
         await self.start_sign_up(AuthTestingStart(subject="a@b.c"))
-        auth = self.project.auth
+        auth_unit = self.project.auth
         needed = masks(AuthSignInUnit.Flags.CAN_SIGN_IN)
-        self.assertEqual(auth.sign_in.get_anonymous_permissions(), needed)
-        for factory in (auth.sign_in.op_start, auth.sign_in.op_answer):
+        self.assertEqual(auth_unit.sign_in.get_anonymous_permissions(), needed)
+        for factory in (auth_unit.sign_in.op_start, auth_unit.sign_in.op_answer):
             self.assertEqual(factory().get_permissions(), needed)
-        caller = auth.get_caller()
+        caller = auth_unit.get_caller()
         flags: tuple[PermissionFlags, ...] = (
             AuthSignInUnit.Flags.CAN_SIGN_IN,
             AuthTestingMethod.Flags.CAN_SIGN_IN,

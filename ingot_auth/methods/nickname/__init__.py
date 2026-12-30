@@ -96,9 +96,9 @@ class AuthNicknameMethod(BaseAuthMethod[AuthNicknameStart, None, None]):
     async def _start_sign_up(
         self, parameters: AuthNicknameStart, metadata: OperationMetadata
     ) -> AuthStep:
-        password = self.project.auth.methods.password
+        password_unit = self.project.auth.methods.password
         nickname = self._normalize_nickname(parameters.nickname)
-        value = password.normalize(parameters.password)
+        value = password_unit.normalize(parameters.password)
         await self._check(
             "nickname",
             self.policies_sign_up_nickname,
@@ -107,17 +107,17 @@ class AuthNicknameMethod(BaseAuthMethod[AuthNicknameStart, None, None]):
         )
         await self._check(
             "password",
-            password.policies_set,
+            password_unit.policies_set,
             AuthPasswordSetParameters(value=value, identifiers=(nickname,)),
             metadata,
         )
-        return AuthVerified(subject=nickname, secret=await password.hash(value))
+        return AuthVerified(subject=nickname, secret=await password_unit.hash(value))
 
     @t.override
     async def _start_sign_in(
         self, parameters: AuthNicknameStart, metadata: OperationMetadata
     ) -> AuthStep:
-        password = self.project.auth.methods.password
+        password_unit = self.project.auth.methods.password
         nickname = self._normalize_nickname(parameters.nickname)
         identities = self.project.auth.storage.profiles.identities
         uid: str | None
@@ -125,7 +125,9 @@ class AuthNicknameMethod(BaseAuthMethod[AuthNicknameStart, None, None]):
             uid = await identities.find_uid(self.IDENTIFIER_KIND, nickname)
         except AuthIdentityNotFoundError:
             uid = None
-        secret = await password.match(password.normalize(parameters.password), uid)
+        secret = await password_unit.match(
+            password_unit.normalize(parameters.password), uid
+        )
         if secret is None:
             raise AuthMethodRefusedError.create()
         return AuthVerified(subject=nickname, verified_by=secret)

@@ -108,15 +108,15 @@ class AuthRevokeOwnSessionOperation(
         self, parameters: AuthRevokeOwnSessionParameters, metadata: OperationMetadata
     ) -> None:
         caller = get_signed_in(metadata)
-        auth = self.project.auth
+        auth_unit = self.project.auth
         try:
-            async with auth.storage.transaction(owner=caller.uid):
+            async with auth_unit.storage.transaction(owner=caller.uid):
                 await self.parent.close(
                     caller.uid,
                     parameters.session_uid,
                     AuthSessionCloseReason.REVOKED,
                 )
-                await auth.activities.record(
+                await auth_unit.activities.record(
                     self.parent,
                     parameters.session_uid,
                     AuthActivityAction.REVOKE,
@@ -206,11 +206,11 @@ class AuthSweepSessionsOperation(BaseOperation[AuthSweepSessionsParameters, int]
     async def _run(
         self, parameters: AuthSweepSessionsParameters, metadata: OperationMetadata
     ) -> int:
-        auth = self.project.auth
+        auth_unit = self.project.auth
         now = self.parent._get_now()
         closed = 0
         after: str | None = None
-        while page := await auth.storage.sessions.get_all_open(
+        while page := await auth_unit.storage.sessions.get_all_open(
             after, parameters.page_size
         ):
             after = page[-1].uid
@@ -220,11 +220,11 @@ class AuthSweepSessionsOperation(BaseOperation[AuthSweepSessionsParameters, int]
                     continue
                 # a transaction a session: of one owner each (ADR 0021)
                 try:
-                    async with auth.storage.transaction(
+                    async with auth_unit.storage.transaction(
                         owner=session.profile_uid, is_waiting=False
                     ):
-                        await auth.storage.sessions.close(session, reason, now)
-                        await auth.activities.record(
+                        await auth_unit.storage.sessions.close(session, reason, now)
+                        await auth_unit.activities.record(
                             self.parent,
                             session.uid,
                             AuthActivityAction.EXPIRE,
@@ -266,8 +266,8 @@ class AuthListSessionsOperation(
     async def _run(
         self, parameters: AuthListSessionsParameters, metadata: OperationMetadata
     ) -> tuple[AuthSessionInfo, ...]:
-        storage = self.project.auth.storage.sessions
-        sessions = _by_opening(await storage.get_open(parameters.profile_uid))
+        storage_unit = self.project.auth.storage.sessions
+        sessions = _by_opening(await storage_unit.get_open(parameters.profile_uid))
         return tuple(_build_info(session) for session in sessions)
 
 
@@ -306,14 +306,14 @@ class AuthListClosedSessionsOperation(
         parameters: AuthListClosedSessionsParameters,
         metadata: OperationMetadata,
     ) -> tuple[AuthSessionInfo, ...]:
-        slices = self.parent.slices
+        slices_unit = self.parent.slices
         slice_uid = parameters.slice_uid
         if slice_uid is None:
-            if (current := await slices.get_current()) is None:
+            if (current := await slices_unit.get_current()) is None:
                 return ()
             slice_uid = current.uid
         query: AuthClosedSessionQuery = parameters
-        sessions = await slices.get_archive().find(slice_uid, query)
+        sessions = await slices_unit.get_archive().find(slice_uid, query)
         return tuple(_build_info(session) for session in sessions)
 
 

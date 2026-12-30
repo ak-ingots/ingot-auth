@@ -27,11 +27,11 @@ class AuthRedisAttemptsCache(AuthRedisCacheMixin, BaseAuthAttemptsCache):
 
     @t.override
     async def _put(self, attempt: AuthAttempt) -> None:
-        method = self._redis_get_method(attempt.method)
+        method_unit = self._redis_get_method(attempt.method)
         value = {
             "flow": attempt.flow,
             "method": attempt.method,
-            "state": method.dump_state(attempt.state),
+            "state": method_unit.dump_state(attempt.state),
             "context": build_json_values(attempt.context),
             "expires_at": build_json_time(attempt.expires_at),
             "failures": attempt.failures,
@@ -44,12 +44,12 @@ class AuthRedisAttemptsCache(AuthRedisCacheMixin, BaseAuthAttemptsCache):
         value = await self._redis_take(self._redis_build_key("attempt", attempt_uid))
         if value is None:
             raise AuthAttemptNotFoundError.create()
-        method = self._redis_get_method(value["method"])
+        method_unit = self._redis_get_method(value["method"])
         return AuthAttempt(
             uid=attempt_uid,
             flow=value["flow"],
             method=value["method"],
-            state=method.load_state(value["state"]),
+            state=method_unit.load_state(value["state"]),
             context=build_values(value["context"]),
             expires_at=build_time(value["expires_at"]),
             failures=value["failures"],

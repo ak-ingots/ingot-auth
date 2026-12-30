@@ -40,11 +40,11 @@ class RecordOperation(BaseOperation[Record, None]):
             raise OSError(parameters.name)
         await asyncio.sleep(0.01)  # a shutdown not waiting for it is over before
         parameters.done.append(parameters.name)
-        auth = self.project.auth
+        auth_unit = self.project.auth
         for record in parameters.then:
-            await auth.dispatcher.dispatch(auth.op_record, record, metadata)
+            await auth_unit.dispatcher.dispatch(auth_unit.op_record, record, metadata)
         if parameters.name == "c":
-            self.project.events.publish(auth.ev_recorded, parameters, metadata)
+            self.project.events.publish(auth_unit.ev_recorded, parameters, metadata)
 
 
 class SeeOperation(BaseOperation[Record, None]):
@@ -80,8 +80,8 @@ class MemoryDispatcherTestCase(unittest.IsolatedAsyncioTestCase):
         self.done: list[str] = []
 
     async def dispatch(self, record: Record) -> None:
-        auth = self.project.auth
-        await self.dispatcher.dispatch(auth.op_record, record, self.metadata)
+        auth_unit = self.project.auth
+        await self.dispatcher.dispatch(auth_unit.op_record, record, self.metadata)
 
     async def test_an_operation_runs_after_its_dispatch_returns(self) -> None:
         await self.dispatch(Record(name="a", done=self.done))

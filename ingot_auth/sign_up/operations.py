@@ -125,7 +125,7 @@ class BaseAuthSignUpOperation[ParametersType](
 
         :raises AuthIdentityConflictError: the identifier is bound already.
         """
-        storage = self.project.auth.storage
+        storage_unit = self.project.auth.storage
         uid = self._create_uid()
         now = self._get_now()
         identity = AuthIdentity(
@@ -138,16 +138,16 @@ class BaseAuthSignUpOperation[ParametersType](
             context=dict(context),
         )
         # an identity, global, with the data of its owner: a debt (ADR 0021)
-        async with storage.transaction(owner=uid):
-            await storage.profiles.identities.create(identity)
+        async with storage_unit.transaction(owner=uid):
+            await storage_unit.profiles.identities.create(identity)
             if verified.secret is not None:
-                await storage.profiles.secrets.put(uid, verified.secret)
-            await storage.profiles.create(AuthProfile(uid=uid, created_at=now))
-            await storage.sign_up.records.add(record)
-            activities = self.project.auth.activities
-            profiles = self.project.auth.profiles
-            await activities.record(
-                profiles,
+                await storage_unit.profiles.secrets.put(uid, verified.secret)
+            await storage_unit.profiles.create(AuthProfile(uid=uid, created_at=now))
+            await storage_unit.sign_up.records.add(record)
+            activities_unit = self.project.auth.activities
+            profiles_unit = self.project.auth.profiles
+            await activities_unit.record(
+                profiles_unit,
                 uid,
                 AuthActivityAction.CREATE,
                 metadata,
@@ -155,8 +155,8 @@ class BaseAuthSignUpOperation[ParametersType](
                     method=method.get_name(), identifier_kind=method.IDENTIFIER_KIND
                 ),
             )
-            await activities.record(
-                profiles,
+            await activities_unit.record(
+                profiles_unit,
                 uid,
                 AuthActivityAction.BIND,
                 metadata,

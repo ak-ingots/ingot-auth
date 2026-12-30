@@ -59,8 +59,8 @@ class AuthSendCodeOperation(BaseOperation[AuthSendCodeParameters, None]):
     async def _run(
         self, parameters: AuthSendCodeParameters, metadata: OperationMetadata
     ) -> None:
-        method = _get_method(self.project, parameters.method)
-        mail = method._build_code_mail(parameters.email, parameters.code)
+        method_unit = _get_method(self.project, parameters.method)
+        mail = method_unit._build_code_mail(parameters.email, parameters.code)
         await self.project.mail.mailer.send(mail)
 
 
@@ -81,8 +81,10 @@ class AuthSendDenialOperation(BaseOperation[AuthSendDenialParameters, None]):
     async def _run(
         self, parameters: AuthSendDenialParameters, metadata: OperationMetadata
     ) -> None:
-        method = _get_method(self.project, parameters.method)
-        await self.project.mail.mailer.send(method._build_denial_mail(parameters.email))
+        method_unit = _get_method(self.project, parameters.method)
+        await self.project.mail.mailer.send(
+            method_unit._build_denial_mail(parameters.email)
+        )
 
 
 def _get_method(project: "AuthProject", name: str) -> "AuthEmailCodeMethod":

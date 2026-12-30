@@ -146,7 +146,7 @@ class ProfileAttrsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
 
     async def test_the_profiles_have_the_attributes_they_bind(self) -> None:
         self.assertEqual(
-            [attr.full_name for attr in self.profiles.get_attrs()],
+            [attr_unit.full_name for attr_unit in self.profiles.get_attrs()],
             [
                 "auth.profiles.display_name",
                 "auth.profiles.level",
@@ -179,9 +179,9 @@ class ProfileAttrsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         self.assertEqual(caller.profile_hash, self.alice.profile_hash)
 
     async def test_a_change_is_recorded_and_published_if_it_is_one(self) -> None:
-        name = self.profiles.display_name
+        name_unit = self.profiles.display_name
         for value in ("Alice", "Alice", None, None):
-            await self.set_own(name, value, self.alice)
+            await self.set_own(name_unit, value, self.alice)
         await self.project.events.join()
         changed = AuthAttrChanged(
             profile_uid="a1", attr="auth.profiles.display_name", old=None, new="Alice"
@@ -199,18 +199,18 @@ class ProfileAttrsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_a_change_not_recorded_is_not_kept(self) -> None:
-        name = self.profiles.display_name
+        name_unit = self.profiles.display_name
         with mock.patch.object(
             AuthMemoryActivitiesStorage, "_append", side_effect=OSError("gone")
         ):
             with self.assertRaises(OSError):
-                await self.set_own(name, "Alice", self.alice)
-        self.assertIsNone(await name.get_value("a1"))
+                await self.set_own(name_unit, "Alice", self.alice)
+        self.assertIsNone(await name_unit.get_value("a1"))
         await self.project.events.join()
         self.assertEqual(SEEN, [])
 
     async def test_a_value_invalid_is_refused_whoever_sets_it(self) -> None:
-        name = self.profiles.display_name
+        name_unit = self.profiles.display_name
         for value, error_cls in (
             (7, AuthAttrInvalidError),
             (" ", AuthAttrInvalidError),
@@ -220,32 +220,32 @@ class ProfileAttrsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         ):
             with self.subTest(value=value):
                 with self.assertRaises(error_cls):
-                    await self.set_own(name, value, self.alice)
+                    await self.set_own(name_unit, value, self.alice)
                 with self.assertRaises(error_cls):
-                    await self.set(name, "a1", value)
-        self.assertIsNone(await name.get_value("a1"))
-        await self.set_own(name, "x" * 64, self.alice)
+                    await self.set(name_unit, "a1", value)
+        self.assertIsNone(await name_unit.get_value("a1"))
+        await self.set_own(name_unit, "x" * 64, self.alice)
 
     async def test_a_refusal_names_its_policies_a_failure_is_none(self) -> None:
-        name = self.profiles.display_name
+        name_unit = self.profiles.display_name
         with self.assertRaises(AuthAttrRefusedError) as refused:
-            await self.set_own(name, "darn", self.alice)
+            await self.set_own(name_unit, "darn", self.alice)
         self.assertEqual(
             (refused.exception.attr, refused.exception.policies),
             ("auth.profiles.display_name", ("no_darn",)),
         )
         self.assertIn("no_darn", str(refused.exception))
         with self.assertRaises(ExceptionGroup) as failed:
-            await self.set_own(name, "Unknown", self.alice)
+            await self.set_own(name_unit, "Unknown", self.alice)
         self.assertIsInstance(failed.exception.exceptions[0], OSError)
-        self.assertIsNone(await name.get_value("a1"))
+        self.assertIsNone(await name_unit.get_value("a1"))
 
     async def test_a_user_reads_and_sets_what_each_attribute_grants(self) -> None:
         metadata = self.project.operations.create_metadata(caller=ROOT)
-        for attr in (self.profiles.level, self.profiles.trust):
+        for attr_unit in (self.profiles.level, self.profiles.trust):
             with self.assertRaises(OperationPermissionsError):
-                await self.set_own(attr, 99, self.alice)
-            await attr.set_value("a1", 3, metadata)  # the server, by itself
+                await self.set_own(attr_unit, 99, self.alice)
+            await attr_unit.set_value("a1", 3, metadata)  # the server, by itself
         # its trust neither told nor known to be there
         _, own = await self.get_own()
         self.assertEqual(own.attr_values, {"auth.profiles.level": 3})
@@ -266,18 +266,18 @@ class ProfileAttrsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_the_support_sets_any_a_user_not(self) -> None:
-        name = self.profiles.display_name
+        name_unit = self.profiles.display_name
         support = Caller(
             uid="support", permissions=Permissions({"auth.profiles.display_name": 4})
         )
-        await self.set(name, "b2", "Bob", support)
-        self.assertEqual(await name.get_value("b2"), "Bob")
+        await self.set(name_unit, "b2", "Bob", support)
+        self.assertEqual(await name_unit.get_value("b2"), "Bob")
         with self.assertRaises(OperationPermissionsError):
-            await self.set(name, "b2", "Eve", self.alice)
+            await self.set(name_unit, "b2", "Eve", self.alice)
         with self.assertRaises(AuthProfileNotFoundError):
-            await self.set(name, "c3", "C")
-        await self.set(name, "b2", None)
-        self.assertIsNone(await name.get_value("b2"))
+            await self.set(name_unit, "c3", "C")
+        await self.set(name_unit, "b2", None)
+        self.assertIsNone(await name_unit.get_value("b2"))
 
     async def test_a_caller_of_no_session_has_no_profile_of_its_own(self) -> None:
         # not even that of its uid: a command names its caller as it likes

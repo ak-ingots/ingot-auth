@@ -39,11 +39,11 @@ class ProfilesTestCase(GrpcTestCase):
         before = await self.get_profile(alice.bearer)
         self.assertEqual(await read_hash(), before.hash)
         # a group joined: the caller holds more, its next reply tells another
-        operations = self.project.operations
-        await operations.runner.run(
+        operations_unit = self.project.operations
+        await operations_unit.runner.run(
             self.project.auth.access.members.op_add,
             AuthMembership(group="auth.sessions.grp_admins", profile_uid=alice.uid),
-            operations.create_metadata(caller=ROOT),
+            operations_unit.create_metadata(caller=ROOT),
         )
         changed = await read_hash()
         self.assertNotEqual(changed, before.hash)

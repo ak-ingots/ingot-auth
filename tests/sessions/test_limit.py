@@ -103,10 +103,10 @@ class LimitTestCase(SignInMixin, ClockFixture, unittest.IsolatedAsyncioTestCase)
         self,
     ) -> None:
         await self.set_up(TstProject())
-        sessions = self.project.auth.sessions
+        sessions_unit = self.project.auth.sessions
         first, second = await self.sign_in(), await self.sign_in()
         for signed_in in (first, second):
-            await sessions.authenticate(signed_in.token)  # cached
+            await sessions_unit.authenticate(signed_in.token)  # cached
         # seen: the fixed lifetime writes no time seen, a sliding one would
         await self.project.auth.storage.sessions.touch(
             first.session_uid, self.now + MINUTE
@@ -114,8 +114,8 @@ class LimitTestCase(SignInMixin, ClockFixture, unittest.IsolatedAsyncioTestCase)
         await self.sign_in()
         self.assertEqual(await self.get_reasons(), [None, EVICTED, None])
         with self.assertRaises(AuthSessionNotFoundError):
-            await sessions.authenticate(second.token)
-        await sessions.authenticate(first.token)
+            await sessions_unit.authenticate(second.token)
+        await sessions_unit.authenticate(first.token)
         actions = await self.get_actions()
         self.assertEqual(
             [a for a, _ in actions], [*["sign_in"] * 2, "evict", "sign_in"]
@@ -174,10 +174,10 @@ class LimitTestCase(SignInMixin, ClockFixture, unittest.IsolatedAsyncioTestCase)
         await self.set_up(TstProject())
         for _ in range(2):
             await self.sign_in()
-        storage = self.project.auth.storage.sessions
-        read = await storage.get_open(self.uid)
-        await storage.close(read[0], AuthSessionCloseReason.REVOKED, self.now)
-        with mock.patch.object(type(storage), "_get_open", return_value=read):
+        storage_unit = self.project.auth.storage.sessions
+        read = await storage_unit.get_open(self.uid)
+        await storage_unit.close(read[0], AuthSessionCloseReason.REVOKED, self.now)
+        with mock.patch.object(type(storage_unit), "_get_open", return_value=read):
             await self.sign_in()
         self.assertEqual(
             await self.get_reasons(), [AuthSessionCloseReason.REVOKED, None, None]

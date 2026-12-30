@@ -131,7 +131,7 @@ class OperatorTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTe
     async def test_a_close_not_recorded_closes_nothing(self) -> None:
         await self.sign_in("a1")
         self.now += 30 * DAY
-        storage = self.project.auth.storage.sessions
+        storage_unit = self.project.auth.storage.sessions
         for factory, parameters in (
             (self.sessions.op_revoke_all, OF_A1),
             (self.sessions.op_sweep, AuthSweepSessionsParameters()),
@@ -142,7 +142,7 @@ class OperatorTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTe
                 ):
                     with self.assertRaises(OSError):
                         await self.run_operation(factory, parameters, self.operator)
-                self.assertEqual(len(await storage.get_all_open(None, 9)), 2)
+                self.assertEqual(len(await storage_unit.get_all_open(None, 9)), 2)
 
     async def test_the_record_of_the_sign_ins_tells_no_token(self) -> None:
         revoked = await self.sessions.open("a1", "nickname")
@@ -187,16 +187,16 @@ class OperatorTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTe
         self.assertEqual(closed, ())
 
     async def test_each_operation_needs_its_flag(self) -> None:
-        sessions, flags = self.sessions, AuthSessionsUnit.Flags
+        sessions_unit, flags = self.sessions, AuthSessionsUnit.Flags
         user = await self.sign_in("a1")
         for factory, flag in (
-            (sessions.op_list_own, flags.CAN_LIST_OWN),
-            (sessions.op_revoke_own, flags.CAN_REVOKE_OWN),
-            (sessions.op_revoke_others, flags.CAN_REVOKE_OWN),
-            (sessions.op_list, flags.CAN_LIST),
-            (sessions.op_list_closed, flags.CAN_LIST),
-            (sessions.op_revoke_all, flags.CAN_REVOKE),
-            (sessions.op_sweep, flags.CAN_SWEEP),
+            (sessions_unit.op_list_own, flags.CAN_LIST_OWN),
+            (sessions_unit.op_revoke_own, flags.CAN_REVOKE_OWN),
+            (sessions_unit.op_revoke_others, flags.CAN_REVOKE_OWN),
+            (sessions_unit.op_list, flags.CAN_LIST),
+            (sessions_unit.op_list_closed, flags.CAN_LIST),
+            (sessions_unit.op_revoke_all, flags.CAN_REVOKE),
+            (sessions_unit.op_sweep, flags.CAN_SWEEP),
         ):
             with self.subTest(factory.cls.__name__):
                 self.assertEqual(factory().get_permissions(), masks(flag))

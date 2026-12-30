@@ -67,7 +67,10 @@ class AttrsTestCase(unittest.TestCase):
 
     def test_an_attribute_tells_its_place_kind_and_purpose(self) -> None:
         self.assertEqual(
-            [attr.describe() for attr in (self.game.level, self.game.display_name)],
+            [
+                attr_unit.describe()
+                for attr_unit in (self.game.level, self.game.display_name)
+            ],
             [
                 AuthAttrInfo(
                     name="game.level", kind="int", purpose=AuthAttrPurpose.FUNCTIONAL
@@ -85,7 +88,7 @@ class AttrsTestCase(unittest.TestCase):
         self.assertEqual(self.game.display_name.take("Ann"), "Ann")
         birthday = datetime.date(1990, 2, 14)
         self.assertEqual(self.game.birthday.take(birthday), birthday)
-        for attr, value, reason in (
+        for attr_unit, value, reason in (
             (self.game.level, True, "kind"),
             (self.game.level, "3", "kind"),
             (self.game.birthday, NOW, "kind"),
@@ -93,12 +96,12 @@ class AttrsTestCase(unittest.TestCase):
         ):
             with self.subTest(value=value):
                 with self.assertRaises(AuthAttrInvalidError) as error:
-                    attr.take(value)
+                    attr_unit.take(value)
                 self.assertEqual(
                     (error.exception.attr, error.exception.reason),
-                    (attr.full_name, reason),
+                    (attr_unit.full_name, reason),
                 )
-                self.assertIn(attr.full_name, str(error.exception))
+                self.assertIn(attr_unit.full_name, str(error.exception))
 
 
 class AttrValuesTestCase(unittest.TestCase):

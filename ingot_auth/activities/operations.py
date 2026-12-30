@@ -50,11 +50,11 @@ class AuthListActivitiesOperation(
     async def _run(
         self, parameters: AuthListActivitiesParameters, metadata: OperationMetadata
     ) -> tuple[AuthActivityRecord, ...]:
-        slices = self.parent.slices
+        slices_unit = self.parent.slices
         slice_uid = parameters.slice_uid
         if slice_uid is None:
-            if (current := await slices.get_current()) is None:
+            if (current := await slices_unit.get_current()) is None:
                 return ()
             slice_uid = current.uid
         query: AuthActivityQuery = parameters
-        return await slices.get_archive().find(slice_uid, query)
+        return await slices_unit.get_archive().find(slice_uid, query)

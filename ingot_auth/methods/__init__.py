@@ -87,11 +87,11 @@ class AuthMethodsUnit(Unit):
         flows, ``auth.sign_up.get_anonymous_permissions()``.
         """
         permissions = Permissions()
-        for method in self.get_all():
-            if method.get_sign_up_enabled():
-                permissions |= method.get_sign_up_permissions()
-            if method.get_sign_in_enabled():
-                permissions |= method.get_sign_in_permissions()
+        for method_unit in self.get_all():
+            if method_unit.get_sign_up_enabled():
+                permissions |= method_unit.get_sign_up_permissions()
+            if method_unit.get_sign_in_enabled():
+                permissions |= method_unit.get_sign_in_permissions()
         return permissions
 
     @t.final
@@ -102,7 +102,7 @@ class AuthMethodsUnit(Unit):
         the profile has once the method found it.
         """
         permissions = Permissions()
-        for method in self.get_all():
-            if method.get_sign_in_enabled():
-                permissions |= method.get_sign_in_permissions()
+        for method_unit in self.get_all():
+            if method_unit.get_sign_in_enabled():
+                permissions |= method_unit.get_sign_in_permissions()
         return permissions

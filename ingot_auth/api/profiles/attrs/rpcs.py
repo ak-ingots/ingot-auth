@@ -32,9 +32,9 @@ class AuthProfileAttrsRpc(AuthSessionRpc):
         :raises AuthAttrNotFoundError: no attribute has the name.
         :raises AuthAttrValueInvalidError: the value is of no kind.
         """
-        attr = self.project.auth.profiles.get_attr(request.value.name)
+        attr_unit = self.project.auth.profiles.get_attr(request.value.name)
         parameters = AuthSetOwnAttrParameters(value=_build_value(request.value))
-        await self.rpc_run_operation(attr.op_set_own, parameters, context)
+        await self.rpc_run_operation(attr_unit.op_set_own, parameters, context)
         return profile_attrs_pb2.SetOwnAttrResponse()
 
     @t.final
@@ -45,11 +45,11 @@ class AuthProfileAttrsRpc(AuthSessionRpc):
         :raises AuthAttrNotFoundError: no attribute has the name.
         :raises AuthAttrValueInvalidError: the value is of no kind.
         """
-        attr = self.project.auth.profiles.get_attr(request.value.name)
+        attr_unit = self.project.auth.profiles.get_attr(request.value.name)
         parameters = AuthSetAttrParameters(
             profile_uid=request.profile_uid, value=_build_value(request.value)
         )
-        await self.rpc_run_operation(attr.op_set, parameters, context)
+        await self.rpc_run_operation(attr_unit.op_set, parameters, context)
         return profile_attrs_pb2.SetAttrResponse()
 
 

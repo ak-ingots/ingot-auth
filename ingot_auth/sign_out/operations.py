@@ -35,16 +35,16 @@ class AuthSignOutOperation(BaseOperation[None, None]):
         caller = metadata.caller
         if not isinstance(caller, AuthCaller):
             return
-        auth = self.project.auth
+        auth_unit = self.project.auth
         try:
-            async with auth.storage.transaction(owner=caller.uid):
-                await auth.sessions.close(
+            async with auth_unit.storage.transaction(owner=caller.uid):
+                await auth_unit.sessions.close(
                     caller.uid,
                     caller.session_uid,
                     AuthSessionCloseReason.SIGNED_OUT,
                 )
-                await auth.activities.record(
-                    auth.sessions,
+                await auth_unit.activities.record(
+                    auth_unit.sessions,
                     caller.session_uid,
                     AuthActivityAction.SIGN_OUT,
                     metadata,

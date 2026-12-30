@@ -75,15 +75,15 @@ class ChangePasswordBase(
 
     async def set_up(self, project: TstProject, email: str = "a1@example.com") -> None:
         self.project = project
-        auth = project.auth
-        self.sessions, self.password = auth.sessions, auth.methods.password
-        profiles = auth.storage.profiles
+        auth_unit = project.auth
+        self.sessions, self.password = auth_unit.sessions, auth_unit.methods.password
+        profiles_unit = auth_unit.storage.profiles
         for kind, value in (("email", email), ("nickname", "alice")):
             if value:
-                await profiles.identities.create(
+                await profiles_unit.identities.create(
                     AuthIdentity(kind=kind, value=value, profile_uid="a1")
                 )
-        await profiles.secrets.put("a1", await self.password.hash(OLD))
+        await profiles_unit.secrets.put("a1", await self.password.hash(OLD))
         self.phone = await self.sessions.open("a1", "nickname")
         self.laptop = await self.sessions.open("a1", "nickname")
         await self.sessions.authenticate(self.phone.token)  # cached
@@ -277,8 +277,8 @@ class SignInMeanwhileTestCase(ChangePasswordBase):
         return result
 
     async def get_open(self) -> list[str]:
-        sessions = self.project.auth.storage.sessions
-        return [session.uid for session in await sessions.get_open("a1")]
+        sessions_unit = self.project.auth.storage.sessions
+        return [session.uid for session in await sessions_unit.get_open("a1")]
 
     async def get_actions(self, action: AuthActivityAction) -> list[str]:
         records = await find_activities(self.project, AuthActivityQuery(action=action))

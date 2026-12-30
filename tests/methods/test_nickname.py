@@ -121,11 +121,11 @@ class NicknameFixture(OperationsMixin, unittest.IsolatedAsyncioTestCase):
 
     async def sign_up(self, nickname: str, password: str = PASSWORD) -> str:
         start = AuthNicknameStart(nickname=nickname, password=password)
-        auth = self.project.auth
+        auth_unit = self.project.auth
         result = await self.run_operation(
-            auth.sign_up.op_start,
+            auth_unit.sign_up.op_start,
             AuthStartSignUpParameters(method="nickname", parameters=start),
-            auth.get_caller(),
+            auth_unit.get_caller(),
         )
         assert isinstance(result, AuthSignedUp)
         return result.uid
@@ -133,14 +133,14 @@ class NicknameFixture(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     async def sign_in(self, nickname: str, password: str = PASSWORD) -> str:
         """Signs in, giving the uid of the profile."""
         start = AuthNicknameStart(nickname=nickname, password=password)
-        auth = self.project.auth
+        auth_unit = self.project.auth
         result = await self.run_operation(
-            auth.sign_in.op_start,
+            auth_unit.sign_in.op_start,
             AuthStartSignInParameters(method="nickname", parameters=start),
-            auth.get_caller(),
+            auth_unit.get_caller(),
         )
         assert isinstance(result, AuthSignedIn)
-        return (await auth.sessions.authenticate(result.token)).uid
+        return (await auth_unit.sessions.authenticate(result.token)).uid
 
 
 class NicknameMethodTestCase(NicknameFixture):
@@ -162,10 +162,10 @@ class NicknameMethodTestCase(NicknameFixture):
 
     async def test_the_password_is_of_the_profile_kept_as_its_hash(self) -> None:
         uid = await self.sign_up("alice")
-        profiles = self.project.auth.storage.profiles
-        secret = await profiles.secrets.get(uid)
+        profiles_unit = self.project.auth.storage.profiles
+        secret = await profiles_unit.secrets.get(uid)
         self.assertTrue(secret.startswith("$scrypt$ln=4,r=8,p=1$"), secret)
-        await profiles.identities.create(
+        await profiles_unit.identities.create(
             AuthIdentity(kind="nickname", value="wonder", profile_uid=uid)
         )
         self.assertEqual(await self.sign_in("wonder"), uid)
@@ -207,9 +207,12 @@ class NicknameMethodTestCase(NicknameFixture):
                     {f"AUTH_{flow}_NICKNAME_ENABLED": False}
                 )
                 is_signing_up = flow == "SIGN_UP"
-                method = self.project.auth.methods.nickname
+                method_unit = self.project.auth.methods.nickname
                 self.assertEqual(
-                    (method.get_sign_up_enabled(), method.get_sign_in_enabled()),
+                    (
+                        method_unit.get_sign_up_enabled(),
+                        method_unit.get_sign_in_enabled(),
+                    ),
                     (not is_signing_up, is_signing_up),
                 )
                 if not is_signing_up:

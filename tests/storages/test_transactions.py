@@ -133,14 +133,14 @@ class LockTestCase(unittest.IsolatedAsyncioTestCase):
                 pass
 
     async def test_the_callers_are_forgotten_before_the_commit_and_after(self) -> None:
-        sessions = self.project.auth.sessions
+        sessions_unit = self.project.auth.sessions
         seen: list[bool] = []
 
         async def forget(uid: str) -> None:
             seen.append(self.storage.get_transaction() is not None)
 
-        with mock.patch.object(sessions, "forget_callers", forget):
-            async with sessions.change_callers("a1"):
+        with mock.patch.object(sessions_unit, "forget_callers", forget):
+            async with sessions_unit.change_callers("a1"):
                 pass
         self.assertEqual(seen, [True, False])
 
@@ -214,8 +214,10 @@ class TransactionEventsTestCase(unittest.IsolatedAsyncioTestCase):
         self.metadata = self.project.operations.create_metadata(caller=Caller(uid="u"))
 
     def publish(self, uid: str) -> None:
-        shop = self.project.shop
-        self.project.events.publish(shop.ev_written, Written(uid=uid), self.metadata)
+        shop_unit = self.project.shop
+        self.project.events.publish(
+            shop_unit.ev_written, Written(uid=uid), self.metadata
+        )
 
     async def get_seen(self) -> list[str]:
         async with asyncio.timeout(10):
@@ -223,9 +225,9 @@ class TransactionEventsTestCase(unittest.IsolatedAsyncioTestCase):
         return self.project.shop.seen
 
     async def test_the_events_go_once_the_outermost_block_commits(self) -> None:
-        storage = self.project.auth.storage
-        async with storage.transaction(owner=None):
-            async with storage.transaction(owner=None):
+        storage_unit = self.project.auth.storage
+        async with storage_unit.transaction(owner=None):
+            async with storage_unit.transaction(owner=None):
                 self.publish("a")
             self.assertEqual(await self.get_seen(), [])
         self.assertEqual(await self.get_seen(), ["a"])

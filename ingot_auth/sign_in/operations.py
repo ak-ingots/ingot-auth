@@ -123,23 +123,25 @@ class BaseAuthSignInOperation[ParametersType](
             method.
         :raises AuthSessionsLimitError: the limit of the sessions refuses it.
         """
-        auth = self.project.auth
-        identities = auth.storage.profiles.identities
+        auth_unit = self.project.auth
+        identities = auth_unit.storage.profiles.identities
         try:
             uid = await identities.find_uid(method.IDENTIFIER_KIND, verified.subject)
         except AuthIdentityNotFoundError:
             raise AuthMethodRefusedError.create() from None
-        permissions = await auth.access.permissions.get_permissions(uid)
+        permissions = await auth_unit.access.permissions.get_permissions(uid)
         if not permissions.has(method.get_sign_in_permissions()):
             raise AuthMethodDeniedError.for_name(method.get_name())
-        async with auth.storage.transaction(owner=uid):
+        async with auth_unit.storage.transaction(owner=uid):
             if not await self._is_secret_kept(uid, verified.verified_by):
                 raise AuthMethodRefusedError.create()
-            closed = await auth.sessions.make_room(uid, metadata)
-            await auth.sessions.forget_closed(closed)
-            opened = await auth.sessions.open(uid, method.get_name(), dict(context))
-            await auth.activities.record(
-                auth.sessions,
+            closed = await auth_unit.sessions.make_room(uid, metadata)
+            await auth_unit.sessions.forget_closed(closed)
+            opened = await auth_unit.sessions.open(
+                uid, method.get_name(), dict(context)
+            )
+            await auth_unit.activities.record(
+                auth_unit.sessions,
                 opened.session_uid,
                 AuthActivityAction.SIGN_IN,
                 metadata,

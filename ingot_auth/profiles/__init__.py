@@ -75,16 +75,16 @@ class AuthProfilesUnit(AuthGroupsOwner, OperationsOwner, Unit):
 
         :raises AuthAttrNotFoundError: none has it.
         """
-        for attr in self.get_attrs():
-            if attr.full_name == name:
-                return attr
+        for attr_unit in self.get_attrs():
+            if attr_unit.full_name == name:
+                return attr_unit
         raise AuthAttrNotFoundError.for_name(name)
 
     @t.final
     def get_signed_in_permissions(self) -> Permissions:
         """What every signed-in user may of the attributes, of each its own."""
         return Permissions(
-            *(attr.get_signed_in_permissions() for attr in self.get_attrs())
+            *(attr_unit.get_signed_in_permissions() for attr_unit in self.get_attrs())
         )
 
     @t.final
@@ -96,10 +96,10 @@ class AuthProfilesUnit(AuthGroupsOwner, OperationsOwner, Unit):
         by the full names of their attributes, in one read.
         """
         readable = {
-            attr.full_name: attr.get_kind()
-            for attr in self.get_attrs()
+            attr_unit.full_name: attr_unit.get_kind()
+            for attr_unit in self.get_attrs()
             if Permissions(permissions).has(
-                attr.permissions(attr.permissions.flags.CAN_READ_OWN)
+                attr_unit.permissions(attr_unit.permissions.flags.CAN_READ_OWN)
             )
         }
         return await self.project.auth.storage.profiles.get_attr_values(

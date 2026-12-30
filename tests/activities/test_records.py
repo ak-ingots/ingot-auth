@@ -91,16 +91,16 @@ class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase)
 
     async def test_the_end_of_the_sessions_is_recorded(self) -> None:
         uid, signed_in = await self.sign_up_and_in()
-        sessions = self.auth.sessions
-        caller = await sessions.authenticate(signed_in.token)
-        other = await sessions.open(uid, "testing")
-        another = await sessions.open(uid, "testing")
+        sessions_unit = self.auth.sessions
+        caller = await sessions_unit.authenticate(signed_in.token)
+        other = await sessions_unit.open(uid, "testing")
+        another = await sessions_unit.open(uid, "testing")
         await self.run_operation(
-            sessions.op_revoke_own,
+            sessions_unit.op_revoke_own,
             AuthRevokeOwnSessionParameters(session_uid=other.session_uid),
             caller,
         )
-        await self.run_operation(sessions.op_revoke_others, None, caller)
+        await self.run_operation(sessions_unit.op_revoke_others, None, caller)
         await self.run_operation(self.auth.sign_out.op_sign_out, None, caller)
         sign_out, revoke_others, revoke_own = await self.last(3)
         self.assertEqual(
@@ -118,14 +118,14 @@ class ActivityRecordsTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase)
 
     async def test_a_session_expiring_is_recorded_by_the_server(self) -> None:
         _, signed_in = await self.sign_up_and_in()
-        sessions = self.auth.sessions
+        sessions_unit = self.auth.sessions
         later = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=31)
         with (
-            mock.patch.object(type(sessions), "_get_now", return_value=later),
+            mock.patch.object(type(sessions_unit), "_get_now", return_value=later),
             self.assertLogs("ingot_auth.sessions", "INFO") as logs,
         ):
             with self.assertRaises(AuthSessionExpiredError):
-                await sessions.authenticate(signed_in.token)
+                await sessions_unit.authenticate(signed_in.token)
         (expired,) = await self.last()
         self.assertEqual(
             (expired.who, expired.session_uid, expired.action, expired.context),

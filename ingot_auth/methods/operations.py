@@ -63,11 +63,11 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
         :raises AuthMethodUnsupportedError: the method takes no such flow.
         :raises OperationPermissionsError: the caller may not run it by it.
         """
-        method = self.project.auth.methods.get(name)
+        method_unit = self.project.auth.methods.get(name)
         await self.project.operations.checker.check(
-            type(self), self._get_method_permissions(method), metadata
+            type(self), self._get_method_permissions(method_unit), metadata
         )
-        return method
+        return method_unit
 
     @t.final
     async def start(
@@ -91,14 +91,14 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
         :raises AuthMethodInvalidError: it breaks policies of the method.
         :raises AuthMethodRefusedError: the method refuses what it starts with.
         """
-        method = await self.get_method(name, metadata)
+        method_unit = await self.get_method(name, metadata)
         context = self._get_context().take(client, consent, transport)
         flow_step = AuthFlowStep.START
         try:
-            step = await self._start_method(method, parameters, metadata)
-            return await self.proceed(method, step, context, flow_step, metadata)
+            step = await self._start_method(method_unit, parameters, metadata)
+            return await self.proceed(method_unit, step, context, flow_step, metadata)
         except UserError as error:
-            self._publish_refused(method, flow_step, context, error, metadata)
+            self._publish_refused(method_unit, flow_step, context, error, metadata)
             raise
 
     @t.final
@@ -119,12 +119,12 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
         attempt = await attempts.take(attempt_uid)
         if attempt.flow != self.FLOW:
             raise AuthAttemptNotFoundError.create()
-        method = await self.get_method(attempt.method, metadata)
+        method_unit = await self.get_method(attempt.method, metadata)
         context = attempt.context
         flow_step = AuthFlowStep.ANSWER
         try:
             try:
-                step = await method.answer(attempt.state, answer)
+                step = await method_unit.answer(attempt.state, answer)
             except AuthMethodRefusedError:
                 failures = attempt.failures + 1
                 configs = self.project.settings.configs
@@ -132,11 +132,11 @@ class BaseAuthFlowOperation[ParametersType, ResultType](
                     await attempts.put(dataclasses.replace(attempt, failures=failures))
                 raise
             return await self.proceed(
-                method, step, context, flow_step, metadata, attempt.failures
+                method_unit, step, context, flow_step, metadata, attempt.failures
             )
         except UserError as error:
             self._publish_refused(
-                method, flow_step, context, error, metadata, attempt.uid
+                method_unit, flow_step, context, error, metadata, attempt.uid
             )
             raise
 

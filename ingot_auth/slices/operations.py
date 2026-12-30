@@ -74,8 +74,10 @@ class AuthDeleteSliceOperation(BaseOperation[AuthDeleteSliceParameters, AuthSlic
     async def _run(
         self, parameters: AuthDeleteSliceParameters, metadata: OperationMetadata
     ) -> AuthSlice:
-        archive = self.parent.get_archive()
-        deleted = await archive.delete(parameters.slice_uid, self.parent._get_now())
+        archive_unit = self.parent.get_archive()
+        deleted = await archive_unit.delete(
+            parameters.slice_uid, self.parent._get_now()
+        )
         await self.project.auth.activities.record(
             self.parent,
             deleted.uid,

@@ -129,8 +129,8 @@ class AuthSignInGuard(AuthEveryCallGuard):
 
     @t.final
     async def _is_fresh(self, caller: AuthCaller) -> bool:
-        auth = self.project.auth
-        sessions = await auth.storage.sessions.get_open(caller.uid)
+        auth_unit = self.project.auth
+        sessions = await auth_unit.storage.sessions.get_open(caller.uid)
         opened_at = next(
             (s.opened_at for s in sessions if s.uid == caller.session_uid), None
         )
@@ -138,4 +138,4 @@ class AuthSignInGuard(AuthEveryCallGuard):
             return False
         seconds = self.project.settings.configs.AUTH_STEP_UP_SIGN_IN_SECONDS
         fresh = datetime.timedelta(seconds=seconds)
-        return auth.sessions._get_now() - opened_at < fresh
+        return auth_unit.sessions._get_now() - opened_at < fresh

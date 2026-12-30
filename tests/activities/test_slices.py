@@ -95,9 +95,11 @@ class SlicesTestCase(OperationsMixin, unittest.IsolatedAsyncioTestCase):
     async def test_no_group_of_the_core_deletes_a_slice(self) -> None:
         # an auditor never erases the trace it reads
         october = AuthDeleteSliceParameters(slice_uid="202610010000")
-        groups = self.project.auth.access.groups
-        for name in groups.get_names():
-            caller = Caller(uid="op", permissions=groups.get(name).get_permissions())
+        groups_unit = self.project.auth.access.groups
+        for name in groups_unit.get_names():
+            caller = Caller(
+                uid="op", permissions=groups_unit.get(name).get_permissions()
+            )
             with self.subTest(group=name):
                 with self.assertRaises(OperationPermissionsError):
                     await self.run_operation(self.slices.op_delete, october, caller)

@@ -59,10 +59,10 @@ class SessionsTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTe
         )
 
     async def assert_forgotten(self) -> None:
-        cache, token_hash = self.project.auth.cache, hash_token(self.token)
+        cache_unit, token_hash = self.project.auth.cache, hash_token(self.token)
         digest = self.project.auth.access.groups.get_digest()
-        self.assertIsNone(await cache.sessions.get(token_hash))
-        self.assertIsNone(await cache.callers.get(token_hash, digest))
+        self.assertIsNone(await cache_unit.sessions.get(token_hash))
+        self.assertIsNone(await cache_unit.callers.get(token_hash, digest))
 
     async def test_a_token_gives_the_caller_of_its_session(self) -> None:
         (session,) = await self.storage.sessions.get_open("a1")
@@ -178,9 +178,12 @@ class SessionsTestCase(OperationsMixin, ClockFixture, unittest.IsolatedAsyncioTe
         other = (await self.sessions.open("b2", "nickname")).token
         for token in (*tokens, other):
             await self.sessions.authenticate(token)
-        members = self.project.auth.access.members
+        members_unit = self.project.auth.access.members
         membership = AuthMembership(group=ADMINS, profile_uid="a1")
-        for factory, permissions in ((members.op_remove, OWN), (members.op_add, ADMIN)):
+        for factory, permissions in (
+            (members_unit.op_remove, OWN),
+            (members_unit.op_add, ADMIN),
+        ):
             await self.run_operation(factory, membership)
             for token in tokens:  # signed in still
                 caller = await self.sessions.authenticate(token)
