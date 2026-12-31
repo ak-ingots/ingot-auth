@@ -1,1 +1,0 @@
-**Breaking:** the hook `_rpc_get_caller()` of the RPCs is `_rpc_authenticate()`, and it only tells the caller: `rpc_authenticate()`, final, calls it and tells the hash of the profile in the reply. Rename an override: one of the old name is called no more, and its calls are authenticated by `Bearer`.

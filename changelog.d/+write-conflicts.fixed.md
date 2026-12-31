@@ -1,1 +1,0 @@
-Two calls at once writing the same, two sign-ups of a nickname, two sign-outs, a session closed as all of them are revoked, answered `INTERNAL` on MongoDB, and the revoking stopped halfway: they go one after another now, and the sessions are revoked in one transaction. One that waits too long is refused, `ABORTED`, 409, `WRITE_CONFLICT`.

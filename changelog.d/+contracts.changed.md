@@ -1,1 +1,0 @@
-For authors of storages: the contracts prove more. Every storage is kept or undone by the transaction as a whole, read in it as written, and a closing that fails midway leaves its session open; the slices of the activities do not overlap, whatever the order of the records.
