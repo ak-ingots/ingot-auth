@@ -43,8 +43,10 @@ import typing as t
 from ingot_starlette.contrib.protobuf import get_http_status
 from ingot_starlette.starlette.errors import (
     BaseStaticStarletteErrorPolicy,
+    PermissionsStarletteErrorPolicy,
     StarletteErrorsUnit,
 )
+from ingots.defaults.operations import OperationPermissionsError
 from ingots.puer import Slot
 
 from ingot_auth.api.errors import (
@@ -151,9 +153,11 @@ class AuthStarletteProfileNotFoundPolicy(
 
 
 class AuthStarlettePermissionsPolicy(
-    AuthPermissionsStatus, BaseAuthStarletteErrorPolicy
+    AuthPermissionsStatus,
+    BaseAuthStarletteErrorPolicy,
+    PermissionsStarletteErrorPolicy,
 ):
-    pass
+    EXCEPTION = OperationPermissionsError
 
 
 class AuthStarletteMethodNotFoundPolicy(
@@ -299,7 +303,7 @@ class AuthStarletteErrorsUnit(StarletteErrorsUnit):
     auth_attr_refused = Slot(AuthStarletteAttrRefusedPolicy)
     auth_group_not_found = Slot(AuthStarletteGroupNotFoundPolicy)
     auth_profile_not_found = Slot(AuthStarletteProfileNotFoundPolicy)
-    auth_permissions = Slot(AuthStarlettePermissionsPolicy)
+    permissions = Slot(AuthStarlettePermissionsPolicy)
     auth_method_not_found = Slot(AuthStarletteMethodNotFoundPolicy)
     auth_method_refused = Slot(AuthStarletteMethodRefusedPolicy)
     auth_method_denied = Slot(AuthStarletteMethodDeniedPolicy)

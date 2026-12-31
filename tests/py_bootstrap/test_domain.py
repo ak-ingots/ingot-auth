@@ -195,7 +195,7 @@ class ProjectTestCase(unittest.TestCase):
             tests = run_python(
                 out, "-m", "unittest", "discover", "-s", "tests", "-t", "."
             )
-            self.assertRegex(tests.stderr, r"Ran 2 tests")
+            self.assertRegex(tests.stderr, r"Ran 3 tests")
             command = ("-m", package.rstrip(".")) if package else (".",)
             configs = run_python(out, *command, "settings", "list").stdout
             for config in (

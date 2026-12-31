@@ -5,6 +5,7 @@ from unittest import mock
 
 import grpc
 from ingot_grpcio.grpc.errors import GrpcError
+from ingots.defaults.operations import OperationPermissionsError
 
 from ingot_auth.access.groups import AuthGroupNotFoundError
 from ingot_auth.api.attrs.errors import AuthAttrValueInvalidError
@@ -295,14 +296,13 @@ class PartsTestCase(unittest.TestCase):
     def test_every_error_of_the_auth_has_its_status(self) -> None:
         project = TstProject()
         errors_unit = project.grpc.errors
-        # that of the permissions is refused by a server, in the flows
         self.assertEqual(
             {
                 name
                 for name, _ in type(errors_unit).slots_iter()
                 if name.startswith("auth_")
             },
-            {name for name, *_ in STATUSES} | {"auth_permissions"},
+            {name for name, *_ in STATUSES},
         )
         for name, error, code, reason, metadata in STATUSES:
             with self.subTest(name):
@@ -312,6 +312,21 @@ class PartsTestCase(unittest.TestCase):
                     (told.code, told.domain, told.reason, told.metadata),
                     (code, "ingot-auth", reason, metadata),
                 )
+
+    def test_a_refused_permission_names_no_caller(self) -> None:
+        project = TstProject()
+        policy = project.grpc.errors.permissions
+        error = OperationPermissionsError("alice lacks the permissions")
+        told = GrpcError.from_status(policy.encode(error))
+        self.assertEqual(
+            (told.code, told.domain, told.reason, told.message),
+            (
+                grpc.StatusCode.PERMISSION_DENIED,
+                "ingot-auth",
+                "PERMISSION_DENIED",
+                "permission denied",
+            ),
+        )
 
 
 class CallsTestCase(GrpcTestCase):
