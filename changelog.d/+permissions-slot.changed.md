@@ -1,0 +1,1 @@
+The policy of a refused permission is in the slot `permissions` of the errors of both transports, that of ingot-grpcio and ingot-starlette, no more `auth_permissions`; what it answers names the caller no more.

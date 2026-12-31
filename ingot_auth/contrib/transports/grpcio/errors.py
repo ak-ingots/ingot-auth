@@ -38,7 +38,12 @@ __all__ = (
 import typing as t
 
 import grpc
-from ingot_grpcio.grpc.errors import BaseStaticGrpcErrorPolicy, GrpcErrorsUnit
+from ingot_grpcio.grpc.errors import (
+    BaseStaticGrpcErrorPolicy,
+    GrpcErrorsUnit,
+    PermissionsGrpcErrorPolicy,
+)
+from ingots.defaults.operations import OperationPermissionsError
 from ingots.puer import Slot
 
 from ingot_auth.api.errors import (
@@ -128,8 +133,10 @@ class AuthGrpcProfileNotFoundPolicy(AuthProfileNotFoundStatus, BaseAuthGrpcError
     pass
 
 
-class AuthGrpcPermissionsPolicy(AuthPermissionsStatus, BaseAuthGrpcErrorPolicy):
-    pass
+class AuthGrpcPermissionsPolicy(
+    AuthPermissionsStatus, BaseAuthGrpcErrorPolicy, PermissionsGrpcErrorPolicy
+):
+    EXCEPTION = OperationPermissionsError
 
 
 class AuthGrpcMethodNotFoundPolicy(AuthMethodNotFoundStatus, BaseAuthGrpcErrorPolicy):
@@ -240,7 +247,7 @@ class AuthGrpcErrorsUnit(GrpcErrorsUnit):
     auth_attr_refused = Slot(AuthGrpcAttrRefusedPolicy)
     auth_group_not_found = Slot(AuthGrpcGroupNotFoundPolicy)
     auth_profile_not_found = Slot(AuthGrpcProfileNotFoundPolicy)
-    auth_permissions = Slot(AuthGrpcPermissionsPolicy)
+    permissions = Slot(AuthGrpcPermissionsPolicy)
     auth_method_not_found = Slot(AuthGrpcMethodNotFoundPolicy)
     auth_method_refused = Slot(AuthGrpcMethodRefusedPolicy)
     auth_method_denied = Slot(AuthGrpcMethodDeniedPolicy)
