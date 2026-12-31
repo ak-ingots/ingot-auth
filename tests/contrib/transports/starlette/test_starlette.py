@@ -456,8 +456,11 @@ class StarletteTestCase(unittest.TestCase):
             )
         told = "\n".join(logs.output)
         self.assertIn("ownPin:delete: AuthProofRefusedError", told)
-        for secret in (token, "s3cret-unknown", PASSWORD, "86421", "97531"):
+        for secret in (token, "s3cret-unknown", PASSWORD):
             self.assertNotIn(secret, told)
+        for pin in ("86421", "97531"):
+            # not a part of a longer number: a log may tell the address of an object
+            self.assertNotRegex(told, rf"(?<!\d){pin}(?!\d)")
 
     def test_a_websocket_passes_the_middleware_to_the_refusal_of_the_api(self) -> None:
         with self.assertRaises(WebSocketDenialResponse) as caught:

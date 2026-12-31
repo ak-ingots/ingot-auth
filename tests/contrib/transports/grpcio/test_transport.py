@@ -408,5 +408,8 @@ class CallsTestCase(GrpcTestCase):
         told = "\n".join(logs.output)
         self.assertIn("ChangeOwnPin", told)
         token = alice.bearer[0][1].removeprefix("Bearer ")
-        for secret in (token, "s3cret-unknown", PASSWORD, "86421", "97531"):
+        for secret in (token, "s3cret-unknown", PASSWORD):
             self.assertNotIn(secret, told)
+        for pin in ("86421", "97531"):
+            # not a part of a longer number: grpcio logs the addresses of objects
+            self.assertNotRegex(told, rf"(?<!\d){pin}(?!\d)")
