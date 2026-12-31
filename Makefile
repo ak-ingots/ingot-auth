@@ -8,7 +8,7 @@ DOC_OUT := docs/build
 
 PYTHONS ?= 3.14 3.15
 
-EXTRAS ?= game,web
+EXTRAS ?= game,web,otel
 
 AGAINST ?= origin/main
 

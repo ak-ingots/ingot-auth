@@ -31,4 +31,5 @@ sessions
 step-up
 activities
 configs
+telemetry
 ```

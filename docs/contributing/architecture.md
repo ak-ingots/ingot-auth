@@ -159,7 +159,9 @@ The core holds the facades, `contrib/` their implementations:
   operation of the dispatcher by the mailer of the project.
 - `contrib/`: `storages/<backend>/` (`memory`, `mongodb`),
   `caches/<backend>/` (`memory`, `redis`), `dispatchers/<backend>/`,
-  `transports/<addon>/` (`grpcio`, `starlette`), `policies/`.
+  `transports/<addon>/` (`grpcio`, `starlette`), `policies/`, `otel/`: the
+  operations with a `method` and the classes of the slots declaring them,
+  telling it to ingot-otel; the core imports none of it.
 
 ## The API
 
