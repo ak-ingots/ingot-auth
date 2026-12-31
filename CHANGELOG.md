@@ -2,6 +2,10 @@
 
 <!-- towncrier release notes start -->
 
+## [0.18.0] - 2026-12-31
+### Changed
+- Moved to ingot-otel 0.2, ingot-grpcio 0.24 and ingot-starlette 0.11.
+
 ## [0.17.0] - 2026-12-31
 ### Added
 - **Breaking:** a transaction of an `AuthStorage` takes the profile of its owner: another one waits for it, as `LOCK_DELAYS` tells, then raises `AuthWriteConflictError`. A backend takes it in `_begin(owner)`, which gets the owner now, and tells a conflict by the hook `_is_conflict()`.
