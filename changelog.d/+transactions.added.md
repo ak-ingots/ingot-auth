@@ -1,1 +1,0 @@
-**Breaking:** a transaction of an `AuthStorage` takes the profile of its owner: another one waits for it, as `LOCK_DELAYS` tells, then raises `AuthWriteConflictError`. A backend takes it in `_begin(owner)`, which gets the owner now, and tells a conflict by the hook `_is_conflict()`.

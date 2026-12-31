@@ -1,1 +1,0 @@
-**Breaking:** `activities.op_list` and `sessions.op_list_closed` raise `ValueError` for a `limit` below 1, which gave everything on MongoDB; their commands refuse it. `AuthLocaleAttrUnit` takes 128 characters at most, `MAX_LENGTH`.

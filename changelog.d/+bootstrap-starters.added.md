@@ -1,1 +1,0 @@
-Added the bootstraps `ingot-auth/web` and `ingot-auth/game`, the starters of the auth: a project over HTTP and JSON, or over gRPC, on MongoDB, Redis and SMTP, with its auth preset, an entry point and a test, flat or as a package.

@@ -2,6 +2,43 @@
 
 <!-- towncrier release notes start -->
 
+## [0.17.0] - 2026-12-31
+### Added
+- **Breaking:** a transaction of an `AuthStorage` takes the profile of its owner: another one waits for it, as `LOCK_DELAYS` tells, then raises `AuthWriteConflictError`. A backend takes it in `_begin(owner)`, which gets the owner now, and tells a conflict by the hook `_is_conflict()`.
+- Added `ingot_auth.contrib.otel`, under the extra `otel`: the starts of a sign-in
+  and a sign-up and the mails of a code tell their `method` to OpenTelemetry.
+- Added the bootstraps `ingot-auth/web` and `ingot-auth/game`, the starters of the auth: a project over HTTP and JSON, or over gRPC, on MongoDB, Redis and SMTP, with its auth preset, an entry point and a test, flat or as a package.
+- `AuthSessionsUnit.change_callers(uid)`, the transaction of a change of what the callers of a profile hold, which forgets them in the cache, and `revoke(uid, metadata, kept=...)`, which closes its sessions in one transaction.
+- `AuthVerified.verified_by`, the secret a sign-in was verified by, and `AuthPassword.match()`, which gives it: a method of an application that verifies a password sets it, or its sign-ins are not checked against a change made meanwhile.
+
+### Changed
+- **Breaking:** `AuthPassword.normalize()` is `await normalize(password, metadata)`: it checks the password by `policies_given` first.
+- **Breaking:** `activities.op_list` and `sessions.op_list_closed` raise `ValueError` for a `limit` below 1, which gave everything on MongoDB; their commands refuse it. `AuthLocaleAttrUnit` takes 128 characters at most, `MAX_LENGTH`.
+- **Breaking:** for authors of caches: `forget()` of the sessions and of the callers, and their hook `_forget()`, take the time `until` which the key is marked as forgotten, the callers no digest of the groups any more: one is kept by a token, the last put, whatever its digest. Their `_put()` keeps nothing under a key marked, in one step. The cache in Redis needs the command `EVAL`.
+- **Breaking:** the change of the password is named as the others on the caller's own: `Password.ChangeOwnPassword` of gRPC for `ChangePassword`, with its messages, `POST /v1/ownPassword:change` for `/v1/methods/password:change`, `op_change_own` for `op_change`, `CAN_CHANGE_OWN` for `CAN_CHANGE`, `AuthChangeOwnPasswordOperation`, `...Parameters` and `...Result`, `rpc_change_own_password()`. The numbers of the contract are the same.
+- **Breaking:** the hook `_rpc_get_caller()` of the RPCs is `_rpc_authenticate()`, and it only tells the caller: `rpc_authenticate()`, final, calls it and tells the hash of the profile in the reply. Rename an override: one of the old name is called no more, and its calls are authenticated by `Bearer`.
+- **Breaking:** the operations on the caller's own, its profile, attributes, sessions, password and PIN, run by a caller of no session that holds the flags, the root or one of the application's own, raise `AuthNotSignedInError`, `UNAUTHENTICATED`, 401, `NOT_SIGNED_IN`, by `get_signed_in(metadata)` of `ingot_auth.callers`; they answered each its own way, a profile not found, a password refused, no sessions. A call with no token is `PERMISSION_DENIED`, as before, and the sign-out is as it was. `AuthCaller` moves there too, from `ingot_auth.caches`.
+- A decimal of a client is of decimal128, 34 digits and its exponents, else refused by `ATTR_VALUE_INVALID`, `INTERNAL` on MongoDB before; so is one of spaces or underscores, `1_000`, taken before.
+- For authors of storages: the contracts prove more. Every storage is kept or undone by the transaction as a whole, read in it as written, and a closing that fails midway leaves its session open; the slices of the activities do not overlap, whatever the order of the records.
+- Moved on to ingots 0.43, and to ingot-mail 0.11, ingot-grpcio 0.23, ingot-pymongo 0.23, ingot-redis 0.11 and ingot-starlette 0.10 with it.
+- The policy of a refused permission is in the slot `permissions` of the errors of both transports, that of ingot-grpcio and ingot-starlette, no more `auth_permissions`; what it answers names the caller no more.
+
+### Fixed
+- A refused reply over HTTP told the hash of the profile of its caller, unlike gRPC and the docs.
+- A session closed by another request as it was revoked is counted and recorded by one of the two; `AuthSessionsUnit.close()` raises `AuthSessionNotFoundError` to the other.
+- A session whose context holds an int over 32 bits could not be listed, closed nor swept on MongoDB.
+- A time out of range of a client is refused by `ATTR_VALUE_INVALID` in place of `INTERNAL`; so is an `action` not known of `ListActivities`, which listed every activity.
+- Two calls at once writing the same, two sign-ups of a nickname, two sign-outs, a session closed as all of them are revoked, answered `INTERNAL` on MongoDB, and the revoking stopped halfway: they go one after another now, and the sessions are revoked in one transaction. One that waits too long is refused, `ABORTED`, 409, `WRITE_CONFLICT`.
+- `AuthPwnedPolicy` takes a broken answer of the service as none, by `is_fail_open`, in place of failing the sign-up.
+
+### Security
+- A PIN counts as a failure before it is checked, a right one resetting the count: many sent at once passed `AUTH_STEP_UP_PIN_MAX_FAILURES`, so that a stolen token found a PIN of four digits by trying them all. Right ones at once, over what is left of the limit, are now refused as locked for a moment. A PIN changed or deleted while the old one is checked is proved by the old one no more.
+- A nickname over 100 characters, an email over 254 and a password over 1024 are refused in every flow before they are normalized, `METHOD_INVALID` of the policy `length`: a huge one of an anonymous client held the server for a second and more, and answered `INTERNAL` on MongoDB. The groups `policies_nickname`, `policies_email` and `AuthPassword.policies_given` hold the limits: raise that of the nickname where longer ones signed up.
+- A sign-in by the old password that hashed it again undid a change of the password made meanwhile: the old one signed in again. The hash is now replaced only while it is the one verified.
+- A sign-in by the old password, begun before its change, left a session open after it, the change having closed the others. It is refused now, or its session is closed by the change.
+- A token signed out, revoked or evicted by the limit, and the permissions of a group a user was removed from, worked up to `AUTH_SESSION_CACHE_TTL` more, when a request read them before the change and cached them after, or the request of the change was cancelled at its commit. What is forgotten is now marked so in the cache, which takes it back no more: a session closed for that term, a caller for 10 seconds. It holds once every process runs this version.
+- The code answered to a sign-up and a sign-in, right or not, and the email they start with were in the log at `DEBUG`, by the `repr` of the parameters. The `repr` of an answer, of `AuthEmailCodeStart`, `AuthVerified` and `AuthIdentity` tells them no more. A method of your own hides the secrets it starts with by `field(repr=False)`.
+
 ## [0.16.0] - 2026-12-24
 ### Changed
 - On ingots 0.40 and the addons released on it: ingot-grpcio 0.20, ingot-pymongo 0.20, ingot-redis 0.8, ingot-mail 0.8 and ingot-starlette 0.7.
