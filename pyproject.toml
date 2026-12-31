@@ -41,12 +41,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-grpcio = ["ingot-grpcio>=0.23.0,<0.24"]
+grpcio = ["ingot-grpcio>=0.24.0,<0.25"]
 pymongo = ["ingot-pymongo>=0.23.0,<0.24"]
 redis = ["ingot-redis>=0.11.0,<0.12"]
-otel = ["ingot-otel>=0.1.0,<0.2"]
+otel = ["ingot-otel>=0.2.0,<0.3"]
 # The transport of HTTP and JSON, transcoding the contract: no grpcio.
-starlette = ["ingot-starlette[protobuf]>=0.10.0,<0.11"]
+starlette = ["ingot-starlette[protobuf]>=0.11.0,<0.12"]
 # The stacks of the kinds of applications, run by examples/<kind>/.
 game = ["ingot-auth[grpcio,pymongo,redis]", "ingot-mail[aiosmtplib]>=0.11.0,<0.12"]
 web = [
@@ -88,11 +88,11 @@ dev = [
     "isort",
     "grpcio-tools>=1.84.1",
     "ingot-mail[aiosmtplib]>=0.11.0,<0.12",
-    "ingot-grpcio>=0.23.0,<0.24",
+    "ingot-grpcio>=0.24.0,<0.25",
     "ingot-pymongo>=0.23.0,<0.24",
-    "ingot-otel>=0.1.0,<0.2",
+    "ingot-otel>=0.2.0,<0.3",
     "ingot-redis>=0.11.0,<0.12",
-    "ingot-starlette[protobuf]>=0.10.0,<0.11",
+    "ingot-starlette[protobuf]>=0.11.0,<0.12",
     "ak-py-bootstrap>=0.14.0,<0.15",
     "httpx",
     "mypy",
